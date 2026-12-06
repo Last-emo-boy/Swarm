@@ -31,6 +31,7 @@ import { REPLY_STYLES, replyChannel, type ReplyStyle } from "./sources/feishu-tr
 import { IM_WORDS, NOTE_WORDS, answerOf, checkedImText, cutToFit, noAnswer, orNull, parseJsonObject, sameName, wordCount } from "./text.js";
 import type { JournalTarget } from "./journal.js";
 import { GIVE_UP_ATTEMPTS, MODEL_CALL_RETRY } from "./effects.js";
+import { judgeReadRoomWithJev, mustAlwaysReply, type ReadRoomDecision, type ReadRoomInput, type ReadRoomJudge } from "./read-room.js";
 
 /** One structured model call: the host's provider with a JSON response format. */
 export type Complete = (input: { purpose: string; system: string; user: string; model?: string
@@ -66,6 +67,8 @@ export interface AssessorHost {
   log?(message: string): void;
   /** The clock the router reads, so replay fixes it; production leaves it out and uses the wall clock. */
   now?(): number;
+  /** Optional read-the-room judge override (defaults to Jev System One when `chatter.readRoom.enabled` is true). */
+  readRoom?: ReadRoomJudge;
 }
 
 const AcknowledgementSchema = z.string().trim().min(1)
@@ -419,11 +422,61 @@ export class ModelAssessor {
   }
 
   /**
+   * Consults the Jev System-One read-the-room gate for unaddressed group chat messages.
+   * Direct messages, `@bot` mentions, local terminal messages, and non-chat sources ALWAYS bypass this gate (100% reply).
+   */
+  private async readRoomGate(candidate: Candidate, mode: "route" | "assess"): Promise<ReadRoomDecision | undefined> {
+    const { client } = this.host;
+    const settings = client.settings();
+    const cfg = settings.chatter?.readRoom;
+    if (!cfg?.enabled) return undefined;
+    const primary = candidate.triggers.at(-1)!;
+    if (!client.sources.chatKind(primary.source) || mustAlwaysReply(primary)) return undefined;
+    const meta = metaOf(primary);
+    const botName = client.sources.agent(primary.source, client.resolvedDeployment())?.name ?? "";
+    const lines = conversation(client.store, primary, {
+      since: new Date(this.now() - CONVERSATION_MS).toISOString(),
+      limit: 15,
+      chars: LINE_CHARS,
+      exclude: new Set(candidate.triggers.map((trigger) => trigger.id)),
+      self: botName
+    });
+    const input: ReadRoomInput = {
+      botName,
+      persona: settings.chatter?.persona,
+      chatName: meta.chatId ? chatName(client.store, meta.chatId, primary.source) : undefined,
+      messages: lines.map((line) => ({
+        at: line.at,
+        from: line.from,
+        text: line.text,
+        ...(line.you ? { you: true } : {}),
+        ...(line.bot ? { bot: true } : {})
+      })),
+      latest: {
+        at: primary.at,
+        from: senderOf(client.store, primary),
+        text: primary.text,
+        ...(primary.human ? {} : { bot: true })
+      },
+      mode
+    };
+    return (this.host.readRoom ?? judgeReadRoomWithJev)(input, cfg);
+  }
+
+  /**
    * Routes an explicit candidate: one model answer, checked once and asked again, with that answer and the problem with
    * it, when it does not hold.
    */
   private async route(candidate: Candidate): Promise<void> {
     const { client, complete } = this.host;
+    const primaryId = candidate.triggers.at(-1)!.id;
+    const gate = await this.readRoomGate(candidate, "route");
+    if (gate && !gate.shouldReply) {
+      const reason = `read-room(jev): ${gate.reason}`;
+      client.engine.decide(primaryId, { kind: "ignore", reason, evalId: candidate.evalId });
+      client.journal?.outcome("route", `trigger:${primaryId}`, "ignore", { reason });
+      return;
+    }
     // The directory is read for every request, whoever sent it: the card shows it, an accept's `on` is checked against it,
     // and on a host that is no mesh node it says which harnesses run here.
     const directory = await this.directory();
@@ -688,6 +741,13 @@ export class ModelAssessor {
   private async assess(candidate: Candidate): Promise<void> {
     const { client, complete } = this.host;
     const trigger = candidate.triggers.at(-1)!;
+    const gate = await this.readRoomGate(candidate, "assess");
+    if (gate && !gate.shouldReply) {
+      const reason = `read-room(jev): ${gate.reason}`;
+      client.engine.decide(trigger.id, { kind: "ignore", reason, evalId: candidate.evalId });
+      client.journal?.outcome("assess", `trigger:${trigger.id}`, "ignore", { reason });
+      return;
+    }
     const settings = client.settings();
     const others = candidate.triggers.filter((item) => item.id !== trigger.id);
     const card = {

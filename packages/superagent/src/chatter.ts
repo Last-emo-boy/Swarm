@@ -25,6 +25,7 @@ import { answerOf, checkedImText, cutToFit, noAnswer, orNull, wordCount } from "
 import { GIVE_UP_ATTEMPTS, MODEL_CALL_RETRY } from "./effects.js";
 import { CARD_TICKETS, CHAT_SAFETY, OWN_WORDS, UNSEEN_MEDIA, talkOnly } from "./prompt-text.js";
 import { ticketCard } from "./cards.js";
+import { judgeReadRoomWithJev, type ReadRoomInput, type ReadRoomJudge } from "./read-room.js";
 
 const HOUR_MS = 3_600_000;
 /** How far back, and how many, of a chat's messages a consideration reads. */
@@ -197,6 +198,8 @@ export interface ChatterHost {
   now?(): number;
   /** Where to note a model answer it could not use, which leaves the agent silent. */
   log?(message: string): void;
+  /** Optional read-the-room judge override (defaults to Jev System One when `chatter.readRoom.enabled` is true). */
+  readRoom?: ReadRoomJudge;
 }
 
 export class ChatterRoom {
@@ -335,7 +338,7 @@ export class ChatterRoom {
     // It answers in the groups it joins in on, what its router does not: a person's @ and direct messages are the router's. It
     // answers as often as it is called; only quiet hours, where an owner set them, keep it from answering other bots.
     const bots = !quietAt(chatter, now);
-    const replyable = this.chats(chatter).some((chat) => chat.chat_id === chatId)
+    let replyable = this.chats(chatter).some((chat) => chat.chat_id === chatId)
       ? calls.filter((call) => !metaOf(call.message).direct && !(call.message.human && call.message.addressed) && (call.message.human || bots)) : [];
     if (!replyable.length && !answering.length) {
       // Nothing here is its to answer: the calls are the router's (or another bot's in quiet hours), so they are settled
@@ -356,6 +359,34 @@ export class ChatterRoom {
       ...own.map((item) => ({ at: item.at, from: name || "you", you: true, ...(item.ticket ? { from_ticket: item.ticket } : {}), text: item.text }))
     ].sort((a, b) => a.at.localeCompare(b.at));
     await withExcerpts(client, messages, timeline);
+    if (chatter.readRoom?.enabled && replyable.length > 0 && replyable.every((call) => call.message.human && !metaOf(call.message).mentioned && !metaOf(call.message).direct)) {
+      const latestCall = replyable.at(-1)!.message;
+      const latestMsgId = String(metaOf(latestCall).messageId ?? latestCall.id);
+      const gateInput: ReadRoomInput = {
+        botName: name,
+        persona: chatter.persona,
+        chatName: chatName(client.store, chatId, source) ?? chatId,
+        messages: timeline.filter((item) => !("id" in item && item.id === latestMsgId)).map((item) => ({
+          at: item.at,
+          from: item.from,
+          text: item.text,
+          ...("you" in item && item.you ? { you: true } : {}),
+          ...("bot" in item && item.bot ? { bot: true } : {})
+        })),
+        latest: { at: latestCall.at, from: senderOf(client.store, latestCall), text: latestCall.text },
+        mode: "attend"
+      };
+      const gate = await (this.host.readRoom ?? judgeReadRoomWithJev)(gateInput, chatter.readRoom);
+      if (!gate.shouldReply) {
+        const reason = `read-room(jev): ${gate.reason}`;
+        if (answering.length === 0) {
+          client.store.set(KV.chatter.chat(chatId), { ...state, ...(calls.at(-1) ? { attendedAt: calls.at(-1)!.message.at } : {}) });
+          client.journal?.outcome("attend", `chat:${chatId}`, "silent", { reason });
+          return;
+        }
+        replyable = [];
+      }
+    }
     const memoryOn = !!memoryOf(settings);
     const memory = memoryOn ? notesCard(client.store, [chatSubject(chatId, source), ...new Set(messages.map((message) => personSubject(message.actor.id, source)))], 4, 16) : [];
     const tickets = chatTickets(client.store, chatId, source, now);
@@ -508,6 +539,28 @@ export class ChatterRoom {
       ...own.map((item) => ({ at: item.at, from: bot || "you", you: true, ...(item.ticket ? { from_ticket: item.ticket } : {}), text: item.text }))
     ].sort((a, b) => a.at.localeCompare(b.at));
     await withExcerpts(client, messages, timeline);
+    if (chatter.readRoom?.enabled) {
+      const latestMsgId = String(metaOf(latest).messageId ?? latest.id);
+      const gateInput: ReadRoomInput = {
+        botName: bot,
+        persona: chatter.persona,
+        chatName: chatName(client.store, chatId, source) ?? chatId,
+        messages: timeline.filter((item) => !("id" in item && item.id === latestMsgId)).map((item) => ({
+          at: item.at,
+          from: item.from,
+          text: item.text,
+          ...("you" in item && item.you ? { you: true } : {}),
+          ...("bot" in item && item.bot ? { bot: true } : {})
+        })),
+        latest: { at: latest.at, from: senderOf(client.store, latest), text: latest.text, ...(latest.human ? {} : { bot: true }) },
+        mode: "chatter"
+      };
+      const gate = await (this.host.readRoom ?? judgeReadRoomWithJev)(gateInput, chatter.readRoom);
+      if (!gate.shouldReply) {
+        client.journal?.outcome("chatter", `chat:${chatId}`, "silent", { reason: `read-room(jev): ${gate.reason}` });
+        return;
+      }
+    }
     // What it remembers of the chat and of the people talking there, when its memory is on.
     const memoryOn = !!memoryOf(settings);
     const memory = memoryOn ? notesCard(client.store, [chatSubject(chatId, source), ...new Set(messages.map((message) => personSubject(message.actor.id, source)))], 4, 16) : [];

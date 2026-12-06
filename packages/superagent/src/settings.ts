@@ -143,6 +143,26 @@ export const AccessSchema = z.object({
 }).strict();
 export type Access = z.infer<typeof AccessSchema>;
 /**
+ * Optional fast System-One decision gate (e.g. TypeSafe Jev `/v1/systemone`) that reads group-chat context
+ * ("读空气") before replying to unaddressed group messages. Direct messages and @mentions always bypass this gate.
+ */
+export const ReadRoomSchema = z.object({
+  enabled: z.boolean().default(false),
+  endpoint: z.url().default("https://api.typesafe.ai/v1/systemone"),
+  model: z.string().trim().min(1).max(120).default("jev-latest"),
+  /** Environment variable name holding the Bearer API key (never commit secrets into settings files). */
+  apiKeyEnv: z.string().trim().min(1).max(120).default("SWARM_READ_ROOM_API_KEY"),
+  /** Optional direct key fallback for operator-only 0600 settings files; env var takes precedence when set. */
+  apiKey: z.string().trim().min(1).max(500).optional(),
+  /** Combined confidence threshold (0..1) required for Jev to approve an unaddressed group reply. */
+  threshold: z.number().min(0.05).max(0.99).default(0.55),
+  /** HTTP request timeout in milliseconds. */
+  timeoutMs: z.number().int().min(500).max(30_000).default(5000),
+  /** When false (default), Jev errors or timeouts keep the bot silent on unaddressed group messages instead of spamming. */
+  failOpen: z.boolean().default(false)
+}).strict();
+export type ReadRoomConfig = z.infer<typeof ReadRoomSchema>;
+/**
  * The agent in group chats beyond its work: the chats where it joins the conversation on its own after a lull, who it is
  * there, and how often it may speak. A message that addresses it and asks for no work gets an answer anywhere.
  */
@@ -164,7 +184,9 @@ export const ChatterSchema = z.object({
   perHour: z.number().int().min(0).max(30).default(2),
   /** Hours, in `timeZone`, from `from` until `to`, when it posts nothing on its own. */
   quiet: z.object({ from: z.number().int().min(0).max(23), to: z.number().int().min(0).max(23), timeZone: z.string().default("Asia/Shanghai") })
-    .strict().optional()
+    .strict().optional(),
+  /** Optional System-One read-the-room gate (Jev) for unaddressed group messages. */
+  readRoom: ReadRoomSchema.optional()
 }).strict();
 export type Chatter = z.infer<typeof ChatterSchema>;
 export const SourceInstanceSchema = z.object({
