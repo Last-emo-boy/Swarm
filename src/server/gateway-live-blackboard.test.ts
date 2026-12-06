@@ -3,7 +3,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import type { BlackboardEntry, SwarmPolicy, SwarmSession, WorkItem, WorkSnapshot } from "../protocol/types.js";
+import type { BlackboardEntry, SwarmPolicy, SwarmSession, WorkItem, WorkSnapshot } from "@swarm/protocol";
 import { gatewayClientAuthHeaders } from "./gateway-auth.js";
 import { SwarmGatewayServer } from "./gateway.js";
 

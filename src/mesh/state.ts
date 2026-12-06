@@ -8,7 +8,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSy
 import { hostname } from "node:os";
 import { join } from "node:path";
 import { z } from "zod/v4";
-import { getSwarmPaths } from "../config/settings.js";
+import { getSwarmPaths } from "@swarm/config";
 import { GrantSchema, type Grant, type GrantPreset } from "./surfaces.js";
 
 export const DEFAULT_MESH_PORT = 38172;

@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { gatewayClientAuthHeaders } from "./gateway-auth.js";
-import type { SwarmPolicy, WorkContractWorker } from "../protocol/types.js";
-import type { WorkerRecord } from "../storage/worker-state-store.js";
+import type { SwarmPolicy, WorkContractWorker } from "@swarm/protocol";
+import type { WorkerRecord } from "@swarm/storage";
 import { SwarmGatewayServer } from "./gateway.js";
 
 test("Gateway workers endpoint preserves worker records and contracts with actor projection enabled", async () => {

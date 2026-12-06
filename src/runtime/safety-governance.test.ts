@@ -1,17 +1,17 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { defaultSwarmSettings } from "../config/settings.js";
+import { defaultSwarmSettings } from "@swarm/config";
 import { createCapabilityApprovalRequest } from "../extensions/broker.js";
-import type { CapabilityDescriptor } from "../extensions/types.js";
-import { createEnvelope } from "../protocol/envelope.js";
-import { createToolApprovalRequest, decideToolPermission } from "../tools/permissions.js";
-import { decideEnvelopeAutonomy } from "./agent-autonomy-policy.js";
 import {
   approvalEnvelopeForRequest,
   attachApprovalGovernance,
   buildApprovalGovernance,
-  isApprovalGrantValid
-} from "./safety-governance.js";
+  createEnvelope,
+  isApprovalGrantValid,
+  type CapabilityDescriptor
+} from "@swarm/protocol";
+import { createToolApprovalRequest, decideToolPermission } from "../tools/permissions.js";
+import { decideEnvelopeAutonomy } from "@swarm/storage";
 
 test("high risk action requires approval envelope", () => {
   const settings = defaultSwarmSettings();

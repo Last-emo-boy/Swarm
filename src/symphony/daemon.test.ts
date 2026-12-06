@@ -5,16 +5,16 @@ import { join } from "node:path";
 import test from "node:test";
 import type { SwarmRuntime } from "../runtime/runtime.js";
 import { RuntimeEvents, type RuntimeEvent } from "../runtime/events.js";
-import { ArtifactStore } from "../storage/artifact-store.js";
-import { AuditStore } from "../storage/audit-store.js";
-import { BlackboardStore } from "../storage/blackboard-store.js";
-import { SwarmDatabase } from "../storage/database.js";
-import { RunAttemptStore } from "../storage/run-attempt-store.js";
-import { SessionStore } from "../storage/session-store.js";
-import { SymphonyClaimStore } from "../storage/symphony-claim-store.js";
-import { TaskStateStore } from "../storage/task-state-store.js";
-import { TraceStore } from "../storage/trace-store.js";
-import { WorkspaceLeaseStore } from "../storage/workspace-lease-store.js";
+import { ArtifactStore } from "@swarm/storage";
+import { AuditStore } from "@swarm/storage";
+import { BlackboardStore } from "@swarm/storage";
+import { SwarmDatabase } from "@swarm/storage";
+import { RunAttemptStore } from "@swarm/storage";
+import { SessionStore } from "@swarm/storage";
+import { SymphonyClaimStore } from "@swarm/storage";
+import { TaskStateStore } from "@swarm/storage";
+import { TraceStore } from "@swarm/storage";
+import { WorkspaceLeaseStore } from "@swarm/storage";
 import { SymphonyDaemonManager } from "./daemon.js";
 
 test("daemon stops after max_ticks and records tick history", async () => {

@@ -8,7 +8,7 @@ import type { NodeCard } from "../mesh/card.js";
 import type { PeerHealth } from "../mesh/client.js";
 import type { Grant } from "../mesh/surfaces.js";
 import { PEER_READS } from "../mesh/tickets.js";
-import { COMMAND_TABLE } from "../superagent/command-table.js";
+import { COMMAND_TABLE } from "@swarm/protocol";
 import { SuperagentHost } from "../superagent/host.js";
 import { KV } from "../superagent/kv.js";
 import { routerPrompt } from "../superagent/prompts.js";

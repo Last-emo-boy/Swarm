@@ -7,7 +7,7 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { getSwarmPaths } from "../../config/settings.js";
+import { getSwarmPaths } from "@swarm/config";
 import type { Complete } from "../../superagent/assessor.js";
 import type { SuperagentClient } from "../../superagent/client.js";
 import type { SuperagentHost } from "../../superagent/host.js";

@@ -3,13 +3,13 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import React from "react";
 import { PassThrough } from "node:stream";
-import { defaultSwarmConfig, defaultSwarmSettings } from "../config/settings.js";
+import { defaultSwarmConfig, defaultSwarmSettings } from "@swarm/config";
 import { resetDebugLogger } from "../runtime/debug-logger.js";
 import { loadSwarmVersion } from "../runtime/headless-artifacts.js";
 import { SwarmChatApp } from "./SwarmChatApp.js";
-import { displayWidth } from "./display-width.js";
-import { stripAnsi } from "./renderer/ansi.js";
-import { render } from "./ui.js";
+import { displayWidth } from "@swarm/tui-renderer";
+import { stripAnsi } from "@swarm/tui-renderer";
+import { render } from "@swarm/tui-renderer";
 
 export type TuiSmokeCheckStatus = "pass" | "fail";
 

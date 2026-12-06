@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { defaultSwarmSettings, type SwarmSettings } from "../config/settings.js";
-import type { CapabilityDescriptor } from "../extensions/types.js";
-import type { OpenAIProvider } from "../providers/openai-provider.js";
+import { defaultSwarmSettings, type SwarmSettings } from "@swarm/config";
+import type { CapabilityDescriptor } from "@swarm/protocol";
+import type { OpenAIProvider } from "@swarm/providers";
 import { CodingAgentLoop, collectCodingLoopOutcomeSignals, evaluateCodingLoopCacheLab } from "./coding-agent-loop.js";
 import { RuntimeEvents, type RuntimeEvent } from "./events.js";
 

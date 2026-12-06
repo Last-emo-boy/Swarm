@@ -1,15 +1,15 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import { resolveTuiColor } from "../theme.js";
-import { createFrameSnapshot, assertFrameHasNoOverflow, type TuiFrameSnapshot } from "./frame-snapshot.js";
-import { renderTuiToFrame } from "./testing.js";
-import { buildTerminalPatch, diffScreens, terminalPatchToString } from "./output.js";
+import { createFrameSnapshot, assertFrameHasNoOverflow, type TuiFrameSnapshot } from "@swarm/tui-renderer";
+import { renderTuiToFrame } from "@swarm/tui-renderer/testing";
+import { buildTerminalPatch, diffScreens, terminalPatchToString } from "@swarm/tui-renderer";
 import {
   ccGradeVisualFixture,
   formatCcGradeVisualArtifactSummary,
   renderCcGradeVisualArtifact
 } from "./cc-grade-visual-artifact.js";
-import { stripAnsi } from "./ansi.js";
+import { stripAnsi } from "@swarm/tui-renderer";
 
 const VIEWPORTS = [
   { columns: 80, rows: 24 },

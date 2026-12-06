@@ -1,7 +1,7 @@
 import { listAgentSpecs } from "../runtime/agent-specs.js";
 import type { AgentSpec } from "../runtime/agent-specs.js";
-import type { SwarmSettings } from "../config/settings.js";
-import type { CapabilityDescriptor, CapabilityProvider } from "./types.js";
+import type { SwarmSettings } from "@swarm/config";
+import type { CapabilityDescriptor, CapabilityProvider } from "@swarm/protocol";
 
 export class AgentSpecProvider implements CapabilityProvider {
   readonly id = "agent-specs";

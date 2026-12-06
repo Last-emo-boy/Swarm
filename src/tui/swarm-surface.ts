@@ -1,10 +1,10 @@
-import type { BlackboardEntry } from "../protocol/types.js";
+import type { BlackboardEntry } from "@swarm/protocol";
 import type { WorkBoard } from "../runtime/work-board.js";
 import type { SwarmRuntime } from "../runtime/runtime.js";
-import type { AgentActorRecord, AgentMailboxMessage, AgentMailboxProjection } from "../storage/agent-actor-store.js";
-import type { AgentMemoryProjection } from "../storage/agent-memory-store.js";
-import type { HandoffSessionRecord } from "../storage/handoff-store.js";
-import { displayWidth, sliceByDisplayWidth } from "./display-width.js";
+import type { AgentActorRecord, AgentMailboxMessage, AgentMailboxProjection } from "@swarm/storage";
+import type { AgentMemoryProjection } from "@swarm/storage";
+import type { HandoffSessionRecord } from "@swarm/storage";
+import { displayWidth, sliceByDisplayWidth } from "@swarm/tui-renderer";
 
 export type SwarmSurfaceMode = "summary" | "agent" | "mailbox" | "ownership";
 

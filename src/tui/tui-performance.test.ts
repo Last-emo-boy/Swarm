@@ -13,9 +13,9 @@ import {
   buildVirtualConversationLayout,
   createConversationRenderCache
 } from "./components/VirtualConversationList.js";
-import { Box } from "./renderer/components/Box.js";
-import { Text } from "./renderer/components/Text.js";
-import { createTuiRoot } from "./renderer/root.js";
+import { Box } from "@swarm/tui-renderer/components";
+import { Text } from "@swarm/tui-renderer/components";
+import { createTuiRoot } from "@swarm/tui-renderer";
 import {
   buildTranscriptSearchIndex,
   currentTranscriptSearchMatch,

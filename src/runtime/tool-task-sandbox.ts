@@ -1,5 +1,5 @@
 import { normalizeToolAction } from "../tools/local-tools.js";
-import type { ToolAction } from "../tools/types.js";
+import type { ToolAction } from "@swarm/protocol";
 import { isReadOnlySandboxAction, type SandboxWritePolicy } from "./sandbox-policy.js";
 import { declaredToolTaskFileScope, declaredToolTaskWritePolicy } from "./tool-task-scope.js";
 

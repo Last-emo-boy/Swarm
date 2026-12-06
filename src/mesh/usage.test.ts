@@ -3,15 +3,15 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { defaultSwarmSettings } from "../config/settings.js";
-import { SwarmDatabase } from "../storage/database.js";
-import { UsageStore } from "../storage/usage-store.js";
-import { collectUsage, usageReport, usageText } from "../usage/cli.js";
+import { defaultSwarmSettings } from "@swarm/config";
+import { SwarmDatabase } from "@swarm/storage";
+import { UsageStore } from "@swarm/storage";
+import { collectUsage, usageReport, usageText } from "@swarm/usage";
 import { nodeCard } from "./card.js";
 import { joinMesh } from "./client.js";
 import { MeshServer } from "./server.js";
 import { createInvite, readMesh, updateMesh } from "./state.js";
-import { registerUsage } from "./usage.js";
+import { collectMeshPeerUsage, registerUsage } from "./usage.js";
 
 // These nodes link up directly; none of them may reach out to a real relay.
 process.env.SWARM_MESH_RELAY = "off";
@@ -62,13 +62,13 @@ after(async () => {
 
 test("--all-devices adds each paired device's calls under its name", async () => {
   const since = new Date("2026-11-07T00:00:00.000Z");
-  const { entries, devices } = await collectUsage({ since, allDevices: true, databasePath: macDb, meshHome: macMesh });
+  const { entries, devices } = await collectUsage({ since, allDevices: true, databasePath: macDb, meshHome: macMesh, collectPeers: collectMeshPeerUsage });
   assert.deepEqual(devices.map((device) => [device.device, device.calls ?? device.skipped]).sort(),
     [["mac", 1], ["old", "its Swarm does not share usage yet; update it with swarm update"], ["ovh", 2], ["pi", 1]]);
   const report = usageReport(entries, devices, { since, by: "device" }, defaultSwarmSettings());
   assert.deepEqual(report.rows.map((row) => [row.key, row.calls, row.output]).sort(), [["mac", 1, 10], ["ovh", 2, 50], ["pi", 1, 40]]);
 
-  const later = await collectUsage({ since: new Date("2026-11-07T09:01:00.000Z"), allDevices: true, databasePath: macDb, meshHome: macMesh });
+  const later = await collectUsage({ since: new Date("2026-11-07T09:01:00.000Z"), allDevices: true, databasePath: macDb, meshHome: macMesh, collectPeers: collectMeshPeerUsage });
   assert.deepEqual(later.entries.map((entry) => [entry.device, entry.output]), [["ovh", 30], ["pi", 40]], "each device reads only calls since then");
 
   const local = await collectUsage({ since, allDevices: false, databasePath: macDb, meshHome: macMesh });
@@ -78,7 +78,7 @@ test("--all-devices adds each paired device's calls under its name", async () =>
 test("a paired device that does not answer is skipped with a note", async () => {
   await pi.stop();
   const since = new Date("2026-11-07T00:00:00.000Z");
-  const { entries, devices } = await collectUsage({ since, allDevices: true, databasePath: macDb, meshHome: macMesh, timeoutMs: 2000 });
+  const { entries, devices } = await collectUsage({ since, allDevices: true, databasePath: macDb, meshHome: macMesh, timeoutMs: 2000, collectPeers: collectMeshPeerUsage });
   assert.deepEqual(entries.map((entry) => entry.device).sort(), ["mac", "ovh", "ovh"]);
   const skipped = devices.find((device) => device.device === "pi");
   assert.match(skipped?.skipped ?? "", /^it did not answer \(pi is unreachable/);

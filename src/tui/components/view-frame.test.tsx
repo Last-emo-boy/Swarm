@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import React from "react";
-import { Text } from "../ui.js";
-import { renderTuiToFrame } from "../renderer/testing.js";
-import { assertFrameHasNoOverflow, createFrameSnapshot } from "../renderer/frame-snapshot.js";
+import { Text } from "@swarm/tui-renderer";
+import { renderTuiToFrame } from "@swarm/tui-renderer/testing";
+import { assertFrameHasNoOverflow, createFrameSnapshot } from "@swarm/tui-renderer";
 import { resolveTuiColor } from "../theme.js";
 import { ViewFrame, viewBodyRows } from "./ViewFrame.js";
 

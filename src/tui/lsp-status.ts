@@ -1,5 +1,5 @@
 import type { LspProviderStatus, LspStatusReport } from "../lsp/manager.js";
-import type { LspSemanticPlanningState } from "../lsp/types.js";
+import type { LspSemanticPlanningState } from "@swarm/protocol";
 
 export type TuiLspHealthStatus =
   | "disabled"

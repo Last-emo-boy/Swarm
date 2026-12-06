@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { SwarmSettings } from "../config/settings.js";
-import type { RiskClass } from "../protocol/types.js";
+import type { SwarmSettings } from "@swarm/config";
+import type { RiskClass } from "@swarm/protocol";
 import {
   assertCapabilityAllowedBySandbox,
   assertToolActionAllowedBySandbox,
@@ -12,18 +12,18 @@ import {
   type SandboxDecision,
   type SandboxWritePolicy
 } from "../runtime/sandbox-policy.js";
-import { attachApprovalGovernance, shouldRecordGovernanceEvidence } from "../runtime/safety-governance.js";
-import type { ApprovalGovernanceEvidence } from "../runtime/safety-governance.js";
+import { attachApprovalGovernance, shouldRecordGovernanceEvidence } from "@swarm/protocol";
+import type { ApprovalGovernanceEvidence } from "@swarm/protocol";
 import { taskContractForToolAction } from "../runtime/tool-task-sandbox.js";
-import { writeTaskOutput } from "../storage/task-output-store.js";
+import { writeTaskOutput } from "@swarm/storage";
 import { normalizeToolAction, renderToolResultDetail, runLocalTool } from "../tools/local-tools.js";
 import { createToolApprovalRequest, decideToolPermission, riskClassForAction } from "../tools/permissions.js";
-import type { AgentDelegateAction, LocalToolContext, ToolApprovalRequest, ToolResult, WorkspaceChangeMetadata, FileLockEvent } from "../tools/types.js";
+import type { AgentDelegateAction, LocalToolContext, ToolApprovalRequest, ToolResult, WorkspaceChangeMetadata, FileLockEvent } from "@swarm/protocol";
 import { renderCustomCommandObjective } from "./custom-commands.js";
 import { renderPluginSlashCommandObjective } from "./plugins.js";
 import type { SkillScope } from "./skills.js";
 import { SKILL_ACTIVATE_CAPABILITY_ID } from "./skills.js";
-import type { CapabilityDescriptor } from "./types.js";
+import type { CapabilityDescriptor } from "@swarm/protocol";
 import type { CapabilityPlane } from "./capability-plane.js";
 
 export type CapabilityBrokerInput = {

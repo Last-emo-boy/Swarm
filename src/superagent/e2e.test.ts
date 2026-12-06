@@ -184,7 +184,7 @@ before(async () => {
   model = await startFakeModel(answer);
   writeFakeModelHome(home, model.url);
   const { SuperagentHost } = await import("./host.js");
-  const { OpenAIProvider } = await import("../providers/openai-provider.js");
+  const { OpenAIProvider } = await import("@swarm/providers");
   const provider = new OpenAIProvider();
   host = new SuperagentHost({
     workerCommand: [process.execPath, "--import", import.meta.resolve("tsx"), join(repo, "src/index.ts")],

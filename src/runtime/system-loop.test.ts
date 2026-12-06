@@ -6,14 +6,14 @@ import { join } from "node:path";
 import type { SwarmRuntime } from "./runtime.js";
 import { RuntimeSystemLoop } from "./system-loop.js";
 import { RuntimeEvents, type RuntimeEvent } from "./events.js";
-import { SwarmDatabase } from "../storage/database.js";
-import { SessionStore } from "../storage/session-store.js";
-import { RunAttemptStore } from "../storage/run-attempt-store.js";
-import { WorkspaceLeaseStore } from "../storage/workspace-lease-store.js";
-import { SymphonyClaimStore } from "../storage/symphony-claim-store.js";
-import { TaskStateStore } from "../storage/task-state-store.js";
-import { TraceStore } from "../storage/trace-store.js";
-import { BlackboardStore } from "../storage/blackboard-store.js";
+import { SwarmDatabase } from "@swarm/storage";
+import { SessionStore } from "@swarm/storage";
+import { RunAttemptStore } from "@swarm/storage";
+import { WorkspaceLeaseStore } from "@swarm/storage";
+import { SymphonyClaimStore } from "@swarm/storage";
+import { TaskStateStore } from "@swarm/storage";
+import { TraceStore } from "@swarm/storage";
+import { BlackboardStore } from "@swarm/storage";
 
 test("runtime system loop dispatches Symphony work through kernel records without slash command entrypoints", async () => {
   const fixture = createFixture({ systemLoop: ["system_loop:", "  enabled: true", "  execute: false"] });

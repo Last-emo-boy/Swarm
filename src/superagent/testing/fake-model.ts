@@ -6,7 +6,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { defaultSwarmSettings } from "../../config/settings.js";
+import { defaultSwarmSettings } from "@swarm/config";
 
 export interface ModelRequest { system: string; user: string; body: Record<string, unknown> }
 /** The assistant's text for a request; a promise holds the request open until it settles. */

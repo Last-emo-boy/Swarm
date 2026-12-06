@@ -1,4 +1,4 @@
-import type { CapabilityDescriptor, CapabilityProviderSnapshot } from "./types.js";
+import type { CapabilityDescriptor, CapabilityProviderSnapshot } from "@swarm/protocol";
 import type { SkillRecord } from "./skills.js";
 import type { PluginRecord } from "./plugins.js";
 import type { McpServerRecord } from "./mcp.js";

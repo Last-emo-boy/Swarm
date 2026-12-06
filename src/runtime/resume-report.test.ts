@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import type { RunAttempt, WorkContractSnapshot, WorkContractWorker } from "../protocol/types.js";
+import type { RunAttempt, WorkContractSnapshot, WorkContractWorker } from "@swarm/protocol";
 import {
   buildResumeHealth,
   formatResumeHealth,

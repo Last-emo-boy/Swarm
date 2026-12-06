@@ -1,13 +1,13 @@
 import type { ExecutionResult } from "./orchestrator.js";
-import type { WorkSnapshot } from "../protocol/types.js";
+import type { WorkSnapshot } from "@swarm/protocol";
 import type { ResultCardPromptCacheStatus } from "./prompt-cache-status.js";
 import { buildPromptCacheRoi, formatPromptCacheInline, promptCacheTrendFromResultCardCache } from "./prompt-cache-status.js";
-import type { RecoveryAdvice } from "./recovery.js";
+import type { RecoveryAdvice } from "@swarm/protocol";
 import {
   formatRecoveryAdviceInline,
   recoveryAdviceFromCacheStatus,
   recoveryAdviceFromSuggestion
-} from "./recovery.js";
+} from "@swarm/protocol";
 
 export type ResultCardRoute = "ask" | "work" | "team" | "daemon";
 

@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { createHash } from "node:crypto";
-import { getSwarmPaths, type McpServerSettings, type SwarmSettings } from "../config/settings.js";
-import type { CapabilityDescriptor, CapabilityDiagnostic, CapabilityProvider, CapabilityTrust } from "./types.js";
+import { getSwarmPaths, type McpServerSettings, type SwarmSettings } from "@swarm/config";
+import type { CapabilityDescriptor, CapabilityDiagnostic, CapabilityProvider, CapabilityTrust } from "@swarm/protocol";
 
 export type PluginScope = "project" | "user" | "explicit";
 

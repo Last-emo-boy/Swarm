@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { after, before, test } from "node:test";
-import { loadSwarmSettings } from "../config/settings.js";
+import { loadSwarmSettings } from "@swarm/config";
 import { nodeCard } from "../mesh/card.js";
 import { joinMesh } from "../mesh/client.js";
 import { lendFolders, registerLending } from "../mesh/lend.js";

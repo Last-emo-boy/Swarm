@@ -1,7 +1,7 @@
 import type { SwarmRuntime } from "../runtime/runtime.js";
-import type { ToolResult } from "../tools/types.js";
+import type { ToolResult } from "@swarm/protocol";
 import { summarizeCapabilityCatalog } from "./catalog-summary.js";
-import type { CapabilityDescriptor, CapabilityFilter, CapabilityProviderSnapshot } from "./types.js";
+import type { CapabilityDescriptor, CapabilityFilter, CapabilityProviderSnapshot } from "@swarm/protocol";
 
 export type CapabilitySelectorResolution = {
   capabilityId?: string;

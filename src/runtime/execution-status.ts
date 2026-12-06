@@ -1,6 +1,6 @@
-import type { RunAttemptStatus, SwarmSession } from "../protocol/types.js";
-import type { ToolResult } from "../tools/types.js";
-import type { WorkerStatus } from "../storage/worker-state-store.js";
+import type { RunAttemptStatus, SwarmSession } from "@swarm/protocol";
+import type { ToolResult } from "@swarm/protocol";
+import type { WorkerStatus } from "@swarm/storage";
 
 export type LocalExecutionStatus = "completed" | "failed" | "stopped";
 

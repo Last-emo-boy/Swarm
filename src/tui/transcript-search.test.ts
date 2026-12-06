@@ -10,7 +10,7 @@ import {
   transcriptSearchSummary,
   updateTranscriptSearch
 } from "./transcript-search.js";
-import { splitSearchHighlightText } from "./renderer/search-highlight.js";
+import { splitSearchHighlightText } from "@swarm/tui-renderer";
 import type { ConversationMessage } from "./conversation-layout.js";
 
 test("transcript search indexes brief, preview, and detail text", () => {

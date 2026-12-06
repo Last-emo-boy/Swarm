@@ -1,8 +1,8 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import { SKILL_ACTIVATE_CAPABILITY_ID } from "../extensions/skills.js";
-import type { CapabilityDescriptor } from "../extensions/types.js";
-import type { ToolAction } from "../tools/types.js";
+import type { CapabilityDescriptor } from "@swarm/protocol";
+import type { ToolAction } from "@swarm/protocol";
 import {
   assertCapabilityAllowedBySandbox,
   assertToolActionAllowedBySandbox,

@@ -3,10 +3,12 @@
  * global `swarm` to it), so updating is pulling that checkout, installing its dependencies and building it again. Any
  * other install is named, with what to run instead.
  */
-import { execFile, execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { swarmCommit, swarmRoot } from "@swarm/config";
+
+export { swarmCommit, swarmRoot };
 
 const REPOSITORY = "https://github.com/Last-emo-boy/Swarm";
 
@@ -21,27 +23,6 @@ export const runCommand: Run = (command, args, cwd) => new Promise((resolve) => 
     resolve({ code, stdout, stderr: stderr || error.message });
   });
 });
-
-/** The root of this Swarm install: the folder with its package.json and dist/, and .git in a clone. */
-export const swarmRoot = (): string => realpathSync(fileURLToPath(new URL("..", import.meta.url)));
-
-/** A checkout's short HEAD commit, when `root` is the top of a git checkout. */
-function checkoutCommit(root: string): string | undefined {
-  try {
-    const [top, commit] = execFileSync("git", ["-C", root, "rev-parse", "--show-toplevel", "--short", "HEAD"],
-      { encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim().split("\n");
-    return top && realpathSync(top) === realpathSync(root) ? commit : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-let commit: string | undefined | null = null;
-/** The commit this install's checkout is at, short, read once per process; undefined when it is no git checkout. */
-export function swarmCommit(): string | undefined {
-  if (commit === null) commit = checkoutCommit(swarmRoot());
-  return commit;
-}
 
 const packageVersion = (root: string): string => {
   try {

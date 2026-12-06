@@ -1,7 +1,7 @@
 import { isAbsolute, relative, resolve } from "node:path";
-import type { SwarmSession, TaskContractRecord, WorkContractHandoff, WorkContractWorker, WorkHeartbeatState, WorkItem, WorkLeaseAge, WorkSnapshot } from "../protocol/types.js";
+import type { SwarmSession, TaskContractRecord, WorkContractHandoff, WorkContractWorker, WorkHeartbeatState, WorkItem, WorkLeaseAge, WorkSnapshot } from "@swarm/protocol";
 import type { SwarmRuntime } from "./runtime.js";
-import { latestSymphonyActionFact, type SymphonyActionFact } from "../symphony/action-lifecycle.js";
+import { latestSymphonyActionFact, type SymphonyActionFact } from "@swarm/protocol";
 
 export type WorkBoardFilter = "active" | "blocked" | "failed" | "resumable" | "changed-files" | "checks";
 

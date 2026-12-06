@@ -12,7 +12,7 @@ import type { Grant } from "../mesh/surfaces.js";
 import type { SuperagentClient } from "../superagent/client.js";
 import type { Devices, Workers } from "../superagent/devices.js";
 import { HARNESS_KINDS, harnessIds, harnessProfiles, harnessStatus, readOnlyProblem } from "../superagent/harness.js";
-import type { Health } from "../superagent/health.js";
+import type { Health } from "@swarm/protocol";
 import { KV } from "../superagent/kv.js";
 import type { Settings } from "../superagent/settings.js";
 import { buildDirectory, PART_TTL_MS, type DirectoryParts, type HereFacts } from "./build.js";
@@ -96,7 +96,7 @@ export function hereFacts(input: { node?: MeshNode; settings: Settings; devices:
 
 /** The model providers with a key, and the primary one: names and where each key comes from, as `swarm auth status` says, never a value. */
 export async function readProviders(): Promise<NonNullable<DirectoryParts["providers"]>> {
-  const { loadSwarmConfig, loadSwarmSettings } = await import("../config/settings.js");
+  const { loadSwarmConfig, loadSwarmSettings } = await import("@swarm/config");
   const config = loadSwarmConfig();
   const settings = loadSwarmSettings();
   return Object.values(settings.providers).flatMap((provider) => {

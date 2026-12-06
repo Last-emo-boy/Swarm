@@ -1,4 +1,4 @@
-import { workerDisplayLabel, type WorkerRecord } from "../storage/worker-state-store.js";
+import { workerDisplayLabel, type WorkerRecord } from "@swarm/storage";
 import { firstLine } from "./common-utilities.js";
 
 export function compactWorkerRecord(worker: WorkerRecord): Record<string, unknown> {

@@ -3,9 +3,9 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { defaultSwarmSettings } from "../config/settings.js";
+import { defaultSwarmSettings } from "@swarm/config";
 import { normalizeToolAction, runLocalTool } from "./local-tools.js";
-import type { LocalToolContext } from "./types.js";
+import type { LocalToolContext } from "@swarm/protocol";
 
 test("file.grep falls back to bounded JS search when ripgrep is unavailable", async () => {
   const workspace = await mkdtemp(join(tmpdir(), "swarm-grep-fallback-"));

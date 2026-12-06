@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import test from "node:test";
 import type { SwarmRuntime } from "../runtime/runtime.js";
 import type { ExecutionResult } from "../runtime/orchestrator.js";
-import type { ReviewResult, WorkSnapshot } from "../protocol/types.js";
+import type { ReviewResult, WorkSnapshot } from "@swarm/protocol";
 import type { ResultCard } from "../runtime/result-card.js";
 import { answerFooter, briefForExecutionResult, formatExecutionResultDisplay } from "./result-display.js";
 

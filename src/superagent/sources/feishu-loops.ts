@@ -11,7 +11,7 @@ import { readFeishu, type FeishuRef } from './feishu-read.js'
 import { feishuRef, feishuTime, feishuTrigger, HistoricalMessageSchema, historyEvent, HistoryPageSchema, SOURCE, topicEvent }
   from './feishu-trigger.js'
 import { health, type SourceContext } from './host.js'
-import type { Health } from '../health.js'
+import type { Health } from '@swarm/protocol'
 import { KV } from '../kv.js'
 import { chatsToRead, noticed, readMembers } from '../people.js'
 import { cursorAt, polled, pollThreads as pollEach } from './poll.js'

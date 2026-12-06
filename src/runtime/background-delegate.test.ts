@@ -6,8 +6,8 @@ import test from "node:test";
 import type { AgentInvocationRequest } from "./agent-specs.js";
 import { auditProtocolMigration, buildProtocolReplay } from "./protocol-replay.js";
 import { SwarmRuntime } from "./runtime.js";
-import type { SwarmPolicy } from "../protocol/types.js";
-import type { ToolResult } from "../tools/types.js";
+import type { SwarmPolicy } from "@swarm/protocol";
+import type { ToolResult } from "@swarm/protocol";
 
 test("parallel agent.delegate launches in the background and records completion later", async () => {
   const fixture = createFixture();

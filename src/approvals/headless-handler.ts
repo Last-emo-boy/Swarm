@@ -1,5 +1,5 @@
 import type { SwarmRuntime } from "../runtime/runtime.js";
-import type { ToolApprovalRequest } from "../tools/types.js";
+import type { ToolApprovalRequest } from "@swarm/protocol";
 import { delay } from "../server/gateway-client-utils.js";
 
 export type HeadlessApprovalMode = "fail" | "wait";

@@ -1,14 +1,14 @@
 import { resolve } from "node:path";
 import process from "node:process";
-import type { AgentCard, AgentResultPayload, BlackboardEntry, ReviewResult, SwarmEnvelope } from "../protocol/types.js";
-import { createEnvelope } from "../protocol/envelope.js";
-import { OpenAIProvider, type PromptBlock, type ProviderUsageReport } from "../providers/openai-provider.js";
-import { getSwarmPaths, loadSwarmSettings } from "../config/settings.js";
+import type { AgentCard, AgentResultPayload, BlackboardEntry, ReviewResult, SwarmEnvelope } from "@swarm/protocol";
+import { createEnvelope } from "@swarm/protocol";
+import { OpenAIProvider, type PromptBlock, type ProviderUsageReport } from "@swarm/providers";
+import { getSwarmPaths, loadSwarmSettings } from "@swarm/config";
 import { normalizeToolAction, renderToolResultDetail, runLocalTool } from "../tools/local-tools.js";
-import type { AgentDelegateAction, BlackboardListAction, BlackboardReadAction, BlackboardSearchAction, BlackboardToolContext, BlackboardWriteAction, ToolAction, ToolResult, WebSearchAction } from "../tools/types.js";
+import type { AgentDelegateAction, BlackboardListAction, BlackboardReadAction, BlackboardSearchAction, BlackboardToolContext, BlackboardWriteAction, ToolAction, ToolResult, WebSearchAction } from "@swarm/protocol";
 import { formatToolFailureContent } from "../runtime/coding-agent-loop.js";
 import { getDebugLogger, type DebugLogger } from "../runtime/debug-logger.js";
-import { writeTaskOutput } from "../storage/task-output-store.js";
+import { writeTaskOutput } from "@swarm/storage";
 import { renderHostEnvironmentPrompt } from "../runtime/host-context.js";
 import {
   assertToolActionAllowedBySandbox,

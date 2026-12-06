@@ -1,10 +1,10 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { defaultSwarmSettings } from "../config/settings.js";
-import type { ToolApprovalRequest, ToolResult } from "../tools/types.js";
+import { defaultSwarmSettings } from "@swarm/config";
+import type { ToolApprovalRequest, ToolResult } from "@swarm/protocol";
 import { CapabilityBroker } from "./broker.js";
 import type { CapabilityPlane } from "./capability-plane.js";
-import type { CapabilityDescriptor } from "./types.js";
+import type { CapabilityDescriptor } from "@swarm/protocol";
 
 test("CapabilityBroker failure metadata links disabled capability to lease and envelope evidence", async () => {
   const capability = testCapability({

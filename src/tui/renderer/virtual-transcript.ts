@@ -4,10 +4,10 @@ import {
   buildVirtualConversationLayout,
   type VirtualConversationLayout
 } from "../components/VirtualConversationList.js";
-import { Text } from "./components/Text.js";
-import { renderToScreen } from "./render-to-screen.js";
-import { searchFrameText, type TuiSearchMatch } from "./search-highlight.js";
-import type { TuiFrame } from "./frame.js";
+import { Text } from "@swarm/tui-renderer/components";
+import { renderToScreen } from "@swarm/tui-renderer";
+import { searchFrameText, type TuiSearchMatch } from "@swarm/tui-renderer";
+import type { TuiFrame } from "@swarm/tui-renderer";
 
 export type RendererVirtualTranscriptSnapshot = {
   layout: VirtualConversationLayout;

@@ -1,7 +1,7 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { SwarmPaths } from "../config/settings.js";
-import type { SessionRow } from "../storage/session-store.js";
+import type { SwarmPaths } from "@swarm/config";
+import type { SessionRow } from "@swarm/storage";
 
 export type SelfReviewResult = {
   summary: string;

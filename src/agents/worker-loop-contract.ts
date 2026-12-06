@@ -1,6 +1,6 @@
 import { normalizeToolAction } from "../tools/local-tools.js";
 import { validateLocalToolActionInputs } from "../tools/tool-contracts.js";
-import type { PromptCacheOptions, PromptInput, ProviderUsageContext } from "../providers/openai-provider.js";
+import type { PromptCacheOptions, PromptInput, ProviderUsageContext } from "@swarm/providers";
 import type { SandboxDecision } from "../runtime/sandbox-policy.js";
 
 export type WorkerToolCall = {

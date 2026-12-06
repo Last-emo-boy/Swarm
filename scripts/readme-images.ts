@@ -26,10 +26,10 @@ const React = (await import("react")).default;
 const { startFakeModel, writeFakeModelHome } = await import("../src/superagent/testing/fake-model.js");
 const { SwarmChatApp } = await import("../src/tui/SwarmChatApp.js");
 const { TicketsPane } = await import("../src/tui/components/TicketsPane.js");
-const { createTuiRoot } = await import("../src/tui/renderer/root.js");
-const { renderTuiToFrame } = await import("../src/tui/renderer/testing.js");
-const { screenToLines } = await import("../src/tui/renderer/screen.js");
-const { screenToSvg } = await import("../src/tui/renderer/frame-svg.js");
+const { createTuiRoot } = await import("@swarm/tui-renderer");
+const { renderTuiToFrame } = await import("@swarm/tui-renderer/testing");
+const { screenToLines } = await import("@swarm/tui-renderer");
+const { screenToSvg } = await import("@swarm/tui-renderer");
 const { paneOrder } = await import("../src/tui/tickets/view-model.js");
 
 type Lang = "en" | "zh";

@@ -6,7 +6,7 @@ import type { SourceRegistry } from './registry.js'
 import type { SetupProblem } from '../setup.js'
 import type { Family, Key } from '../kv.js'
 import { fill } from '../text.js'
-import type { Health } from '../health.js'
+import type { Health } from '@swarm/protocol'
 
 export type { Health }
 

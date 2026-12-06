@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import React from "react";
-import { defaultSwarmSettings } from "../config/settings.js";
-import { SwarmDatabase } from "../storage/database.js";
-import { UsageStore } from "../storage/usage-store.js";
+import { defaultSwarmSettings } from "@swarm/config";
+import { SwarmDatabase } from "@swarm/storage";
+import { UsageStore } from "@swarm/storage";
 import { StatusLine } from "./components/StatusLine.js";
-import { assertFrameHasNoOverflow, createFrameSnapshot } from "./renderer/frame-snapshot.js";
-import { renderTuiToFrame } from "./renderer/testing.js";
+import { assertFrameHasNoOverflow, createFrameSnapshot } from "@swarm/tui-renderer";
+import { renderTuiToFrame } from "@swarm/tui-renderer/testing";
 import { buildStatusLine } from "./status-line.js";
 import { usageView } from "./usage-view.js";
 

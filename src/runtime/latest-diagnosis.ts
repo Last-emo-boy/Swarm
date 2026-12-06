@@ -6,12 +6,12 @@ import type {
   ParityReleaseGateSummary
 } from "./headless-artifacts.js";
 import type { LspStatusReport } from "../lsp/manager.js";
-import type { SemanticEvidence } from "../lsp/types.js";
+import type { SemanticEvidence } from "@swarm/protocol";
 import {
   formatSymphonyActionStatus,
   latestSymphonyActionFact,
   type SymphonyActionFact
-} from "../symphony/action-lifecycle.js";
+} from "@swarm/protocol";
 import {
   buildPromptCacheRoi,
   cacheFactFromStatus,
@@ -23,14 +23,14 @@ import {
   type ProtocolMigrationAudit
 } from "./protocol-replay.js";
 import type { ResultCard } from "./result-card.js";
-import type { RecoveryAdvice } from "./recovery.js";
+import type { RecoveryAdvice } from "@swarm/protocol";
 import {
   formatRecoveryAdviceInline,
   recoveryAdviceFromProviderError,
   recoveryAdviceFromSuggestion,
   recoveryAdviceFromToolFailure,
   redactSensitive
-} from "./recovery.js";
+} from "@swarm/protocol";
 
 export type LatestDetailSource = "none" | "ai" | "task" | "command" | "event";
 

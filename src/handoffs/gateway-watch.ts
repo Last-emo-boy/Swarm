@@ -9,8 +9,8 @@ import {
   type GatewayWatchProtocol
 } from "../runtime/gateway-event-stream.js";
 import type { WorkProtocolRecord } from "../runtime/work-protocol.js";
-import type { HandoffSessionRecord } from "../storage/handoff-store.js";
-import type { WorkerRecord } from "../storage/worker-state-store.js";
+import type { HandoffSessionRecord } from "@swarm/storage";
+import type { WorkerRecord } from "@swarm/storage";
 import { delay, gatewayErrorMessage, recordValue, resolveGatewayUrl, stringValue } from "../server/gateway-client-utils.js";
 
 const HANDOFF_WATCH_JSONL_VERSION = "swarm.handoffs.watch.v1";

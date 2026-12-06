@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import type { AgentTaskPacket } from "../runtime/agent-specs.js";
-import type { SwarmPolicy } from "../protocol/types.js";
-import type { HandoffSessionRecord } from "../storage/handoff-store.js";
+import type { SwarmPolicy } from "@swarm/protocol";
+import type { HandoffSessionRecord } from "@swarm/storage";
 import { gatewayClientAuthHeaders } from "./gateway-auth.js";
 import { SwarmGatewayServer } from "./gateway.js";
 

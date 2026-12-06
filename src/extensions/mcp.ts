@@ -4,10 +4,10 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Prompt, Resource, Tool } from "@modelcontextprotocol/sdk/types.js";
-import type { McpServerSettings, SwarmSettings } from "../config/settings.js";
-import type { ToolResult } from "../tools/types.js";
+import type { McpServerSettings, SwarmSettings } from "@swarm/config";
+import type { ToolResult } from "@swarm/protocol";
 import { loadPluginMcpServerSettings } from "./plugins.js";
-import type { CapabilityDescriptor, CapabilityDiagnostic, CapabilityProvider, CapabilityTrust } from "./types.js";
+import type { CapabilityDescriptor, CapabilityDiagnostic, CapabilityProvider, CapabilityTrust } from "@swarm/protocol";
 
 export type McpServerStatus = "disabled" | "pending" | "connected" | "failed";
 

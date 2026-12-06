@@ -1,8 +1,8 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import type { SwarmRuntime } from "../runtime/runtime.js";
-import type { ApprovalRecord, ApprovalStatus } from "../storage/approval-store.js";
-import type { ToolApprovalRequest } from "../tools/types.js";
+import type { ApprovalRecord, ApprovalStatus } from "@swarm/storage";
+import type { ToolApprovalRequest } from "@swarm/protocol";
 import {
   buildApprovalDetailReport,
   buildApprovalListReport,

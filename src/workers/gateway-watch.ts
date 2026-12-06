@@ -9,7 +9,7 @@ import {
   type GatewayWatchProtocol
 } from "../runtime/gateway-event-stream.js";
 import type { WorkProtocolRecord } from "../runtime/work-protocol.js";
-import type { WorkerRecord } from "../storage/worker-state-store.js";
+import type { WorkerRecord } from "@swarm/storage";
 import { delay, gatewayErrorMessage, recordValue, resolveGatewayUrl, stringValue } from "../server/gateway-client-utils.js";
 
 const WORKER_WATCH_JSONL_VERSION = "swarm.workers.watch.v1";

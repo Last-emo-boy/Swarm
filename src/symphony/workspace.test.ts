@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import type { WorkItem } from "../protocol/types.js";
+import type { WorkItem } from "@swarm/protocol";
 import { prepareWorkItemWorkspace, sanitizeWorkspaceKey } from "./workspace.js";
 
 test("sanitizeWorkspaceKey keeps Symphony workspaces inside a filesystem-safe segment", () => {

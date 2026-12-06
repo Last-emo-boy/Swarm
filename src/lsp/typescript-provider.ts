@@ -14,7 +14,7 @@ import type {
   LspReferenceGroup,
   LspRenamePreview,
   LspSymbol
-} from "./types.js";
+} from "@swarm/protocol";
 
 const SKIP_DIRS = new Set(["node_modules", "dist", ".git", ".swarm", ".workflow", "coverage", ".cache"]);
 const SOURCE_EXTENSIONS = /\.(?:ts|tsx|js|jsx|mts|cts|mjs|cjs)$/i;

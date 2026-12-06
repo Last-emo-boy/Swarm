@@ -1,8 +1,8 @@
 import { renderMarkdownLines, type MarkdownLine } from "./markdown-rendering.js";
-import { displayWidth, sliceByDisplayWidth } from "./display-width.js";
+import { displayWidth, sliceByDisplayWidth } from "@swarm/tui-renderer";
 import { type TuiColorRef, type TuiTone } from "./theme.js";
 import { toolGroupSummary } from "./conversation-transcript.js";
-import { splitSearchHighlightText } from "./renderer/search-highlight.js";
+import { splitSearchHighlightText } from "@swarm/tui-renderer";
 
 export type ConversationMessage = {
   role: "user" | "assistant" | "system";

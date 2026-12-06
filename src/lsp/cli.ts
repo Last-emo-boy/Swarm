@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { LspManager, type LspLogReport, type LspProviderStatus, type LspStatusReport } from "./manager.js";
-import type { LspSemanticPlanningState } from "./types.js";
+import type { LspSemanticPlanningState } from "@swarm/protocol";
 
 type LspCliStatusSummary = {
   health: string;

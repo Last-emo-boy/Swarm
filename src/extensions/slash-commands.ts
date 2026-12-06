@@ -1,5 +1,5 @@
 import { slashCommands } from "../tui/slash-commands.js";
-import type { CapabilityDescriptor, CapabilityProvider } from "./types.js";
+import type { CapabilityDescriptor, CapabilityProvider } from "@swarm/protocol";
 
 const WRITE_OR_EXEC_COMMANDS = new Set([
   "shell",

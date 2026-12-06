@@ -1,5 +1,5 @@
 import React from "react";
-import { Box, Text } from "../ui.js";
+import { Box, Text } from "@swarm/tui-renderer";
 import type { ConversationMessage } from "../conversation-layout.js";
 import { visualTokenColor } from "../theme.js";
 import { VirtualConversationList } from "./VirtualConversationList.js";

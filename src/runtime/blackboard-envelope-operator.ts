@@ -6,17 +6,17 @@
 // SwarmRuntime satisfies via its public readonly fields; the class keeps thin
 // delegation shims so its public/private method surface is unchanged.
 import { randomUUID } from "node:crypto";
-import { createEnvelope } from "../protocol/envelope.js";
-import type { BlackboardEntry } from "../protocol/types.js";
+import { createEnvelope } from "@swarm/protocol";
+import type { BlackboardEntry } from "@swarm/protocol";
 import type {
   BlackboardListAction,
   BlackboardReadAction,
   BlackboardSearchAction,
   BlackboardToolContext,
   BlackboardWriteAction
-} from "../tools/types.js";
-import type { SessionStore } from "../storage/session-store.js";
-import type { BlackboardStore } from "../storage/blackboard-store.js";
+} from "@swarm/protocol";
+import type { SessionStore } from "@swarm/storage";
+import type { BlackboardStore } from "@swarm/storage";
 import type { RuntimeEvents } from "./events.js";
 import type { EnvelopeRouter } from "./router.js";
 import { filterBlackboardSearch } from "./blackboard-live-control.js";

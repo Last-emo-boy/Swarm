@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import type { RunAttempt, SwarmSession, WorkItem, WorkspaceLease } from "../protocol/types.js";
+import type { RunAttempt, SwarmSession, WorkItem, WorkspaceLease } from "@swarm/protocol";
 import type { SwarmRuntime } from "../runtime/runtime.js";
-import type { SessionRow } from "../storage/session-store.js";
+import type { SessionRow } from "@swarm/storage";
 import { SYMPHONY_SESSION_SOURCES, workItemKey, workItemLabel } from "./work-item.js";
 import { runSymphonyHook } from "./hooks.js";
 import { loadWorkflow, normalizeWorkflowConfig, type WorkflowLoadResult } from "./workflow.js";

@@ -1,8 +1,8 @@
 import type { RunOptions } from "./execution-router.js";
-import type { RunAttemptStatus } from "../protocol/types.js";
+import type { RunAttemptStatus } from "@swarm/protocol";
 import type { AgentInvocationMode } from "./agent-specs.js";
 import type { ExecutionResult } from "./orchestrator.js";
-import type { ToolResult } from "../tools/types.js";
+import type { ToolResult } from "@swarm/protocol";
 
 export function hasRunToolPolicy(options: RunOptions): boolean {
   return Boolean(options.allowedTools?.length || options.disallowedTools?.length);

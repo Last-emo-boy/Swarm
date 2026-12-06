@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { getSwarmPaths, type SwarmSettings } from "../config/settings.js";
+import { getSwarmPaths, type SwarmSettings } from "@swarm/config";
 import { loadPluginSkillRoots } from "./plugins.js";
-import type { CapabilityDescriptor, CapabilityDiagnostic, CapabilityProvider, CapabilityTrust } from "./types.js";
+import type { CapabilityDescriptor, CapabilityDiagnostic, CapabilityProvider, CapabilityTrust } from "@swarm/protocol";
 
 export type SkillScope = "project" | "user" | "explicit" | "plugin";
 

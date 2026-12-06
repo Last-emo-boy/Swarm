@@ -4,25 +4,25 @@ import { extname, isAbsolute, relative, resolve } from "node:path";
 import { normalizeToolAction, renderToolResultDetail, runLocalTool } from "../tools/local-tools.js";
 import { LOCAL_TOOL_SCHEMAS, localToolSchemaForModel, validateLocalToolActionInputs } from "../tools/tool-contracts.js";
 import { createToolApprovalRequest, decideToolPermission } from "../tools/permissions.js";
-import type { AgentDelegateAction, FileLockEvent, LocalToolContext, SwarmToolsContext, ToolAction, ToolApprovalRequest, ToolResult, WorkspaceChangeMetadata } from "../tools/types.js";
-import { writeTaskOutput } from "../storage/task-output-store.js";
-import { ToolContentReplacementStore } from "../storage/tool-content-replacement-store.js";
-import { OpenAIProvider, type PromptBlock } from "../providers/openai-provider.js";
-import { codingLoopThinking, type SwarmSettings } from "../config/settings.js";
+import type { AgentDelegateAction, FileLockEvent, LocalToolContext, SwarmToolsContext, ToolAction, ToolApprovalRequest, ToolResult, WorkspaceChangeMetadata } from "@swarm/protocol";
+import { writeTaskOutput } from "@swarm/storage";
+import { ToolContentReplacementStore } from "@swarm/storage";
+import { OpenAIProvider, type PromptBlock } from "@swarm/providers";
+import { codingLoopThinking, type SwarmSettings } from "@swarm/config";
 import { RuntimeEvents, type RuntimeAgentIdentity, type SessionOutcome } from "./events.js";
 import type { CheckpointSummary } from "./checkpoints.js";
 import type { ExecutionResult, ToolApprovalHandler } from "./orchestrator.js";
-import { WorkerStateStore } from "../storage/worker-state-store.js";
+import { WorkerStateStore } from "@swarm/storage";
 import { listAgentSpecs, type AgentInvocationRequest, type AgentSpec, type AgentSpecSource } from "./agent-specs.js";
 import { delegatedToolStatus, workerStatusFromExecutionStatus } from "./execution-status.js";
 import { SKILL_ACTIVATE_CAPABILITY_ID, SKILL_ACTIVATE_TOOL_NAME } from "../extensions/skills.js";
-import type { CapabilityDescriptor } from "../extensions/types.js";
+import type { CapabilityDescriptor } from "@swarm/protocol";
 import { renderHostEnvironmentPrompt } from "./host-context.js";
 import { applyToolResultBudget, createContentReplacementState, type ContentReplacementState } from "./tool-result-budget.js";
 import type { WorkspaceIndex } from "./workspace-index.js";
 import { workspaceIndexSummary } from "./workspace-index.js";
-import type { RecoveryAdvice } from "./recovery.js";
-import { formatRecoveryAdvice, recoveryAdviceFromToolFailure } from "./recovery.js";
+import type { RecoveryAdvice } from "@swarm/protocol";
+import { formatRecoveryAdvice, recoveryAdviceFromToolFailure } from "@swarm/protocol";
 import {
   assertCapabilityAllowedBySandbox,
   assertToolActionAllowedBySandbox,
@@ -36,8 +36,8 @@ import {
   type SandboxWritePolicy
 } from "./sandbox-policy.js";
 import { taskContractForToolAction } from "./tool-task-sandbox.js";
-import { attachApprovalGovernance, shouldRecordGovernanceEvidence } from "./safety-governance.js";
-import type { LspRange } from "../lsp/types.js";
+import { attachApprovalGovernance, shouldRecordGovernanceEvidence } from "@swarm/protocol";
+import type { LspRange } from "@swarm/protocol";
 
 type CodingLoopToolCall = {
   id?: string;

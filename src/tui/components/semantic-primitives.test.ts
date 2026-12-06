@@ -1,8 +1,8 @@
 import { strict as assert } from "node:assert";
 import React from "react";
 import test from "node:test";
-import { Box, Text } from "../ui.js";
-import { renderTuiToFrame } from "../renderer/testing.js";
+import { Box, Text } from "@swarm/tui-renderer";
+import { renderTuiToFrame } from "@swarm/tui-renderer/testing";
 import {
   resolveTuiColor,
   resolveTuiThemeProfile,

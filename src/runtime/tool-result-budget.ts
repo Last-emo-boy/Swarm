@@ -1,6 +1,6 @@
-import type { TaskOutputRef } from "../storage/task-output-store.js";
-import { writeTaskOutput } from "../storage/task-output-store.js";
-import type { ToolContentReplacementRecord, ToolContentReplacementScopeKind, ToolContentReplacementStore } from "../storage/tool-content-replacement-store.js";
+import type { TaskOutputRef } from "@swarm/storage";
+import { writeTaskOutput } from "@swarm/storage";
+import type { ToolContentReplacementRecord, ToolContentReplacementScopeKind, ToolContentReplacementStore } from "@swarm/storage";
 
 export const TOOL_RESULT_REPLACEMENT_TAG = "<persisted-output>";
 export const TOOL_RESULT_CLEARED_MESSAGE = "[Old tool result content cleared]";

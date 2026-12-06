@@ -3,7 +3,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import type { SwarmPolicy, WorkItem } from "../protocol/types.js";
+import type { SwarmPolicy, WorkItem } from "@swarm/protocol";
 import { SwarmRuntime } from "./runtime.js";
 
 test("WorkItem Gateway/user/self normalization projects through WorkSnapshot", () => {

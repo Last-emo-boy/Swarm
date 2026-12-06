@@ -4,7 +4,7 @@ import { createReadStream } from "node:fs";
 import { appendFile, mkdir, open, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { join, resolve } from "node:path";
-import { getSwarmPaths } from "../config/settings.js";
+import { getSwarmPaths } from "@swarm/config";
 import { withPathFirst } from "./shell-path.js";
 
 export type BackgroundProcessStatus = "running" | "completed" | "failed" | "stopped" | "unknown";

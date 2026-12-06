@@ -1,7 +1,7 @@
-import type { ProviderUsageReport } from "../providers/openai-provider.js";
-import type { AgentAddress, BlackboardEntry, SwarmEnvelope } from "../protocol/types.js";
+import type { ProviderUsageReport } from "@swarm/providers";
+import type { AgentAddress, BlackboardEntry, SwarmEnvelope } from "@swarm/protocol";
 import type { RuntimeEvent } from "./events.js";
-import { redactSensitive } from "./recovery.js";
+import { redactSensitive } from "@swarm/protocol";
 
 export type ProtocolTimelineCategory =
   | "envelope"

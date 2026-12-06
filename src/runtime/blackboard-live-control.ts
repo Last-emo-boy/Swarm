@@ -1,4 +1,4 @@
-import type { BlackboardEntry } from "../protocol/types.js";
+import type { BlackboardEntry } from "@swarm/protocol";
 import { isRecord, firstLine } from "./common-utilities.js";
 
 export function blackboardEntryMatches(entry: BlackboardEntry, query: { type?: BlackboardEntry["type"]; tag?: string; keyPrefix?: string; taskId?: string; agentId?: string }): boolean {

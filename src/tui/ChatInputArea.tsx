@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Box, Text, useInput } from "./ui.js";
+import { Box, Text, useInput } from "@swarm/tui-renderer";
 import {
   applyChatInputKey,
   CHAT_INPUT_COMPLETION_VISIBLE_ROWS,
@@ -13,7 +13,7 @@ import {
 } from "./chat-input-controller.js";
 import type { SlashCommandSpec } from "./slash-commands.js";
 import { INPUT_RENDER_ROWS, renderInputLineParts, visibleInputRows } from "./input-rendering.js";
-import { displayWidth, sliceByDisplayWidth } from "./display-width.js";
+import { displayWidth, sliceByDisplayWidth } from "@swarm/tui-renderer";
 import { shortcutHint } from "./shortcuts.js";
 import { visualTokenColor } from "./theme.js";
 

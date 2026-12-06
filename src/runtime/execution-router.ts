@@ -1,4 +1,4 @@
-import { OpenAIProvider } from "../providers/openai-provider.js";
+import { OpenAIProvider } from "@swarm/providers";
 
 export type RunMode = "auto" | "chat" | "coding_loop" | "full_swarm";
 export type RunSandboxMode = "workspace-write" | "read-only";

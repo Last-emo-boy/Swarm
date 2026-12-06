@@ -4,9 +4,9 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { defaultSwarmSettings } from "../config/settings.js";
+import { defaultSwarmSettings } from "@swarm/config";
 import { normalizeToolAction, runLocalTool } from "../tools/local-tools.js";
-import type { LocalToolContext } from "../tools/types.js";
+import type { LocalToolContext } from "@swarm/protocol";
 import { lspCapabilityFactsForProvider } from "./capabilities.js";
 import { disposeGlobalLspManager, LspManager } from "./manager.js";
 

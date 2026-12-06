@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import type { ToolResult } from "../tools/types.js";
+import type { ToolResult } from "@swarm/protocol";
 import { isRecord } from "./common-utilities.js";
 
 export async function hydrateToolResultForReport(tool: ToolResult): Promise<ToolResult> {

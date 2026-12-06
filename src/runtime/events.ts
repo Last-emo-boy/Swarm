@@ -1,15 +1,15 @@
 import { EventEmitter } from "node:events";
-import type { AgentCard, BlackboardEntry, GeneratedPlan, ReviewResult, RiskClass, SwarmEnvelope, SwarmSession, WorkSessionOutcome } from "../protocol/types.js";
-import type { FileLockEvent, ToolApprovalRequest, WorkspaceChangeMetadata } from "../tools/types.js";
-import type { WorkerRecord, WorkerStatus } from "../storage/worker-state-store.js";
+import type { AgentCard, BlackboardEntry, GeneratedPlan, ReviewResult, RiskClass, SwarmEnvelope, SwarmSession, WorkSessionOutcome } from "@swarm/protocol";
+import type { FileLockEvent, ToolApprovalRequest, WorkspaceChangeMetadata } from "@swarm/protocol";
+import type { WorkerRecord, WorkerStatus } from "@swarm/storage";
 import type { AgentSpawnDecision, AgentTaskPacket } from "./agent-specs.js";
-import type { HandoffSessionRecord } from "../storage/handoff-store.js";
-import type { ProviderUsageReport } from "../providers/openai-provider.js";
+import type { HandoffSessionRecord } from "@swarm/storage";
+import type { ProviderUsageReport } from "@swarm/providers";
 import type { SandboxDecision } from "./sandbox-policy.js";
 import type { CheckpointSummary } from "./checkpoints.js";
-import type { RecoveryAdvice } from "./recovery.js";
+import type { RecoveryAdvice } from "@swarm/protocol";
 import type { BudgetDecision } from "./budget-governor.js";
-import type { ApprovalGovernanceEvidence } from "./safety-governance.js";
+import type { ApprovalGovernanceEvidence } from "@swarm/protocol";
 
 export type SessionOutcome = WorkSessionOutcome;
 

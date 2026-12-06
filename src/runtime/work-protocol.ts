@@ -1,8 +1,8 @@
 import type { RuntimeAgentIdentity, RuntimeEvent } from "./events.js";
 import type { RunMode, RunSandboxMode } from "./execution-router.js";
 import type { HeadlessPermissionMode, HeadlessToolPolicy } from "./headless-artifacts.js";
-import type { RecoveryAdvice } from "./recovery.js";
-import type { ToolApprovalRequest } from "../tools/types.js";
+import type { RecoveryAdvice } from "@swarm/protocol";
+import type { ToolApprovalRequest } from "@swarm/protocol";
 
 export const SWARM_WORK_PROTOCOL_VERSION = "swarm.work.v1";
 

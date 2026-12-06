@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import type { WorkItem } from "../protocol/types.js";
+import type { WorkItem } from "@swarm/protocol";
 import type { WorkflowRuntimeConfig } from "./workflow.js";
 import {
   createWorkSourceFromConfig,

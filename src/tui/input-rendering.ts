@@ -1,4 +1,4 @@
-import { displayWidth } from "./display-width.js";
+import { displayWidth } from "@swarm/tui-renderer";
 import { clampCursor, nextGraphemeBoundary } from "./input-editing.js";
 
 export const INPUT_RENDER_ROWS = 4;

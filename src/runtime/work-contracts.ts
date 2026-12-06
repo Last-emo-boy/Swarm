@@ -8,9 +8,9 @@ import type {
   WorkContractWorker,
   WorkHeartbeatState,
   WorkLeaseAge
-} from "../protocol/types.js";
-import type { HandoffSessionRecord } from "../storage/handoff-store.js";
-import type { WorkerRecord } from "../storage/worker-state-store.js";
+} from "@swarm/protocol";
+import type { HandoffSessionRecord } from "@swarm/storage";
+import type { WorkerRecord } from "@swarm/storage";
 
 export function buildWorkContractSnapshot(input: {
   workers: WorkerRecord[];

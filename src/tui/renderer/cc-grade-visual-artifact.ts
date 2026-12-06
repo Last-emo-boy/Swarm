@@ -14,9 +14,9 @@ import {
   withTuiThemeProfile,
   type TuiThemeProfileName
 } from "../theme.js";
-import { createFrameSnapshot, assertFrameHasNoOverflow, type TuiFrameSnapshot } from "./frame-snapshot.js";
-import { buildTerminalPatch, diffScreens, terminalPatchToString, type TuiTerminalPatchOptions } from "./output.js";
-import { renderTuiToFrame } from "./testing.js";
+import { createFrameSnapshot, assertFrameHasNoOverflow, type TuiFrameSnapshot } from "@swarm/tui-renderer";
+import { buildTerminalPatch, diffScreens, terminalPatchToString, type TuiTerminalPatchOptions } from "@swarm/tui-renderer";
+import { renderTuiToFrame } from "@swarm/tui-renderer/testing";
 
 export type CcGradeVisualProfileName = TuiThemeProfileName;
 

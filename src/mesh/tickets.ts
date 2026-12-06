@@ -8,7 +8,7 @@
 import { randomUUID } from "node:crypto";
 import { HttpError } from "../server/gateway-http.js";
 import type { SuperagentClient } from "../superagent/client.js";
-import type { CommandName } from "../superagent/command-table.js";
+import type { CommandName } from "@swarm/protocol";
 import { key, type Trigger } from "../superagent/core/index.js";
 import { PEER_SOURCE } from "../superagent/policy.js";
 import { localChannel, localOperator, localThread, localTrigger } from "../superagent/sources/local.js";
@@ -20,7 +20,8 @@ import { grantOf, readMesh, type Peer } from "./state.js";
 import { authorizes, type MeshSurface } from "./surfaces.js";
 
 /** The commands a paired node may run on this one: reads only, a positive list, so a write added later cannot leak. */
-export const PEER_READS = ["status", "tickets", "usage", "devices", "mesh", "me"] as const;
+import { PEER_READS } from "@swarm/protocol";
+export { PEER_READS };
 
 /** A message a peer posted to a local Thread, for the tickets list; a peer on an older version sends only these fields. */
 export interface MeshReply { id: string; ticketId?: string; kind: string; text: string; status: string }

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { OpenAIProvider } from "../providers/openai-provider.js";
+import { OpenAIProvider } from "@swarm/providers";
 import { RuntimeEvents } from "./events.js";
 import { CommandQueue, type QueuePriority } from "./command-queue.js";
 import { routeExecution, type ExecutionRoute, type RunOptions } from "./execution-router.js";

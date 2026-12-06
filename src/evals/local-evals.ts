@@ -13,7 +13,7 @@ import {
   removePermissionAdditionalDirectory,
   setModelSelection,
   type SwarmConfig
-} from "../config/settings.js";
+} from "@swarm/config";
 import { evaluateDogfoodReplay, formatDogfoodQualityReport } from "./dogfood-harness.js";
 import { STRUCTURE_CONTRACT } from "./structure-contract.js";
 import {
@@ -21,8 +21,8 @@ import {
   realSwarmEvalReleaseGateStatus,
   runOfflineRealSwarmEvalSuite
 } from "./real-swarm-evals.js";
-import { OpenAIProvider } from "../providers/openai-provider.js";
-import type { GeneratedPlan } from "../protocol/types.js";
+import { OpenAIProvider } from "@swarm/providers";
+import type { GeneratedPlan } from "@swarm/protocol";
 import {
   decodeInputChunk,
   decodeInputStream,
@@ -48,7 +48,7 @@ import {
 import { decideResumeExecution } from "../tui/resume-control.js";
 import { formatHeadlessProgress, formatRuntimeEventBrief, formatWorkerBrief } from "../runtime/event-formatters.js";
 import { buildPermissionReport } from "../runtime/permission-report.js";
-import { workerDisplayLabel } from "../storage/worker-state-store.js";
+import { workerDisplayLabel } from "@swarm/storage";
 import {
   evaluateCodingLoopCacheLab,
   finalActivityMessage,
@@ -89,15 +89,15 @@ import { aggregateLintResults, normalizeToolAction, webFetchHttpFailureMetadata 
 import { BuiltinLocalToolProvider } from "../extensions/builtin-tools.js";
 import { CustomCommandProvider, renderCustomCommandObjective } from "../extensions/custom-commands.js";
 import { applyRuntimeMcpConfig, loadRuntimeMcpConfigSources } from "../extensions/mcp.js";
-import { createEnvelope } from "../protocol/envelope.js";
-import { SwarmDatabase } from "../storage/database.js";
-import { TraceStore } from "../storage/trace-store.js";
-import { BlackboardStore } from "../storage/blackboard-store.js";
-import { ArtifactStore } from "../storage/artifact-store.js";
-import { TaskStateStore } from "../storage/task-state-store.js";
-import { SessionStore } from "../storage/session-store.js";
-import { WorkspaceLeaseStore } from "../storage/workspace-lease-store.js";
-import { SessionContextStore } from "../storage/session-context-store.js";
+import { createEnvelope } from "@swarm/protocol";
+import { SwarmDatabase } from "@swarm/storage";
+import { TraceStore } from "@swarm/storage";
+import { BlackboardStore } from "@swarm/storage";
+import { ArtifactStore } from "@swarm/storage";
+import { TaskStateStore } from "@swarm/storage";
+import { SessionStore } from "@swarm/storage";
+import { WorkspaceLeaseStore } from "@swarm/storage";
+import { SessionContextStore } from "@swarm/storage";
 import { RuntimeEvents } from "../runtime/events.js";
 import {
   buildHeadlessRunArtifacts,
@@ -125,7 +125,7 @@ import { TOOL_RESULT_REPLACEMENT_TAG } from "../runtime/tool-result-budget.js";
 import { builtinAgents } from "../runtime/builtin-agents.js";
 import type { AgentPermissionContext, AgentTaskPacket } from "../runtime/agent-specs.js";
 import type { SymphonyDaemonRecord } from "../symphony/daemon.js";
-import type { AgentCard } from "../protocol/types.js";
+import type { AgentCard } from "@swarm/protocol";
 
 export type EvalCaseResult = {
   name: string;
@@ -15729,7 +15729,7 @@ function evalTask(
   type: "tool_call" | "analysis",
   required_capabilities: string[],
   inputs: Record<string, unknown>
-): import("../protocol/types.js").SwarmTask {
+): import("@swarm/protocol").SwarmTask {
   return {
     task_id,
     title: task_id,

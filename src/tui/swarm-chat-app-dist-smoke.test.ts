@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import test from "node:test";
 import React from "react";
-import { defaultSwarmConfig, defaultSwarmSettings } from "../config/settings.js";
+import { defaultSwarmConfig, defaultSwarmSettings } from "@swarm/config";
 import { resetDebugLogger } from "../runtime/debug-logger.js";
 
 type DistTuiModule = {

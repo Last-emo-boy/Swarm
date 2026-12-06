@@ -1,5 +1,5 @@
 import type { LspStatusReport } from "../lsp/manager.js";
-import type { CapabilityDescriptor } from "./types.js";
+import type { CapabilityDescriptor } from "@swarm/protocol";
 import type { McpCatalogSummary } from "./catalog-summary.js";
 import type { McpServerRecord } from "./mcp.js";
 import type { SkillRecord } from "./skills.js";

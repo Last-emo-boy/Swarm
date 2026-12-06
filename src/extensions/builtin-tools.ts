@@ -1,4 +1,4 @@
-import type { CapabilityDescriptor, CapabilityProvider } from "./types.js";
+import type { CapabilityDescriptor, CapabilityProvider } from "@swarm/protocol";
 
 type BuiltinToolDescriptor = {
   name: string;

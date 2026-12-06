@@ -6,10 +6,10 @@
  */
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { getSwarmPaths, loadSwarmSettings } from "../config/settings.js";
-import { SwarmDatabase } from "../storage/database.js";
-import { UsageStore } from "../storage/usage-store.js";
-import { assertBudget } from "../usage/budget.js";
+import { getSwarmPaths, loadSwarmSettings } from "@swarm/config";
+import { SwarmDatabase } from "@swarm/storage";
+import { UsageStore } from "@swarm/storage";
+import { assertBudget } from "@swarm/usage";
 import { checkHarness, harnessUsageRows, HarnessSetupError, readOnlyProblem, resolveHarness, runTurn, SessionLost, type Harness, type HarnessKind, type TurnLimits,
   type TurnOutcome } from "./harness.js";
 import { transient, workerSessionId } from "./messages.js";

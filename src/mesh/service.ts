@@ -9,7 +9,7 @@ import { spawn } from "node:child_process";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, realpathSync, rmSync, statSync, truncateSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
-import { getSwarmPaths } from "../config/settings.js";
+import { getSwarmPaths } from "@swarm/config";
 import { runCommand, swarmRoot, type Run } from "../update.js";
 
 export const LAUNCHD_LABEL = "com.agent-swarm.node";

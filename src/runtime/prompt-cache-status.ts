@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ProviderUsageReport } from "../providers/openai-provider.js";
+import type { ProviderUsageReport } from "@swarm/providers";
 
 export type PromptCacheRuntimeStatus = {
   status: string;

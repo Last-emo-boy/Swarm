@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import type { ProviderUsageReport } from "../../providers/openai-provider.js";
+import type { ProviderUsageReport } from "@swarm/providers";
 import { writeFakeModelHome } from "../testing/fake-model.js";
 import { proxyError, proxyModel } from "./model-proxy.js";
 

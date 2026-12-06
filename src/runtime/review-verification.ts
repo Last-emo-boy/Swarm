@@ -1,5 +1,5 @@
-import type { ReviewResult } from "../protocol/types.js";
-import type { ToolResult } from "../tools/types.js";
+import type { ReviewResult } from "@swarm/protocol";
+import type { ToolResult } from "@swarm/protocol";
 import { isRecord } from "./common-utilities.js";
 import { hydrateToolResultForReport, verificationTextSuggestsGap, summarizeToolResultForReport, reviewTextSuggestsFinding, firstMeaningfulToolLine } from "./tool-result-report.js";
 

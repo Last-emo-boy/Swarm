@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import { Box, Text } from "../ui.js";
+import { Box, Text } from "@swarm/tui-renderer";
 import type { TuiActionRow, TuiActionStatus } from "../action-log.js";
-import { displayWidth, sliceByDisplayWidth } from "../display-width.js";
+import { displayWidth, sliceByDisplayWidth } from "@swarm/tui-renderer";
 import { shortcutHint } from "../shortcuts.js";
 import { sectionLabel, visualTokenColor, type TuiColorRef } from "../theme.js";
 import { SemanticTextLine, type SemanticTextSpan } from "./SemanticTextLine.js";

@@ -1,6 +1,6 @@
 import { LspManager, type LspProviderStatus, type LspStatusReport } from "./manager.js";
 import { LSP_TOOL_ACTIONS, type LspCapabilityFact } from "./capabilities.js";
-import type { CapabilityDescriptor, CapabilityDiagnostic, CapabilityProvider } from "../extensions/types.js";
+import type { CapabilityDescriptor, CapabilityDiagnostic, CapabilityProvider } from "@swarm/protocol";
 
 export class LspCapabilityProvider implements CapabilityProvider {
   readonly id = "lsp";

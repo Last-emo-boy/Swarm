@@ -5,7 +5,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { z } from "zod/v4";
-import { getSwarmPaths } from "../config/settings.js";
+import { getSwarmPaths } from "@swarm/config";
 import { key } from "./core/index.js";
 import type { AdmissionRow } from "./admission.js";
 import { HarnessIdSchema, HarnessProfileSchema, harnessSettingsProblem } from "./harness.js";

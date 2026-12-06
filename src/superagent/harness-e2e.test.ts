@@ -49,7 +49,7 @@ before(async () => {
     away: { kind: "codex", env: { FAKE_HARNESS_SIGNED_OUT: "1" } }
   } } }, settingsPath());
   const { SuperagentHost } = await import("./host.js");
-  const { OpenAIProvider } = await import("../providers/openai-provider.js");
+  const { OpenAIProvider } = await import("@swarm/providers");
   const provider = new OpenAIProvider();
   host = new SuperagentHost({
     workerCommand: [process.execPath, "--import", import.meta.resolve("tsx"), join(repo, "src/index.ts")],
@@ -78,8 +78,8 @@ async function until(done: () => boolean, what: string): Promise<void> {
 const replies = () => host.client.store.db.prepare("SELECT value FROM outbox ORDER BY rowid").all()
   .map((row) => (JSON.parse(String(row.value)) as { ticketId?: string; text: string }));
 async function usage(ticketId: string) {
-  const { SwarmDatabase } = await import("../storage/database.js");
-  const { UsageStore } = await import("../storage/usage-store.js");
+  const { SwarmDatabase } = await import("@swarm/storage");
+  const { UsageStore } = await import("@swarm/storage");
   const database = new SwarmDatabase(join(home, "state", "swarm.db"));
   try { return new UsageStore(database).list(`worker-${ticketId}`, 100); } finally { database.close(); }
 }

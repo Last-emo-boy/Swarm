@@ -4,10 +4,10 @@ import { existsSync } from "node:fs";
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
-import { getSwarmPaths } from "../config/settings.js";
+import { getSwarmPaths } from "@swarm/config";
 import { lspCapabilityFactsForProvider, type LspCapabilityFact } from "./capabilities.js";
 import { buildLspSemanticPlanningStatus } from "./semantic-participant.js";
-import type { LspSemanticPlanningStatus } from "./types.js";
+import type { LspSemanticPlanningStatus } from "@swarm/protocol";
 
 export type LspProviderId = "typescript" | "python" | "rust" | "go";
 

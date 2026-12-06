@@ -3,10 +3,10 @@ import { dirname, resolve } from "node:path";
 import { lspFallbackFactForFailure } from "./capabilities.js";
 import { detectLspWorkspaceRoot } from "./root-detection.js";
 import type { TypeScriptSemanticProvider } from "./typescript-provider.js";
-import type { LspOperationResult, LspRange, LspToolAction, SemanticEvidence } from "./types.js";
-import type { LocalToolContext, ToolResult } from "../tools/types.js";
+import type { LspOperationResult, LspRange, LspToolAction, SemanticEvidence } from "@swarm/protocol";
+import type { LocalToolContext, ToolResult } from "@swarm/protocol";
 import { displayPath, resolveReadablePath } from "../tools/permissions.js";
-import { formatRecoveryAdvice, recoveryAdviceFromLspFailure } from "../runtime/recovery.js";
+import { formatRecoveryAdvice, recoveryAdviceFromLspFailure } from "@swarm/protocol";
 
 const PROVIDER_TTL_MS = 60_000;
 const DEFAULT_TIMEOUT_MS = 5_000;

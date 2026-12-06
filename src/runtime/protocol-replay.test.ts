@@ -1,11 +1,11 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import type { BlackboardEntry, SwarmEnvelope } from "../protocol/types.js";
-import type { AgentActorRecord } from "../storage/agent-actor-store.js";
-import type { EnvelopeDeliveryRecord, EnvelopeDeliveryStatus } from "../storage/envelope-delivery-store.js";
-import type { HandoffSessionRecord } from "../storage/handoff-store.js";
-import type { SymphonyClaimRecord } from "../storage/symphony-claim-store.js";
-import type { WorkerRecord, WorkerStatus } from "../storage/worker-state-store.js";
+import type { BlackboardEntry, SwarmEnvelope } from "@swarm/protocol";
+import type { AgentActorRecord } from "@swarm/storage";
+import type { EnvelopeDeliveryRecord, EnvelopeDeliveryStatus } from "@swarm/storage";
+import type { HandoffSessionRecord } from "@swarm/storage";
+import type { SymphonyClaimRecord } from "@swarm/storage";
+import type { WorkerRecord, WorkerStatus } from "@swarm/storage";
 import {
   auditProtocolMigration,
   buildProtocolReplay,

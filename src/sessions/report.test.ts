@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import type { AgentTaskPacket } from "../runtime/agent-specs.js";
-import type { ReviewResult, SwarmPolicy, WorkItem } from "../protocol/types.js";
+import type { ReviewResult, SwarmPolicy, WorkItem } from "@swarm/protocol";
 import { SwarmRuntime } from "../runtime/runtime.js";
-import type { ToolApprovalRequest } from "../tools/types.js";
+import type { ToolApprovalRequest } from "@swarm/protocol";
 
 const SESSION_ID = "session-cand-prod-041-cli";
 const SWARM_ID = "swarm-cand-prod-041-cli";

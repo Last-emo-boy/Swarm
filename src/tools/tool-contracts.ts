@@ -1,4 +1,4 @@
-import type { ToolAction } from "./types.js";
+import type { ToolAction } from "@swarm/protocol";
 
 export type LocalToolRequiredWhen = {
   when: Record<string, string | number | boolean | null>;

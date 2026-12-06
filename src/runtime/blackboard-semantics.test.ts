@@ -3,8 +3,8 @@ import { mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import type { BlackboardEntry, ReviewResult, SwarmPolicy, WorkItem } from "../protocol/types.js";
-import type { WorkerRecord } from "../storage/worker-state-store.js";
+import type { BlackboardEntry, ReviewResult, SwarmPolicy, WorkItem } from "@swarm/protocol";
+import type { WorkerRecord } from "@swarm/storage";
 import type { AgentTaskPacket } from "./agent-specs.js";
 import { SwarmRuntime } from "./runtime.js";
 

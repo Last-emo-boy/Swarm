@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
-import type { BlackboardEntry, WorkItem } from "../protocol/types.js";
+import type { BlackboardEntry, WorkItem } from "@swarm/protocol";
 import { consumeGatewaySessionStream } from "../runtime/gateway-event-stream.js";
 import type { WorkProtocolRecord } from "../runtime/work-protocol.js";
 import { gatewayClientAuthHeaders } from "./gateway-auth.js";

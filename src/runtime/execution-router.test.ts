@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import type { OpenAIProvider } from "../providers/openai-provider.js";
+import type { OpenAIProvider } from "@swarm/providers";
 import {
   applyStructuredRoutingPolicy,
   fastRouteExecution,

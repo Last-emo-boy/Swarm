@@ -3,9 +3,9 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { defaultSwarmSettings } from "../config/settings.js";
+import { defaultSwarmSettings } from "@swarm/config";
 import { normalizeToolAction, runLocalTool } from "../tools/local-tools.js";
-import type { LocalToolContext } from "../tools/types.js";
+import type { LocalToolContext } from "@swarm/protocol";
 import { detectLspWorkspaceRoot, languageForFile } from "./root-detection.js";
 import { buildLspSemanticTaskPlan } from "./semantic-participant.js";
 

@@ -1,8 +1,8 @@
 import { strict as assert } from "node:assert";
 import { resolve } from "node:path";
 import test from "node:test";
-import { defaultSwarmSettings, type PermissionMode, type SwarmSettings } from "../config/settings.js";
-import type { ToolAction } from "./types.js";
+import { defaultSwarmSettings, type PermissionMode, type SwarmSettings } from "@swarm/config";
+import type { ToolAction } from "@swarm/protocol";
 import {
   createToolApprovalRequest,
   decideToolPermission,
@@ -238,7 +238,7 @@ function shellAction(command: string, overrides: Partial<Extract<ToolAction, { t
 }
 
 test("a shell command that runs a person-only Swarm command is refused in every mode, allow rules included", async () => {
-  const { PERSON_COMMANDS } = await import("../directory/person-commands.js");
+  const { PERSON_COMMANDS } = await import("@swarm/protocol");
   // Each line as the directory lists it, with its placeholders filled in.
   const filled = (how: string) => how.replace(/<[^>]+>(\.\.\.)?/g, "x").replace(/\[[^\]]*\]/g, "").replace(/(\S+)\|\S+/g, "$1").replace(/\(.*\)/, "").trim();
   for (const mode of ["full-auto", "yolo", "auto-edit", "ask"] as const) {

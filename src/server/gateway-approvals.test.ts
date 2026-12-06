@@ -5,8 +5,8 @@ import { join } from "node:path";
 import test from "node:test";
 import { gatewayClientAuthHeaders } from "./gateway-auth.js";
 import { SwarmGatewayServer } from "./gateway.js";
-import type { ApprovalRecord } from "../storage/approval-store.js";
-import type { ToolApprovalRequest, ToolResult } from "../tools/types.js";
+import type { ApprovalRecord } from "@swarm/storage";
+import type { ToolApprovalRequest, ToolResult } from "@swarm/protocol";
 
 test("Gateway approval routes list, inspect, and decide a live actionable approval", async () => {
   const fixture = createFixture();

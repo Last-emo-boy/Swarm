@@ -21,9 +21,9 @@ import { installHeadlessStdoutGuard, type HeadlessStreamRecordInput } from "./ru
 import type { RunSandboxMode } from "./runtime/execution-router.js";
 import type { RuntimeMcpConfigOptions } from "./extensions/mcp.js";
 import { normalizeSkillName } from "./extensions/skills.js";
-import type { GeneratedPlan } from "./protocol/types.js";
+import type { GeneratedPlan } from "@swarm/protocol";
 import { restoreSessionFromRow } from "./sessions/session-row.js";
-import type { SessionRow } from "./storage/session-store.js";
+import type { SessionRow } from "@swarm/storage";
 import { decideResumeExecution } from "./tui/resume-control.js";
 
 const MCP_CONFIG_OPTION_SEPARATOR = "\u001f";
@@ -121,8 +121,11 @@ if (!command) {
   const { runUpdateCommand } = await import("./update.js");
   await runUpdateCommand(args);
 } else if (command === "usage") {
-  const { runUsageCommand } = await import("./usage/cli.js");
-  await runUsageCommand(args);
+  const [{ runUsageCommand }, { collectMeshPeerUsage }] = await Promise.all([
+    import("@swarm/usage"),
+    import("./mesh/usage.js")
+  ]);
+  await runUsageCommand(args, { collectPeers: collectMeshPeerUsage });
 } else if (command === "tui-artifact") {
   const { runCcGradeVisualArtifactCli } = await import("./tui/renderer/cc-grade-visual-artifact.js");
   runCcGradeVisualArtifactCli(args);
@@ -144,7 +147,7 @@ if (!command) {
 } else if (command === "onboard") {
   await launchChat({ forceOnboarding: true });
 } else if (command === "init") {
-  const { ensureSwarmHome } = await import("./config/settings.js");
+  const { ensureSwarmHome } = await import("@swarm/config");
   const { paths, created } = ensureSwarmHome();
   console.log(`Swarm home: ${paths.home}`);
   if (created.length === 0) {
@@ -178,7 +181,7 @@ if (!command) {
   await runSymphonyCommand(args);
 } else if (command === "config") {
   const subcommand = args[0];
-  const { ensureSwarmHome } = await import("./config/settings.js");
+  const { ensureSwarmHome } = await import("@swarm/config");
   const { paths } = ensureSwarmHome();
   if (!subcommand || subcommand === "path") {
     const target = args[1] ?? "settings";
@@ -192,7 +195,7 @@ if (!command) {
 } else if (command === "auth") {
   const subcommand = args[0];
   const { ensureSwarmHome, loadSwarmConfig, loadSwarmSettings, setPrimaryApiKey, setProviderApiKey } = await import(
-    "./config/settings.js"
+    "@swarm/config"
   );
   const { paths } = ensureSwarmHome();
   if (subcommand === "set-key") {
@@ -235,7 +238,7 @@ if (!command) {
     process.exitCode = 1;
   }
 } else if (command === "providers") {
-  const { addCustomProvider, ensureSwarmHome, getProviderModels, loadSwarmSettings } = await import("./config/settings.js");
+  const { addCustomProvider, ensureSwarmHome, getProviderModels, loadSwarmSettings } = await import("@swarm/config");
   ensureSwarmHome();
   const settings = loadSwarmSettings();
   const subcommand = args[0] ?? "list";
@@ -271,7 +274,7 @@ if (!command) {
       console.log(`Added custom ${isClaudeCompatible ? "Claude-compatible" : "OpenAI-compatible"} provider: ${id}`);
     }
   } else if (subcommand === "refresh") {
-    const { refreshProviderModels } = await import("./providers/model-discovery.js");
+    const { refreshProviderModels } = await import("@swarm/providers");
     const providerIds = args[1] ? [args[1]] : Object.keys(settings.providers);
     for (const providerId of providerIds) {
       const result = await refreshProviderModels(providerId);
@@ -312,7 +315,7 @@ if (!command) {
   }
 } else if (command === "models") {
   const subcommand = args[0];
-  const { ensureSwarmHome, loadSwarmSettings, setModelSelection } = await import("./config/settings.js");
+  const { ensureSwarmHome, loadSwarmSettings, setModelSelection } = await import("@swarm/config");
   ensureSwarmHome();
   if (subcommand === "set") {
     const options = parseOptions(args.slice(1));
@@ -899,7 +902,7 @@ async function runPluginsCommand(values: string[]): Promise<void> {
   }
 
   const jsonOutput = parseBooleanOption(options.json);
-  const { installPluginRoot, removePluginRoot, setPluginEnabled } = await import("./config/settings.js");
+  const { installPluginRoot, removePluginRoot, setPluginEnabled } = await import("@swarm/config");
   const { SwarmRuntime } = await import("./runtime/runtime.js");
   const {
     buildPluginDetailReport,
@@ -1073,7 +1076,7 @@ async function runCapabilitiesCommand(values: string[]): Promise<void> {
   }
 
   const jsonOutput = parseBooleanOption(options.json);
-  const { setCapabilityEnabled, setCapabilityModelVisible } = await import("./config/settings.js");
+  const { setCapabilityEnabled, setCapabilityModelVisible } = await import("@swarm/config");
   const { SwarmRuntime } = await import("./runtime/runtime.js");
   const {
     buildCapabilityDetailReport,
@@ -2247,8 +2250,8 @@ async function runHeadless(values: string[]): Promise<void> {
   }
 
   const [{ formatModelReadinessProblems }, { OpenAIProvider }] = await Promise.all([
-    import("./config/settings.js"),
-    import("./providers/openai-provider.js")
+    import("@swarm/config"),
+    import("@swarm/providers")
   ]);
   const providerPreflight = new OpenAIProvider();
   if (!providerPreflight.enabled) {
@@ -3118,7 +3121,7 @@ function delay(ms: number): Promise<void> {
 
 async function launchChat(options: { forceOnboarding?: boolean } = {}): Promise<void> {
   const [{ render }, React, { SwarmChatApp }] = await Promise.all([
-    import("./tui/ui.js"),
+    import("@swarm/tui-renderer"),
     import("react"),
     import("./tui/SwarmChatApp.js")
   ]);

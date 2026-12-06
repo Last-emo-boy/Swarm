@@ -4,8 +4,8 @@ import test from "node:test";
 import { buildProtocolTimelineActionRows, renderActionRowDetail, runtimeEventToActionRow } from "./action-log.js";
 import { ActionLog } from "./components/ActionLog.js";
 import { nextMainPane } from "./main-panes.js";
-import type { TuiFrame } from "./renderer/frame.js";
-import { renderTuiToFrame } from "./renderer/testing.js";
+import type { TuiFrame } from "@swarm/tui-renderer";
+import { renderTuiToFrame } from "@swarm/tui-renderer/testing";
 import { resolveTuiColor } from "./theme.js";
 
 test("tool result action rows keep successful output behind details", () => {

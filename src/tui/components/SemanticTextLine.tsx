@@ -1,6 +1,6 @@
 import React from "react";
-import { Text } from "../ui.js";
-import { displayWidth, sliceByDisplayWidth } from "../display-width.js";
+import { Text } from "@swarm/tui-renderer";
+import { displayWidth, sliceByDisplayWidth } from "@swarm/tui-renderer";
 import {
   resolveTuiColor,
   type TuiColorRef

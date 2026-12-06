@@ -11,11 +11,11 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, realpathSync } from "node:fs";
 import { join, relative } from "node:path";
 import { promisify } from "node:util";
-import type { RiskClass } from "../protocol/types.js";
+import type { RiskClass } from "@swarm/protocol";
 import { harnessUsageRows, HarnessSetupError, readOnlyProblem, resolveHarness, runTurn, type Harness, type HarnessPermission, type HarnessProfile } from "../superagent/harness.js";
 import { readSettings, settingsPath } from "../superagent/settings.js";
-import type { ToolApprovalRequest } from "../tools/types.js";
-import { capMessage, reachedCap } from "../usage/budget.js";
+import type { ToolApprovalRequest } from "@swarm/protocol";
+import { capMessage, reachedCap } from "@swarm/usage";
 import type { AgentSpec } from "./agent-specs.js";
 import type { ExecutionResult } from "./orchestrator.js";
 

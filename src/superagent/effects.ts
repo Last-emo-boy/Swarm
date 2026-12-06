@@ -13,7 +13,7 @@ export const FAILURES_BEFORE_ERROR = 3
 export const GIVE_UP_ATTEMPTS = 5
 /** Retry delays for kinds that call the model: 4, 8, 16 and 32 minutes, about an hour over GIVE_UP_ATTEMPTS. */
 export const MODEL_CALL_RETRY = [240_000, 3_600_000] as const
-import type { HealthBoard, HealthEntry } from './health.js'
+import type { HealthBoard, HealthEntry } from '@swarm/protocol'
 import type { Store } from './store.js'
 
 export interface EffectPayloads {

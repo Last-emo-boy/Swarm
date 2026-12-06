@@ -8,7 +8,7 @@ import { KV } from "./kv.js";
 import { EXPIRED_REASON, expiredWhy } from "./notices.js";
 import { githubApp, linkOf } from "./github-link.js";
 import { localNotice } from "./policy.js";
-import type { Health } from "./health.js";
+import type { Health } from "@swarm/protocol";
 import { pulledBy, workerNode } from "./placement.js";
 import { pullOf } from "./sources/github-pull.js";
 import { chatName, senderOf } from "./people.js";
@@ -16,9 +16,9 @@ import { feishuAttachments, type Attachment } from "./sources/feishu-attachment.
 import type { Receipt } from "./store.js";
 import { Journal, type JournalKind, type JournalRun } from "./journal.js";
 import { wording } from "./text.js";
-import type { LedgerEntry } from "../usage/ledger.js";
-import { costText, formatTokens } from "../usage/report.js";
-import { thisDevice } from "../usage/cli.js";
+import type { LedgerEntry } from "@swarm/usage";
+import { costText, formatTokens } from "@swarm/usage";
+import { thisDevice } from "@swarm/usage";
 
 export type TicketGroup = "person" | "working" | "queued" | "idle" | "ended";
 export interface TicketRow {
@@ -542,9 +542,9 @@ function workOf(client: SuperagentClient, ticket: Ticket): WhyWork {
  * currency, or undefined when the ledger cannot be read here at all.
  */
 export async function usageSummary(now = Date.now()): Promise<{ today: { calls: number; input: number; output: number; cost: number }; month: { calls: number; input: number; output: number; cost: number } } | undefined> {
-  const { readLedgerAt, priceLedger, totalOf } = await import("../usage/ledger.js")
-  const { mergedPrices } = await import("../usage/prices.js")
-  const { loadSwarmSettings } = await import("../config/settings.js")
+  const { readLedgerAt, priceLedger, totalOf } = await import("@swarm/usage")
+  const { mergedPrices } = await import("@swarm/usage")
+  const { loadSwarmSettings } = await import("@swarm/config")
   const settings = loadSwarmSettings()
   let entries: LedgerEntry[]
   try { entries = readLedgerAt(settings.runtime.databasePath, thisDevice(), { since: new Date(now - 30 * 24 * 3_600_000) }) } catch { return undefined }
@@ -559,9 +559,9 @@ export async function usageSummary(now = Date.now()): Promise<{ today: { calls: 
 
 async function usageOf(client: SuperagentClient, about: { ticketId?: string; triggerId?: string; chatId?: string; since: Date; chatSince?: Date }): Promise<WhyReport["usage"]> {
   // The ledger lives in the whole Swarm's database, not the superagent store's, and is read without writing to it.
-  const { readLedgerAt, priceLedger, totalOf } = await import("../usage/ledger.js")
-  const { mergedPrices } = await import("../usage/prices.js")
-  const { loadSwarmSettings } = await import("../config/settings.js")
+  const { readLedgerAt, priceLedger, totalOf } = await import("@swarm/usage")
+  const { mergedPrices } = await import("@swarm/usage")
+  const { loadSwarmSettings } = await import("@swarm/config")
   let entries: LedgerEntry[]
   try { entries = readLedgerAt(loadSwarmSettings().runtime.databasePath, thisDevice(), { since: about.since }) } catch { entries = [] }
   const mine = entries.filter((entry) => (about.ticketId && entry.ticketId === about.ticketId)

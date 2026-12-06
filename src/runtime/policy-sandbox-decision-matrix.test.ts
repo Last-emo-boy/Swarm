@@ -1,9 +1,9 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { defaultSwarmSettings, type PermissionMode, type SwarmSettings } from "../config/settings.js";
-import type { TaskStateSnapshot } from "../protocol/types.js";
+import { defaultSwarmSettings, type PermissionMode, type SwarmSettings } from "@swarm/config";
+import type { TaskStateSnapshot } from "@swarm/protocol";
 import { decideToolPermission } from "../tools/permissions.js";
-import type { ToolAction } from "../tools/types.js";
+import type { ToolAction } from "@swarm/protocol";
 import { buildPermissionReport } from "./permission-report.js";
 import { decideToolActionSandbox, type SandboxWritePolicy } from "./sandbox-policy.js";
 import { taskContractForToolAction } from "./tool-task-sandbox.js";

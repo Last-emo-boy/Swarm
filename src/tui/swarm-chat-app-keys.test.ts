@@ -8,7 +8,7 @@ import React from "react";
 import { startFakeModel, writeFakeModelHome } from "../superagent/testing/fake-model.js";
 import { SwarmChatApp } from "./SwarmChatApp.js";
 import { terminalScreenText } from "./tui-smoke-harness.js";
-import { render } from "./ui.js";
+import { render } from "@swarm/tui-renderer";
 
 const loop = (fields: Record<string, unknown>): string => JSON.stringify({ files_touched: [], next_actions: [], tool_calls: [], ...fields });
 

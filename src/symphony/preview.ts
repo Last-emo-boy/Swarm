@@ -1,4 +1,4 @@
-import type { BlackboardEntry, SwarmSession, WorkItem } from "../protocol/types.js";
+import type { BlackboardEntry, SwarmSession, WorkItem } from "@swarm/protocol";
 import type { SwarmRuntime } from "../runtime/runtime.js";
 import { loadWorkflow, normalizeWorkflowConfig, renderWorkflowPrompt, type WorkflowLoadResult } from "./workflow.js";
 import { createWorkSourceFromConfig, type LocalWorkRecord } from "./work-source.js";

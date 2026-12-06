@@ -19,6 +19,14 @@ import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
+const SOURCE_CONDITION_FLAG = "--conditions=@swarm/source";
+const currentNodeOptions = process.env.NODE_OPTIONS ?? "";
+if (!currentNodeOptions.split(/\s+/).includes(SOURCE_CONDITION_FLAG)) {
+  process.env.NODE_OPTIONS = currentNodeOptions.trim()
+    ? `${currentNodeOptions.trim()} ${SOURCE_CONDITION_FLAG}`
+    : SOURCE_CONDITION_FLAG;
+}
+
 process.env.SWARM_HOME = join(tmpdir(), `swarm-test-home-${process.pid}`);
 process.env.SWARM_MESH_HOME ??= join(tmpdir(), `swarm-test-mesh-${process.pid}`);
 process.env.SWARM_MESH_RELAY ??= "off";

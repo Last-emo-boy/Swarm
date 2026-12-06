@@ -2,14 +2,14 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { defaultSwarmConfig, defaultSwarmSettings, getSwarmPaths } from "./config/settings.js";
+import { defaultSwarmConfig, defaultSwarmSettings, getSwarmPaths } from "@swarm/config";
 import { summarizeMcpCatalog } from "./extensions/catalog-summary.js";
 import { mcpSettingsSnapshot } from "./extensions/mcp-report.js";
 import { skillSettingsSnapshot } from "./extensions/skill-report.js";
-import { buildProviderProfiles, formatProviderProfiles } from "./providers/provider-profile.js";
+import { buildProviderProfiles, formatProviderProfiles } from "@swarm/providers";
 import { loadSwarmVersion } from "./runtime/headless-artifacts.js";
 import { SwarmRuntime } from "./runtime/runtime.js";
-import { resolveTuiRendererMode } from "./tui/ui.js";
+import { resolveTuiRendererMode } from "@swarm/tui-renderer";
 
 export type InstallSmokeStatus = "pass" | "fail";
 

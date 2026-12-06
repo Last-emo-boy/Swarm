@@ -4,7 +4,7 @@ import type {
   CapabilityFilter,
   CapabilityProvider,
   CapabilityProviderSnapshot
-} from "./types.js";
+} from "@swarm/protocol";
 
 type ProviderCache = {
   capabilities: CapabilityDescriptor[];

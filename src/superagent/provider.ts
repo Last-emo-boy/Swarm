@@ -2,11 +2,11 @@
  * The ticket host's model call through Swarm's configured provider: one JSON answer, on the worker model unless the settings
  * name one. Each call's usage goes to this device's usage records, where the ledger counts it as an assessor call.
  */
-import type { ProviderUsageHandler } from "../providers/openai-provider.js";
+import type { ProviderUsageHandler } from "@swarm/providers";
 import type { Complete } from "./assessor.js";
 
 export async function providerComplete(options: { onUsage?: ProviderUsageHandler } = {}): Promise<Complete> {
-  const { OpenAIProvider } = await import("../providers/openai-provider.js");
+  const { OpenAIProvider } = await import("@swarm/providers");
   const provider = new OpenAIProvider({ onUsage: options.onUsage ?? await usageRecorder() });
   return ({ purpose, system, user, model, target }) => provider.generateText({
     model: model ?? provider.workerModel, system: [{ text: system, cache: true }], user,
@@ -20,7 +20,7 @@ export async function providerComplete(options: { onUsage?: ProviderUsageHandler
 /** Records a call as Swarm's runtime records its own: one `llm_call` count row whose metadata is the whole usage report. */
 export async function usageRecorder(): Promise<ProviderUsageHandler> {
   const [{ loadSwarmSettings }, { SwarmDatabase }, { UsageStore }] = await Promise.all([
-    import("../config/settings.js"), import("../storage/database.js"), import("../storage/usage-store.js")
+    import("@swarm/config"), import("@swarm/storage"), import("@swarm/storage")
   ]);
   let store: InstanceType<typeof UsageStore> | undefined;
   return (usage) => {

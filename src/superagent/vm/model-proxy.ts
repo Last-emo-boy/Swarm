@@ -7,10 +7,10 @@
  * ticket's worker session.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { getProviderApiKey, loadSwarmConfig, loadSwarmSettings, type ProviderDefinition } from "../../config/settings.js";
-import { usageFromAnthropic, usageFromGemini, usageFromOpenAIResponse, type ProviderUsageHandler } from "../../providers/openai-provider.js";
+import { getProviderApiKey, loadSwarmConfig, loadSwarmSettings, type ProviderDefinition } from "@swarm/config";
+import { usageFromAnthropic, usageFromGemini, usageFromOpenAIResponse, type ProviderUsageHandler } from "@swarm/providers";
 import { HttpError, sendJson } from "../../server/gateway-http.js";
-import { capMessage, reachedCap } from "../../usage/budget.js";
+import { capMessage, reachedCap } from "@swarm/usage";
 
 /** The largest request a worker sends to a provider. */
 const MAX_BODY_BYTES = 32 * 1024 * 1024;

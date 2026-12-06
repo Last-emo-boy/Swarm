@@ -4,8 +4,8 @@
  * is no mesh node, such as in a ticket VM, borrows them through its host with `lentByPeers` and `callLent`.
  */
 import { posix, win32 } from "node:path";
-import type { McpServerSettings } from "../config/settings.js";
-import type { CapabilityDiagnostic } from "../extensions/types.js";
+import type { McpServerSettings } from "@swarm/config";
+import type { CapabilityDiagnostic } from "@swarm/protocol";
 import type { NodeCard } from "./card.js";
 import { callPeer, MeshError, peerHealth, type PeerHealth } from "./client.js";
 import { withLease } from "./leases.js";

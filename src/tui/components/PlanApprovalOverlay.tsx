@@ -1,5 +1,5 @@
 import React from "react";
-import { Box, Text } from "../ui.js";
+import { Box, Text } from "@swarm/tui-renderer";
 import { visualTokenColor } from "../theme.js";
 
 /** The plan approval card in place of the prompt, in the approval card's shape: the plan, then the keys. */

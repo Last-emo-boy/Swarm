@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { relative } from "node:path";
 import { displayPath, resolveReadablePath } from "../tools/permissions.js";
-import type { LocalToolContext, ToolResult } from "../tools/types.js";
+import type { LocalToolContext, ToolResult } from "@swarm/protocol";
 import { getGlobalLspManager, pathFromLspUri, type LspPosition, type LspRange as ManagerLspRange } from "./manager.js";
-import type { LspRange as ToolLspRange, LspToolAction } from "./types.js";
+import type { LspRange as ToolLspRange, LspToolAction } from "@swarm/protocol";
 
 export async function runStdioLspTool(action: LspToolAction, context: LocalToolContext): Promise<ToolResult> {
   try {

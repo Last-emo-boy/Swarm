@@ -1,4 +1,4 @@
-import type { LspToolAction } from "./types.js";
+import type { LspToolAction } from "@swarm/protocol";
 
 export type LspCapabilityMode =
   | "stdio"

@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import { parseRipgrepJson } from "./file-grep.js";
-import type { LocalToolContext } from "./types.js";
+import type { LocalToolContext } from "@swarm/protocol";
 
 test("parseRipgrepJson maps matches and context lines", () => {
   const context = { workspace: process.cwd(), settings: {} } as LocalToolContext;

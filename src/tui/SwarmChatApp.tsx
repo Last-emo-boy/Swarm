@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Text, batch, useApp, useInput, useStdout } from "./ui.js";
+import { Box, Text, batch, useApp, useInput, useStdout } from "@swarm/tui-renderer";
 import {
   addPermissionAdditionalDirectory,
   addCustomProvider,
@@ -18,9 +18,9 @@ import {
   setPermissionMode,
   setPluginEnabled,
   setProviderApiKey
-} from "../config/settings.js";
-import { refreshProviderModels } from "../providers/model-discovery.js";
-import { OpenAIProvider } from "../providers/openai-provider.js";
+} from "@swarm/config";
+import { refreshProviderModels } from "@swarm/providers";
+import { OpenAIProvider } from "@swarm/providers";
 import { SwarmRuntime } from "../runtime/runtime.js";
 import { resetDebugLogger } from "../runtime/debug-logger.js";
 import type { RuntimeEvent } from "../runtime/events.js";
@@ -45,12 +45,12 @@ import {
 } from "../runtime/sandbox-policy.js";
 import { normalizeToolAction, renderToolResultDetail, runLocalTool } from "../tools/local-tools.js";
 import { createToolApprovalRequest, decideToolPermission } from "../tools/permissions.js";
-import type { ToolApprovalRequest, ToolResult } from "../tools/types.js";
-import type { PermissionMode } from "../config/settings.js";
-import { readTaskOutput, writeTaskOutput } from "../storage/task-output-store.js";
-import type { BlackboardEntry, GeneratedPlan, RunAttempt, WorkItem, WorkspaceLease } from "../protocol/types.js";
-import { workerDisplayLabel, type WorkerRecord } from "../storage/worker-state-store.js";
-import type { HandoffSessionRecord } from "../storage/handoff-store.js";
+import type { ToolApprovalRequest, ToolResult } from "@swarm/protocol";
+import type { PermissionMode } from "@swarm/config";
+import { readTaskOutput, writeTaskOutput } from "@swarm/storage";
+import type { BlackboardEntry, GeneratedPlan, RunAttempt, WorkItem, WorkspaceLease } from "@swarm/protocol";
+import { workerDisplayLabel, type WorkerRecord } from "@swarm/storage";
+import type { HandoffSessionRecord } from "@swarm/storage";
 import { buildDoctorReport } from "../doctor/report.js";
 import { restoreSessionFromRow } from "../sessions/session-row.js";
 import { getSymphonyStatus, type SymphonyStatus } from "../symphony/status.js";
@@ -151,7 +151,7 @@ import type { McpServerRecord } from "../extensions/mcp.js";
 import { renderPluginSlashCommandObjective, type PluginContributionRecord, type PluginRecord } from "../extensions/plugins.js";
 import type { SkillRecord, ActivatedSkill } from "../extensions/skills.js";
 import { renderCustomCommandObjective, type CustomCommandRecord } from "../extensions/custom-commands.js";
-import type { CapabilityDescriptor, CapabilityProviderSnapshot } from "../extensions/types.js";
+import type { CapabilityDescriptor, CapabilityProviderSnapshot } from "@swarm/protocol";
 import { summarizeCapabilityCatalog, summarizeMcpCatalog, summarizePluginCatalog, summarizeSkillCatalog } from "../extensions/catalog-summary.js";
 import { mcpSettingsSnapshot } from "../extensions/mcp-report.js";
 import { skillSettingsSnapshot } from "../extensions/skill-report.js";
@@ -184,7 +184,7 @@ import {
   selectedConversationMessage,
   type MessageCursorState
 } from "./message-folding.js";
-import { displayWidth } from "./display-width.js";
+import { displayWidth } from "@swarm/tui-renderer";
 
 type ChatMessage = ConversationMessage;
 

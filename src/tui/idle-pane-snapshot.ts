@@ -1,7 +1,7 @@
-import type { BlackboardEntry, RunAttempt, WorkspaceLease } from "../protocol/types.js";
+import type { BlackboardEntry, RunAttempt, WorkspaceLease } from "@swarm/protocol";
 import type { SwarmRuntime } from "../runtime/runtime.js";
-import type { ApprovalRecord } from "../storage/approval-store.js";
-import type { WorkerRecord } from "../storage/worker-state-store.js";
+import type { ApprovalRecord } from "@swarm/storage";
+import type { WorkerRecord } from "@swarm/storage";
 import type { SymphonyDaemonRecord } from "../symphony/daemon.js";
 
 type RecentSessionRow = ReturnType<SwarmRuntime["sessionStore"]["listRecent"]>[number];

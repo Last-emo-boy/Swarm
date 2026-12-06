@@ -1,6 +1,6 @@
-import type { SwarmTask } from "../protocol/types.js";
+import type { SwarmTask } from "@swarm/protocol";
 import { normalizeToolAction } from "../tools/local-tools.js";
-import type { ToolAction } from "../tools/types.js";
+import type { ToolAction } from "@swarm/protocol";
 
 export class TaskScheduler {
   constructor(private readonly maxParallel: number) {}

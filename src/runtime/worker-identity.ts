@@ -1,5 +1,5 @@
 import type { AgentInvocationRequest, AgentSpec, AgentSpawnDecision, AgentTaskPacket } from "./agent-specs.js";
-import { makeWorkerIdentity } from "../storage/worker-state-store.js";
+import { makeWorkerIdentity } from "@swarm/storage";
 import { isAgentInvocationMode } from "./run-options.js";
 
 export function normalizeAgentSpawnDecision(

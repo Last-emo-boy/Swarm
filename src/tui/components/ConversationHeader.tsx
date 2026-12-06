@@ -1,6 +1,6 @@
 import React from "react";
-import { Box } from "../ui.js";
-import { displayWidth, sliceByDisplayWidth } from "../display-width.js";
+import { Box } from "@swarm/tui-renderer";
+import { displayWidth, sliceByDisplayWidth } from "@swarm/tui-renderer";
 import { SemanticTextLine, type SemanticTextSpan } from "./SemanticTextLine.js";
 
 /**

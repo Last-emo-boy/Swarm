@@ -4,7 +4,7 @@ import { buildHeadlessArtifactIndex, type ParityReleaseGateSummary } from "./hea
 import { promptCacheTrendFromStatuses } from "./prompt-cache-status.js";
 import type { ResultCard } from "./result-card.js";
 import { buildLatestRunDiagnosis } from "./latest-diagnosis.js";
-import { createSymphonyActionFact } from "../symphony/action-lifecycle.js";
+import { createSymphonyActionFact } from "@swarm/protocol";
 
 test("latest diagnosis reports no run yet", () => {
   const diagnosis = buildLatestRunDiagnosis({});

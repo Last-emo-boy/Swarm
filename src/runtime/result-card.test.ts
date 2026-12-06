@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import type { ReviewResult, RunAttempt, WorkSnapshot } from "../protocol/types.js";
+import type { ReviewResult, RunAttempt, WorkSnapshot } from "@swarm/protocol";
 import { buildResultCard, buildResultCardFromSnapshot, formatResultCardText } from "./result-card.js";
 
 test("Review / Verification evidence surfaces review warnings in result cards", () => {

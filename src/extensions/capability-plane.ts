@@ -1,4 +1,4 @@
-import type { SwarmSettings } from "../config/settings.js";
+import type { SwarmSettings } from "@swarm/config";
 import { AgentSpecProvider } from "./agent-specs.js";
 import { BuiltinLocalToolProvider } from "./builtin-tools.js";
 import { CapabilityRegistry } from "./registry.js";
@@ -12,7 +12,7 @@ import type {
   CapabilityDescriptor,
   CapabilityFilter,
   CapabilityProviderSnapshot
-} from "./types.js";
+} from "@swarm/protocol";
 
 export class CapabilityPlane {
   readonly registry = new CapabilityRegistry();

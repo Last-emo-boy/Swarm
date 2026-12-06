@@ -1,8 +1,8 @@
 import React from "react";
-import { Box, Text } from "../ui.js";
+import { Box, Text } from "@swarm/tui-renderer";
 import { visualTokenColor } from "../theme.js";
 import { conversationRendererContract } from "../conversation-layout.js";
-import ScrollBox, { type RendererScrollBoxHandle as ScrollBoxHandle } from "../renderer/components/ScrollBox.js";
+import { ScrollBox, type RendererScrollBoxHandle as ScrollBoxHandle } from "@swarm/tui-renderer/components";
 
 export function ConversationFullscreenLayout(props: {
   columns: number;

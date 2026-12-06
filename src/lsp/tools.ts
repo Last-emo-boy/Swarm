@@ -1,7 +1,7 @@
-import type { LocalToolContext, ToolResult } from "../tools/types.js";
+import type { LocalToolContext, ToolResult } from "@swarm/protocol";
 import { runLspTool as runSemanticLspTool } from "./gateway.js";
 import { runStdioLspTool, shouldUseStdioLsp } from "./stdio-tools.js";
-import type { LspToolAction } from "./types.js";
+import type { LspToolAction } from "@swarm/protocol";
 
 export function runLspTool(action: LspToolAction, context: LocalToolContext): Promise<ToolResult> {
   return shouldUseStdioLsp(action)

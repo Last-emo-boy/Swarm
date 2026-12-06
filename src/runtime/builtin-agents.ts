@@ -1,4 +1,4 @@
-import type { AgentCard } from "../protocol/types.js";
+import type { AgentCard } from "@swarm/protocol";
 
 export const builtinAgents: AgentCard[] = [
   {

@@ -1,6 +1,6 @@
-import type { BlackboardEntry, SwarmEnvelope } from "../protocol/types.js";
-import type { AgentActorRecord } from "../storage/agent-actor-store.js";
-import type { EnvelopeDeliveryRecord, EnvelopeDeliveryStatus } from "../storage/envelope-delivery-store.js";
+import type { BlackboardEntry, SwarmEnvelope } from "@swarm/protocol";
+import type { AgentActorRecord } from "@swarm/storage";
+import type { EnvelopeDeliveryRecord, EnvelopeDeliveryStatus } from "@swarm/storage";
 import {
   buildProtocolReplay,
   diffProtocolReplaySnapshots,
@@ -11,7 +11,7 @@ import {
   recoveryAdviceFromProviderError,
   recoveryAdviceFromToolFailure,
   type RecoveryAdvice
-} from "./recovery.js";
+} from "@swarm/protocol";
 
 export const SWARM_FAULT_INJECTION_VERSION = "swarm.fault_injection.v1";
 

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import type { WorkItem, WorkspaceLease } from "../protocol/types.js";
+import type { WorkItem, WorkspaceLease } from "@swarm/protocol";
 import { workItemLabel, workItemSourceId } from "./work-item.js";
 
 export type PreparedWorkspace = {

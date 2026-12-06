@@ -111,7 +111,7 @@ before(async () => {
   // Each ticket's directory is prepared once, on its data disk, which counts the preparations.
   writeSettings({ executor: { isolation: "vm", vm: { slots: 2, port }, prepare: 'echo prepared >> "$HOME/prepared"' } }, settingsPath(join(home, "superagent")));
   const { SuperagentHost } = await import("../host.js");
-  const { OpenAIProvider } = await import("../../providers/openai-provider.js");
+  const { OpenAIProvider } = await import("@swarm/providers");
   const provider = new OpenAIProvider();
   host = new SuperagentHost({
     workerCommand: entry,

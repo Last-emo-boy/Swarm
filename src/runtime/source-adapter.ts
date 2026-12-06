@@ -1,5 +1,5 @@
-import type { AgentAddress, SwarmEnvelope, WorkItem } from "../protocol/types.js";
-import { createEnvelope } from "../protocol/envelope.js";
+import type { AgentAddress, SwarmEnvelope, WorkItem } from "@swarm/protocol";
+import { createEnvelope } from "@swarm/protocol";
 
 export type SourceAdapterKind = "cli" | "gateway" | "symphony" | "mcp" | "file_watcher" | "webhook" | string;
 export type SourceAdapterTrustLevel = "local" | "trusted" | "external" | "untrusted";

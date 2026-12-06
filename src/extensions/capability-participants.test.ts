@@ -4,9 +4,9 @@ import { buildCapabilityDirectory, evaluateCapabilityCandidate } from "./capabil
 import { buildCapabilityParticipantSnapshot } from "./capability-participants.js";
 import type { McpServerRecord } from "./mcp.js";
 import type { SkillRecord } from "./skills.js";
-import type { CapabilityDescriptor } from "./types.js";
+import type { CapabilityDescriptor } from "@swarm/protocol";
 import type { LspStatusReport } from "../lsp/manager.js";
-import type { AgentActorRecord } from "../storage/agent-actor-store.js";
+import type { AgentActorRecord } from "@swarm/storage";
 
 test("capability participants expose MCP disabled Skill trust shadowing and LSP no-provider states", () => {
   const snapshot = buildCapabilityParticipantSnapshot({

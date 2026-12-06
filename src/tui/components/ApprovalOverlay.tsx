@@ -1,6 +1,6 @@
 import React from "react";
-import { Box, Text } from "../ui.js";
-import type { ToolApprovalRequest } from "../../tools/types.js";
+import { Box, Text } from "@swarm/tui-renderer";
+import type { ToolApprovalRequest } from "@swarm/protocol";
 import { approvalInputDecision, type ApprovalInputKey } from "../approval-input.js";
 import { approvalRiskToken, compactValue, visualTokenColor, type TuiVisualToken } from "../theme.js";
 

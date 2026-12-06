@@ -1,17 +1,10 @@
-import type { RiskClass } from "../protocol/types.js";
-import type { AgentActorRecord } from "../storage/agent-actor-store.js";
-import { policyFromActor, type AgentCapabilityLease } from "../runtime/agent-autonomy-policy.js";
+import type { RiskClass, CapabilityDescriptor, CapabilityDirectoryHealthState } from "@swarm/protocol";
+import type { AgentActorRecord } from "@swarm/storage";
+import { policyFromActor, type AgentCapabilityLease } from "@swarm/storage";
 import type { CapabilityParticipantProjection, CapabilityParticipantSnapshot } from "./capability-participants.js";
-import type { CapabilityDescriptor } from "./types.js";
 
+export type { CapabilityDirectoryHealthState };
 export type CapabilityDirectoryParticipantKind = "actor" | "lsp" | "mcp" | "skill";
-export type CapabilityDirectoryHealthState =
-  | "available"
-  | "busy"
-  | "blocked"
-  | "degraded"
-  | "offline"
-  | "unavailable";
 
 export type CapabilityTrustBoundary = "local_actor" | "local_tool" | "workspace" | "project" | "user" | "external" | "disabled" | "unknown";
 export type CapabilityCostClass = "free" | "low" | "medium" | "high" | "unknown";

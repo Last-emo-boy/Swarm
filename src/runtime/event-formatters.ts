@@ -1,5 +1,5 @@
 import type { RuntimeAgentIdentity, RuntimeEvent } from "./events.js";
-import { workerDisplayLabel, type WorkerRecord } from "../storage/worker-state-store.js";
+import { workerDisplayLabel, type WorkerRecord } from "@swarm/storage";
 
 type RouteLike = {
   mode?: unknown;

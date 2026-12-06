@@ -1,5 +1,5 @@
 import React from "react";
-import { Text } from "../ui.js";
+import { Text } from "@swarm/tui-renderer";
 import { resolveTuiColor } from "../theme.js";
 
 export type ToolUseLoaderStatus = "running" | "pending" | "success" | "error" | "idle";

@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { Box, Text } from "../ui.js";
+import { Box, Text } from "@swarm/tui-renderer";
 import {
   normalizeConversationScrollOffset,
   applyConversationDynamicLineState,

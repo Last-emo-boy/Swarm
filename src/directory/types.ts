@@ -5,8 +5,10 @@
  * (render.ts). It only says which existing path will succeed: grants, leases, the capability broker, the ticket's
  * mandate and the host's placement still decide every action.
  */
-import type { CapabilityDirectoryHealthState as State } from "../extensions/capability-directory.js";
+import type { CapabilityDirectoryHealthState as State, CommandActor, CommandEntry } from "@swarm/protocol";
 import type { Grant, MeshSurface } from "../mesh/surfaces.js";
+
+export type { CommandActor, CommandEntry };
 
 export const DIRECTORY_SCHEMA = "swarm.directory.v1";
 
@@ -109,14 +111,3 @@ export interface ToolEntry {
 }
 
 export interface SourceEntry { name: string; state: "starting" | "ready" | "paused" | "error"; detail: string }
-
-export type CommandActor = "main" | "router" | "worker" | "peer" | "person";
-
-export interface CommandEntry {
-  name: string;
-  effect: "read" | "write";
-  about: string;
-  /** The exact invocation: a chat command such as `/status`, or a command line such as `swarm mesh grant <peer> <grant>`. */
-  how: string;
-  who: CommandActor[];
-}

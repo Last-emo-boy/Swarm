@@ -4,13 +4,13 @@ import { buildCapabilityDirectory } from "../extensions/capability-directory.js"
 import { buildCapabilityParticipantSnapshot } from "../extensions/capability-participants.js";
 import { mcpSettingsSnapshot } from "../extensions/mcp-report.js";
 import { skillSettingsSnapshot } from "../extensions/skill-report.js";
-import { policyFromActor, type AgentAutonomyPolicy } from "../runtime/agent-autonomy-policy.js";
+import { policyFromActor, type AgentAutonomyPolicy } from "@swarm/storage";
 import { auditLegacyDirectPaths } from "../runtime/legacy-direct-path-audit.js";
 import { liveControlFromCounts, liveControlFromSessionStatus } from "../runtime/live-control-status.js";
 import { buildProtocolReplay, type ProtocolReplayBlackboard, type ProtocolReplaySquad } from "../runtime/protocol-replay.js";
 import { buildSessionWorkBoard, buildWorkspaceWorkBoard } from "../runtime/work-board.js";
-import type { AgentActorKind, AgentActorRecord, AgentMailboxProjection } from "../storage/agent-actor-store.js";
-import type { AgentMemoryProjection } from "../storage/agent-memory-store.js";
+import type { AgentActorKind, AgentActorRecord, AgentMailboxProjection } from "@swarm/storage";
+import type { AgentMemoryProjection } from "@swarm/storage";
 
 type ExtensionSnapshot = {
   mcp: {

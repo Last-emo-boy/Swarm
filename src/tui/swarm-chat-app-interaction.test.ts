@@ -5,10 +5,10 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import test from "node:test";
 import React from "react";
-import { defaultSwarmConfig, defaultSwarmSettings } from "../config/settings.js";
+import { defaultSwarmConfig, defaultSwarmSettings } from "@swarm/config";
 import { resetDebugLogger } from "../runtime/debug-logger.js";
 import { SwarmChatApp } from "./SwarmChatApp.js";
-import { render } from "./ui.js";
+import { render } from "@swarm/tui-renderer";
 
 test("SwarmChatApp renders prompt chrome, accepts stdin, logs redacted telemetry, and exits cleanly", async () => {
   const previousHome = process.env.SWARM_HOME;

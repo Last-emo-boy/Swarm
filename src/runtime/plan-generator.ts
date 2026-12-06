@@ -1,5 +1,5 @@
-import type { GeneratedPlan } from "../protocol/types.js";
-import { OpenAIProvider } from "../providers/openai-provider.js";
+import type { GeneratedPlan } from "@swarm/protocol";
+import { OpenAIProvider } from "@swarm/providers";
 import { renderHostEnvironmentPrompt } from "./host-context.js";
 import { sandboxedToolTaskInputs } from "./tool-task-sandbox.js";
 

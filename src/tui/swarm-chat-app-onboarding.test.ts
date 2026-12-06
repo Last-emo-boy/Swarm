@@ -3,7 +3,7 @@ import { PassThrough } from "node:stream";
 import test from "node:test";
 import React from "react";
 import { SwarmChatApp } from "./SwarmChatApp.js";
-import { render } from "./ui.js";
+import { render } from "@swarm/tui-renderer";
 
 function stripAnsi(value: string): string {
   return value.replace(/\x1B\[[0-?]*[ -/]*[@-~]/g, "").replace(/\x1B\][^\x07]*(?:\x07|\x1B\\)/g, "");

@@ -1,4 +1,4 @@
-import type { RunAttempt, WorkSnapshot } from "../protocol/types.js";
+import type { RunAttempt, WorkSnapshot } from "@swarm/protocol";
 import { formatWorkerBrief } from "../runtime/event-formatters.js";
 import { buildResultCardFromSnapshot, formatResultCardText } from "../runtime/result-card.js";
 

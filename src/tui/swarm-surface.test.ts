@@ -4,14 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import React from "react";
 import test from "node:test";
-import { createEnvelope } from "../protocol/envelope.js";
+import { createEnvelope } from "@swarm/protocol";
 import type { AgentTaskPacket } from "../runtime/agent-specs.js";
 import { SwarmRuntime } from "../runtime/runtime.js";
-import type { SwarmPolicy } from "../protocol/types.js";
-import { Box, Text } from "./ui.js";
+import type { SwarmPolicy } from "@swarm/protocol";
+import { Box, Text } from "@swarm/tui-renderer";
 import { ViewFrame } from "./components/ViewFrame.js";
-import { displayWidth } from "./display-width.js";
-import { frameLines, renderTuiToFrame } from "./renderer/testing.js";
+import { displayWidth } from "@swarm/tui-renderer";
+import { frameLines, renderTuiToFrame } from "@swarm/tui-renderer/testing";
 import {
   buildSwarmSurfaceProjection,
   formatSwarmSurface,

@@ -1,17 +1,17 @@
 {
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "jsx": "react-jsx",
-    "strict": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "skipLibCheck": true,
-    "resolveJsonModule": true,
-    "outDir": "dist",
     "rootDir": "src",
-    "types": ["node", "react"]
+    "outDir": "dist"
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.d.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"],
+  "references": [
+    { "path": "./packages/config" },
+    { "path": "./packages/protocol" },
+    { "path": "./packages/tui-renderer" },
+    { "path": "./packages/storage" },
+    { "path": "./packages/usage" },
+    { "path": "./packages/providers" }
+  ]
 }

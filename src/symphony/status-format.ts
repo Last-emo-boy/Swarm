@@ -1,5 +1,5 @@
 import type { SymphonyStatus } from "./status.js";
-import { formatSymphonyActionStatus, summarizeSymphonyActionPolicy } from "./action-lifecycle.js";
+import { formatSymphonyActionStatus, summarizeSymphonyActionPolicy } from "@swarm/protocol";
 import { workItemLabel } from "./work-item.js";
 
 export type SymphonyStatusFormatResult = {

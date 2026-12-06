@@ -8,10 +8,10 @@
  * mesh when it runs on a paired node.
  */
 import { createLocalPolicy } from "../runtime/policy-configuration.js";
-import type { SwarmSession } from "../protocol/types.js";
+import type { SwarmSession } from "@swarm/protocol";
 import type { ExecutionResult } from "../runtime/orchestrator.js";
 import { listBackgroundProcesses, stopBackgroundProcess } from "../tools/background-processes.js";
-import { BudgetReached } from "../usage/budget.js";
+import { BudgetReached } from "@swarm/usage";
 import { latestReport, runningAssignment, waitsForPerson, type Ticket } from "./core/index.js";
 import { SessionLost } from "./harness.js";
 import { batchLine, inputMessage, inputResource, transient, triggerMessage, workerSessionId } from "./messages.js";

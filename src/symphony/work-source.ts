@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { WorkItem } from "../protocol/types.js";
+import type { WorkItem } from "@swarm/protocol";
 import type { WorkflowRuntimeConfig } from "./workflow.js";
 import { workItemKey, workItemSourceId, workItemSourceKind } from "./work-item.js";
 

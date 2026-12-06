@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import type { ToolAction } from "../tools/types.js";
+import type { ToolAction } from "@swarm/protocol";
 import { sandboxedToolTaskInputs, taskContractForToolAction } from "./tool-task-sandbox.js";
 
 test("sandboxedToolTaskInputs infers write policy and file scope from tool inputs", () => {

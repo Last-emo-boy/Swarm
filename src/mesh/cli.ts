@@ -3,7 +3,7 @@
  * superagent host and the mesh server together so peers can reach this node, and `swarm node install` runs it as a
  * service (service.ts).
  */
-import { getSwarmPaths } from "../config/settings.js";
+import { getSwarmPaths } from "@swarm/config";
 import { mcpToolName } from "../extensions/mcp.js";
 import type { TicketRow } from "../superagent/views.js";
 import { connect } from "node:net";

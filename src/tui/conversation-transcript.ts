@@ -1,5 +1,5 @@
 import type { RuntimeAgentIdentity, RuntimeEvent } from "../runtime/events.js";
-import type { ToolAction } from "../tools/types.js";
+import type { ToolAction } from "@swarm/protocol";
 import type { ConversationMessage, TranscriptTool } from "./conversation-layout.js";
 
 /**

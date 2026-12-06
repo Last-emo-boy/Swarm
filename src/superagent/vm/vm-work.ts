@@ -25,7 +25,7 @@ import { latestAssignment, liveTicket, waitsForPerson, type Ticket } from "../co
 import type { SuperagentClient } from "../client.js";
 import { Later } from "../effects.js";
 import type { KubeVm, Settings } from "../settings.js";
-import type { HealthEntry } from "../health.js";
+import type { HealthEntry } from "@swarm/protocol";
 import type { RemoteWork } from "../executor.js";
 import type { Credential } from "../github-link.js";
 import { harnessProfiles, type HarnessProfile } from "../harness.js";

@@ -18,37 +18,37 @@ import type {
   WorkContractWorker,
   WorkItem,
   WorkSnapshot
-} from "../protocol/types.js";
-import { createEnvelope } from "../protocol/envelope.js";
-import { ArtifactStore } from "../storage/artifact-store.js";
-import { BlackboardStore } from "../storage/blackboard-store.js";
-import { SwarmDatabase } from "../storage/database.js";
-import { SessionStore } from "../storage/session-store.js";
-import { TaskStateStore } from "../storage/task-state-store.js";
-import { TraceStore } from "../storage/trace-store.js";
-import { EnvelopeDeliveryStore } from "../storage/envelope-delivery-store.js";
-import { AgentActorStore, type AgentActorRecord, type AgentMailboxMessage, type AgentMailboxProjection } from "../storage/agent-actor-store.js";
-import { AgentMemoryStore } from "../storage/agent-memory-store.js";
-import { makeWorkerIdentity, workerDisplayLabel, WorkerStateStore } from "../storage/worker-state-store.js";
-import { HandoffStore } from "../storage/handoff-store.js";
-import { ApprovalStore } from "../storage/approval-store.js";
-import { AuditStore } from "../storage/audit-store.js";
-import { TaskGraphStore, type TaskGraph } from "../storage/task-graph-store.js";
-import { UsageStore } from "../storage/usage-store.js";
-import { RunAttemptStore } from "../storage/run-attempt-store.js";
-import { WorkspaceLeaseStore } from "../storage/workspace-lease-store.js";
-import { SymphonyClaimStore } from "../storage/symphony-claim-store.js";
-import { SessionContextStore, type SessionContextBudget } from "../storage/session-context-store.js";
-import { ToolContentReplacementStore } from "../storage/tool-content-replacement-store.js";
-import { writeTaskOutput } from "../storage/task-output-store.js";
-import { OpenAIProvider, type ProviderUsageReport } from "../providers/openai-provider.js";
-import { ensureSwarmHome, formatModelReadinessProblems, getSwarmPaths, loadSwarmSettings, type SwarmSettings } from "../config/settings.js";
+} from "@swarm/protocol";
+import { createEnvelope } from "@swarm/protocol";
+import { ArtifactStore } from "@swarm/storage";
+import { BlackboardStore } from "@swarm/storage";
+import { SwarmDatabase } from "@swarm/storage";
+import { SessionStore } from "@swarm/storage";
+import { TaskStateStore } from "@swarm/storage";
+import { TraceStore } from "@swarm/storage";
+import { EnvelopeDeliveryStore } from "@swarm/storage";
+import { AgentActorStore, type AgentActorRecord, type AgentMailboxMessage, type AgentMailboxProjection } from "@swarm/storage";
+import { AgentMemoryStore } from "@swarm/storage";
+import { makeWorkerIdentity, workerDisplayLabel, WorkerStateStore } from "@swarm/storage";
+import { HandoffStore } from "@swarm/storage";
+import { ApprovalStore } from "@swarm/storage";
+import { AuditStore } from "@swarm/storage";
+import { TaskGraphStore, type TaskGraph } from "@swarm/storage";
+import { UsageStore } from "@swarm/storage";
+import { RunAttemptStore } from "@swarm/storage";
+import { WorkspaceLeaseStore } from "@swarm/storage";
+import { SymphonyClaimStore } from "@swarm/storage";
+import { SessionContextStore, type SessionContextBudget } from "@swarm/storage";
+import { ToolContentReplacementStore } from "@swarm/storage";
+import { writeTaskOutput } from "@swarm/storage";
+import { OpenAIProvider, type ProviderUsageReport } from "@swarm/providers";
+import { ensureSwarmHome, formatModelReadinessProblems, getSwarmPaths, loadSwarmSettings, type SwarmSettings } from "@swarm/config";
 import { builtinAgents } from "./builtin-agents.js";
 import { RuntimeEvents, type SessionOutcome } from "./events.js";
 import { AgentRegistry } from "./registry.js";
 import { EnvelopeRouter } from "./router.js";
 import { emitLegacyDirectInvokeAdapterTelemetry } from "./legacy-direct-invoke-telemetry.js";
-import { policyFromActor } from "./agent-autonomy-policy.js";
+import { policyFromActor } from "@swarm/storage";
 import { auditLegacyDirectPaths } from "./legacy-direct-path-audit.js";
 import { PlanGenerator } from "./plan-generator.js";
 import { Orchestrator, type ExecutionResult, type PlannedSession, type ToolApprovalHandler } from "./orchestrator.js";
@@ -69,12 +69,12 @@ import {
   type AgentSpec,
   type AgentTaskPacket
 } from "./agent-specs.js";
-import type { BlackboardListAction, BlackboardReadAction, BlackboardSearchAction, BlackboardToolContext, BlackboardWriteAction, FileLockEvent, LocalToolContext, ToolResult, WorkspaceChangeMetadata } from "../tools/types.js";
+import type { BlackboardListAction, BlackboardReadAction, BlackboardSearchAction, BlackboardToolContext, BlackboardWriteAction, FileLockEvent, LocalToolContext, ToolResult, WorkspaceChangeMetadata } from "@swarm/protocol";
 import { riskClassForAction } from "../tools/permissions.js";
 import { normalizeToolAction } from "../tools/local-tools.js";
-import type { HandoffSessionRecord } from "../storage/handoff-store.js";
-import type { ApprovalRecord } from "../storage/approval-store.js";
-import type { WorkerRecord } from "../storage/worker-state-store.js";
+import type { HandoffSessionRecord } from "@swarm/storage";
+import type { ApprovalRecord } from "@swarm/storage";
+import type { WorkerRecord } from "@swarm/storage";
 import { delegatedToolStatus, finalAttemptStatus, sessionStatusFromExecutionStatus, workerStatusFromExecutionStatus } from "./execution-status.js";
 import { createCapabilityPlane, type CapabilityPlane } from "../extensions/capability-plane.js";
 import { CapabilityBroker, type CapabilityInvokeOptions } from "../extensions/broker.js";
@@ -82,7 +82,7 @@ import { applyRuntimeMcpConfig, type McpServerRecord, type RuntimeMcpConfigOptio
 import type { PluginRecord } from "../extensions/plugins.js";
 import type { ActivatedSkill, SkillRecord } from "../extensions/skills.js";
 import type { CustomCommandRecord } from "../extensions/custom-commands.js";
-import type { CapabilityDescriptor, CapabilityFilter, CapabilityProviderSnapshot } from "../extensions/types.js";
+import type { CapabilityDescriptor, CapabilityFilter, CapabilityProviderSnapshot } from "@swarm/protocol";
 import { renderHostEnvironmentPrompt } from "./host-context.js";
 import { ensureWorkspaceIndex, type WorkspaceIndex } from "./workspace-index.js";
 import { createCheckpoint as createWorkspaceCheckpoint, revertCheckpoint as revertWorkspaceCheckpoint, listCheckpoints as listWorkspaceCheckpoints, type CheckpointSummary } from "./checkpoints.js";
@@ -92,7 +92,7 @@ import { createSourceUserMessageEnvelope, type SourceAdapterTrustLevel } from ".
 import { buildTaskContractSnapshot, buildWorkContractHandoff, buildWorkContractSnapshot, buildWorkContractWorker } from "./work-contracts.js";
 import { formatProtocolTimelineEvent, protocolTimelineEventsFromRuntimeEvent } from "./protocol-debug-timeline.js";
 import { RuntimeSystemLoop } from "./system-loop.js";
-import { approvalEnvelopeForGovernance, approvalEnvelopeForRequest } from "./safety-governance.js";
+import { approvalEnvelopeForGovernance, approvalEnvelopeForRequest } from "@swarm/protocol";
 import {
   buildResumeHealth,
   buildResumePrompt as buildResumePromptReport,
@@ -3934,7 +3934,7 @@ export class SwarmRuntime {
     this.ensureMcpSession(sessionId, input);
     const taskId = `mcp.${input.kind}.${sanitizeKey(input.serverId)}.${sanitizeKey(input.nameOrUri).slice(0, 80)}`;
     const content = JSON.stringify(input.result, null, 2);
-    const { writeTaskOutput } = await import("../storage/task-output-store.js");
+    const { writeTaskOutput } = await import("@swarm/storage");
     const artifact = await writeTaskOutput({
       sessionId,
       taskId,

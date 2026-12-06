@@ -1,6 +1,6 @@
 import React from "react";
-import { Box, Text } from "../ui.js";
-import { displayWidth } from "../display-width.js";
+import { Box, Text } from "@swarm/tui-renderer";
+import { displayWidth } from "@swarm/tui-renderer";
 import { visualTokenColor, type TuiVisualToken } from "../theme.js";
 import type { StatusItem, StatusItemId, StatusItemTone } from "../status-line.js";
 

@@ -1,7 +1,7 @@
-import type { SwarmEnvelope } from "../protocol/types.js";
-import type { ProviderUsageReport } from "../providers/openai-provider.js";
+import type { SwarmEnvelope } from "@swarm/protocol";
+import type { ProviderUsageReport } from "@swarm/providers";
 import type { RuntimeChildTransportMessageInput, RuntimeChildTransportMessageResult } from "./runtime.js";
-import { createEnvelope } from "../protocol/envelope.js";
+import { createEnvelope } from "@swarm/protocol";
 import { isRecord, firstLine } from "./common-utilities.js";
 
 export function handleRuntimeChildTransportMessage(input: RuntimeChildTransportMessageInput): RuntimeChildTransportMessageResult {

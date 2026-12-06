@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import type { LocalToolContext, ToolAction, ToolResult } from "./types.js";
+import type { LocalToolContext, ToolAction, ToolResult } from "@swarm/protocol";
 
 export type ShellCommandRunner = (
   command: string,

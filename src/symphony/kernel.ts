@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { SwarmPolicy, SwarmSession, WorkItem } from "../protocol/types.js";
+import type { SwarmPolicy, SwarmSession, WorkItem } from "@swarm/protocol";
 import { workItemLabel, workItemSourceId } from "./work-item.js";
 
 export function createSymphonyWorkSession(input: {

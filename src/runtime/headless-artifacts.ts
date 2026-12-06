@@ -4,7 +4,7 @@ import type { RunMode, RunSandboxMode } from "./execution-router.js";
 import type { RuntimeEvent, SessionOutcome } from "./events.js";
 import type { ExecutionResult } from "./orchestrator.js";
 import type { ResultCard } from "./result-card.js";
-import type { ProviderUsageReport } from "../providers/openai-provider.js";
+import type { ProviderUsageReport } from "@swarm/providers";
 import {
   buildPromptCacheRoi,
   swarmCacheImpactFromUsage,
@@ -21,7 +21,7 @@ import {
   type PromptCacheSloEvaluation,
   type PromptCacheTrend
 } from "./prompt-cache-status.js";
-import { redactSensitive } from "./recovery.js";
+import { redactSensitive } from "@swarm/protocol";
 import { buildWorkRecordFromRuntimeEvent, buildWorkRunRecord, type WorkProtocolRecord } from "./work-protocol.js";
 import { declaredToolTaskFileScope, declaredToolTaskWritePolicy } from "./tool-task-scope.js";
 import { buildProtocolDebugTimeline, type ProtocolTimelineSummary } from "./protocol-debug-timeline.js";
@@ -1393,15 +1393,8 @@ function findFirstModelName(capturedEvents: CapturedRuntimeEvent[]): string | un
   return undefined;
 }
 
-export function loadSwarmVersion(): string {
-  try {
-    const raw = readFileSync(new URL("../../package.json", import.meta.url), "utf8");
-    const parsed = JSON.parse(raw) as { version?: string };
-    return parsed.version || "0.1.0";
-  } catch {
-    return "0.1.0";
-  }
-}
+import { loadSwarmVersion } from "@swarm/config";
+export { loadSwarmVersion };
 
 function truncateText(value: string | undefined, maxBytes: number): string {
   const text = value ?? "";

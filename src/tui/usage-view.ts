@@ -3,11 +3,11 @@
  * ledger counts them (each once), this device's calls today, and the budgets' state.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { getSwarmPaths, type SwarmSettings } from "../config/settings.js";
-import { budgetStatus } from "../usage/budget.js";
-import { groupLedger, priceLedger, readLedger, totalOf, type LedgerTotal } from "../usage/ledger.js";
-import { mergedPrices } from "../usage/prices.js";
-import { budgetLines, costText, formatTokens, usageTable } from "../usage/report.js";
+import { getSwarmPaths, type SwarmSettings } from "@swarm/config";
+import { budgetStatus } from "@swarm/usage";
+import { groupLedger, priceLedger, readLedger, totalOf, type LedgerTotal } from "@swarm/usage";
+import { mergedPrices } from "@swarm/usage";
+import { budgetLines, costText, formatTokens, usageTable } from "@swarm/usage";
 
 const startOfDay = (now: Date): Date => new Date(now.getFullYear(), now.getMonth(), now.getDate());
 const totalLine = (total: LedgerTotal): string =>

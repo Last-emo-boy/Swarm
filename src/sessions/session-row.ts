@@ -1,5 +1,5 @@
-import type { SwarmPolicy, SwarmSession, WorkItem } from "../protocol/types.js";
-import type { SessionRow } from "../storage/session-store.js";
+import type { SwarmPolicy, SwarmSession, WorkItem } from "@swarm/protocol";
+import type { SessionRow } from "@swarm/storage";
 
 export function restoreSessionFromRow(row: SessionRow): SwarmSession {
   return {

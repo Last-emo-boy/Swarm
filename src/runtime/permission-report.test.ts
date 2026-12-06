@@ -1,9 +1,9 @@
 import { strict as assert } from "node:assert";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { defaultSwarmSettings, type PermissionMode } from "../config/settings.js";
-import type { ApprovalRecord } from "../storage/approval-store.js";
-import type { ToolApprovalRequest } from "../tools/types.js";
+import { defaultSwarmSettings, type PermissionMode } from "@swarm/config";
+import type { ApprovalRecord } from "@swarm/storage";
+import type { ToolApprovalRequest } from "@swarm/protocol";
 import { buildPermissionReport, buildReadRootPreflightReport } from "./permission-report.js";
 
 const workspace = process.cwd();

@@ -9,10 +9,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import type { SwarmPolicy } from "../protocol/types.js";
+import type { SwarmPolicy } from "@swarm/protocol";
 import { settingsPath, writeSettings } from "../superagent/settings.js";
 import { writeFakeHarnesses, type FakeHarnessCall } from "../superagent/testing/fake-harness.js";
-import type { ToolApprovalRequest, ToolResult } from "../tools/types.js";
+import type { ToolApprovalRequest, ToolResult } from "@swarm/protocol";
 import type { AgentInvocationRequest } from "./agent-specs.js";
 import { SwarmRuntime } from "./runtime.js";
 

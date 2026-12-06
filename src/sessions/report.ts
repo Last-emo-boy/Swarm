@@ -1,8 +1,8 @@
-import type { WorkSnapshot } from "../protocol/types.js";
+import type { WorkSnapshot } from "@swarm/protocol";
 import type { SwarmRuntime } from "../runtime/runtime.js";
 import { buildSessionSnapshot, buildWorkspaceSnapshot } from "../server/session-view.js";
-import type { ApprovalRecord } from "../storage/approval-store.js";
-import type { SessionRow } from "../storage/session-store.js";
+import type { ApprovalRecord } from "@swarm/storage";
+import type { SessionRow } from "@swarm/storage";
 
 export type SessionSelectorResolution = {
   sessionId?: string;

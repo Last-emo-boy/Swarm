@@ -1,5 +1,5 @@
 import type { SwarmRuntime } from "../runtime/runtime.js";
-import type { ApprovalRecord, ApprovalStatus } from "../storage/approval-store.js";
+import type { ApprovalRecord, ApprovalStatus } from "@swarm/storage";
 import { resolveSessionSelector } from "../sessions/report.js";
 
 export type ApprovalSelectorResolution = {

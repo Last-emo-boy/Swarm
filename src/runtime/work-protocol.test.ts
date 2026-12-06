@@ -3,9 +3,9 @@ import test from "node:test";
 import type { RuntimeEvent } from "./events.js";
 import type { AgentTaskPacket } from "./agent-specs.js";
 import type { WorkProtocolRecord } from "./work-protocol.js";
-import type { WorkerRecord } from "../storage/worker-state-store.js";
-import type { HandoffSessionRecord } from "../storage/handoff-store.js";
-import type { ToolApprovalRequest } from "../tools/types.js";
+import type { WorkerRecord } from "@swarm/storage";
+import type { HandoffSessionRecord } from "@swarm/storage";
+import type { ToolApprovalRequest } from "@swarm/protocol";
 import {
   buildWorkRecordFromRuntimeEvent,
   buildWorkRunRecord,

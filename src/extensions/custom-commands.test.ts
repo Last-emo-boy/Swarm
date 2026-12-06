@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import type { SwarmSettings } from "../config/settings.js";
+import type { SwarmSettings } from "@swarm/config";
 import { CustomCommandProvider, renderCustomCommandObjective } from "./custom-commands.js";
 
 test("custom command provider parses markdown frontmatter and renders objectives", () => {

@@ -1,6 +1,6 @@
 import { resolveSessionSelector } from "../sessions/report.js";
 import type { SwarmRuntime } from "../runtime/runtime.js";
-import type { HandoffSessionRecord } from "../storage/handoff-store.js";
+import type { HandoffSessionRecord } from "@swarm/storage";
 
 export type HandoffSelectorResolution = {
   handoffId?: string;

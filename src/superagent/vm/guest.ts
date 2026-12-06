@@ -10,7 +10,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { getSwarmPaths, type ProviderDefinition } from "../../config/settings.js";
+import { getSwarmPaths, type ProviderDefinition } from "@swarm/config";
 import { workerEnvironment, writeEnvironment } from "../environment.js";
 import { applyPatch, cloneRepository, prepareDirectory, WORKER_SHELL_AUTO_BACKGROUND_MS } from "../executor.js";
 import { settingsPath, writeSettings } from "../settings.js";

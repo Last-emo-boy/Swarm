@@ -1,28 +1,14 @@
 import { relative, resolve } from "node:path";
 import { SKILL_ACTIVATE_CAPABILITY_ID } from "../extensions/skills.js";
-import type { CapabilityDescriptor } from "../extensions/types.js";
-import type { ToolAction } from "../tools/types.js";
+import {
+  SandboxPolicyError,
+  type CapabilityDescriptor,
+  type SandboxDecision,
+  type SandboxWritePolicy,
+  type ToolAction
+} from "@swarm/protocol";
 
-export type SandboxWritePolicy = "read_only" | "scoped_write" | "workspace_write";
-
-export type SandboxDecision = {
-  decision: "allow" | "deny";
-  policy: SandboxWritePolicy;
-  subject: "tool_action" | "capability";
-  reason: string;
-  action?: string;
-  capability_id?: string;
-  targets?: string[];
-  file_scope?: string[];
-};
-
-export class SandboxPolicyError extends Error {
-  readonly name = "SandboxPolicyError";
-
-  constructor(readonly decision: SandboxDecision) {
-    super(decision.reason);
-  }
-}
+export { SandboxPolicyError, type SandboxDecision, type SandboxWritePolicy };
 
 export type SandboxActionInput = {
   writePolicy?: SandboxWritePolicy;

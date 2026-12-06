@@ -5,7 +5,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { COMMANDS, COMMAND_TABLE, FORWARDED, ROUTER_COMMANDS } from "./command-table.js";
+import { COMMANDS, COMMAND_TABLE, FORWARDED, ROUTER_COMMANDS } from "@swarm/protocol";
 import { AGENT_COMMANDS } from "./prompts.js";
 
 test("the router's commands are exactly the table's router rows, in table order", () => {

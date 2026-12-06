@@ -17,7 +17,7 @@ import { latestAssignment, liveTicket, ticketStage, waitsForPerson, type Ticket,
 import { Later } from "../superagent/effects.js";
 import { sealed, verifyEnvironment, workerBin, workerEnvironment, writeEnvironment } from "../superagent/environment.js";
 import { WORKER_SHELL_AUTO_BACKGROUND_MS, prepareDirectory, workerExited, type RemoteWork } from "../superagent/executor.js";
-import type { HealthEntry } from "../superagent/health.js";
+import type { HealthEntry } from "@swarm/protocol";
 import type { SuperagentHost } from "../superagent/host.js";
 import { KV } from "../superagent/kv.js";
 import { sourceTrigger } from "../superagent/messages.js";

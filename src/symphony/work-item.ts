@@ -1,4 +1,4 @@
-import type { WorkItem } from "../protocol/types.js";
+import type { WorkItem } from "@swarm/protocol";
 
 export const SYMPHONY_SESSION_SOURCES = ["symphony", "tracker"] as const;
 

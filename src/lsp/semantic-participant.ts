@@ -16,7 +16,7 @@ import type {
   LspSemanticTaskHint,
   LspSemanticTaskPlan,
   LspSymbol
-} from "./types.js";
+} from "@swarm/protocol";
 
 const PLANNING_SCHEMA_VERSION = "swarm.lsp_semantic_planning.v1";
 const TASK_PLAN_SCHEMA_VERSION = "swarm.lsp_semantic_task_plan.v1";

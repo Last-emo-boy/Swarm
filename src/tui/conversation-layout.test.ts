@@ -36,7 +36,7 @@ import {
   validateConversationDomLayout,
   type ConversationMessage
 } from "./conversation-layout.js";
-import { displayWidth } from "./display-width.js";
+import { displayWidth } from "@swarm/tui-renderer";
 import {
   buildVirtualConversationLayout,
   createConversationRenderCache

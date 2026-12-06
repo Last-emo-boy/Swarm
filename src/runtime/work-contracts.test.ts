@@ -1,9 +1,9 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import type { AgentTaskPacket } from "./agent-specs.js";
-import type { TaskStateSnapshot } from "../protocol/types.js";
-import type { HandoffSessionRecord } from "../storage/handoff-store.js";
-import type { WorkerRecord } from "../storage/worker-state-store.js";
+import type { TaskStateSnapshot } from "@swarm/protocol";
+import type { HandoffSessionRecord } from "@swarm/storage";
+import type { WorkerRecord } from "@swarm/storage";
 import {
   buildTaskContractRecord,
   buildTaskContractSnapshot,

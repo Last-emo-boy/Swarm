@@ -1,7 +1,7 @@
 /** Registry of installed Source kinds, their configured instances, and the Engine's SourceScope implementation (from dsh-superagent's sources/registry.ts). */
 import type { ChannelRef, OutboundMessage, ScopeResult, SourceScope, Trigger } from '../core/index.js'
 import type { Commands } from '../commands.js'
-import { HealthBoard, type Health, type HealthEntry } from '../health.js'
+import { HealthBoard, type Health, type HealthEntry } from '@swarm/protocol'
 import { AdmissionTableSchema, CeilingsSchema, RolesSchema, type Settings } from '../settings.js'
 import type { BoundSourceFiles, ChannelLink, ChannelLinks, SendHost, SourceInstance, SourceKind, TriggerContext, VariableSpec } from './kind.js'
 import type { ChatAgent, ChatKind } from './chat.js'

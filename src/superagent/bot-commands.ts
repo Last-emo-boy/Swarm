@@ -24,9 +24,9 @@ import { hostStatus, ticketRows, whyReport, whyText, usageSummary } from "./view
 import { inChinese, sayIn, wordCount, type Say } from "./text.js";
 
 const HOUR_MS = 3_600_000;
-import { COMMANDS, type CommandName } from "./command-table.js";
-export { COMMANDS, FORWARDED } from "./command-table.js";
-export type { CommandName } from "./command-table.js";
+import { COMMANDS, type CommandName } from "@swarm/protocol";
+export { COMMANDS, FORWARDED } from "@swarm/protocol";
+export type { CommandName } from "@swarm/protocol";
 export interface Command { name: CommandName; args: string[]; mentions: { id: string; name: string }[] }
 
 const MentionsSchema = z.array(z.object({ id: z.string(), name: z.string() }));

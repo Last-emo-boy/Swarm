@@ -1,6 +1,6 @@
 import type { ChildProcess } from "node:child_process";
-import type { AgentCard } from "../protocol/types.js";
-import type { AgentActorStore } from "../storage/agent-actor-store.js";
+import type { AgentCard } from "@swarm/protocol";
+import type { AgentActorStore } from "@swarm/storage";
 import { RuntimeEvents } from "./events.js";
 
 export type RegisteredAgent = {

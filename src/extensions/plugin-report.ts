@@ -1,7 +1,7 @@
 import type { SwarmRuntime } from "../runtime/runtime.js";
 import { summarizePluginCatalog } from "./catalog-summary.js";
 import type { PluginRecord } from "./plugins.js";
-import type { CapabilityDiagnostic } from "./types.js";
+import type { CapabilityDiagnostic } from "@swarm/protocol";
 
 export type PluginSelectorResolution = {
   pluginId?: string;

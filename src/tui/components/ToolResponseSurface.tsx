@@ -1,5 +1,5 @@
 import React from "react";
-import { Box } from "../ui.js";
+import { Box } from "@swarm/tui-renderer";
 import { type TuiColorRef } from "../theme.js";
 import { SemanticTextLine, type SemanticTextSpan } from "./SemanticTextLine.js";
 

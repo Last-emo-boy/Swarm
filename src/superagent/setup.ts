@@ -96,15 +96,8 @@ export function executable(name: string, path: string, exclude?: string): string
   throw new Error(`${name} is not an executable file${isAbsolute(name) ? "" : " on PATH"}`);
 }
 
-export type Probe = (argv: string[]) => Promise<string>;
-/** Runs a setup check with a time limit, in `cwd`, under `env`. */
-export function commandProbe(cwd: string, env: NodeJS.ProcessEnv = process.env): Probe {
-  return async (argv) => {
-    const [program, ...args] = argv;
-    const { stdout } = await exec(program!, args, { cwd, env, timeout: 60_000, maxBuffer: 4 * 1024 * 1024 });
-    return stdout;
-  };
-}
+import { commandProbe, type Probe } from "@swarm/protocol";
+export { commandProbe, type Probe };
 
 const reason = (error: unknown): string => {
   const stderr = (error as { stderr?: unknown } | undefined)?.stderr;

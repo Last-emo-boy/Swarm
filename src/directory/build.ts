@@ -12,10 +12,10 @@ import { lentTools, TOOL_SURFACE } from "../mesh/lend.js";
 import { DEFAULT_GRANT, type Lend } from "../mesh/state.js";
 import { authorizes, GrantSchema, type Grant } from "../mesh/surfaces.js";
 import { PEER_READS } from "../mesh/tickets.js";
-import { COMMAND_TABLE } from "../superagent/command-table.js";
+import { COMMAND_TABLE } from "@swarm/protocol";
 import { HARNESS_KINDS, harnessAbility } from "../superagent/harness.js";
-import type { Health } from "../superagent/health.js";
-import { PERSON_COMMANDS } from "./person-commands.js";
+import type { Health } from "@swarm/protocol";
+import { PERSON_COMMANDS } from "@swarm/protocol";
 import { DIRECTORY_SCHEMA, MAY_THERE, type CommandEntry, type Directory, type DirectorySection, type HarnessEntry, type NodeEntry, type PeerEntry,
   type SourceEntry, type ToolEntry, type WorkerCount } from "./types.js";
 
@@ -73,7 +73,7 @@ export interface DirectoryParts {
   providers?: readonly { id: string; primary: boolean; configured: boolean; source: string }[];
 }
 
-export { PERSON_COMMANDS } from "./person-commands.js";
+export { PERSON_COMMANDS } from "@swarm/protocol";
 
 const byName = <T extends { name: string; id?: string }>(a: T, b: T): number => a.name.localeCompare(b.name) || (a.id ?? "").localeCompare(b.id ?? "");
 const sorted = (items: readonly string[]): string[] => [...new Set(items)].sort();

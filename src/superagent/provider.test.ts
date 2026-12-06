@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { readLedgerAt } from "../usage/ledger.js";
+import { readLedgerAt } from "@swarm/usage";
 import { startFakeModel, writeFakeModelHome } from "./testing/fake-model.js";
 
 const home = mkdtempSync(join(tmpdir(), "swarm-superagent-provider-"));

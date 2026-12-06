@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import { createEnvelope } from "../protocol/envelope.js";
+import { createEnvelope } from "@swarm/protocol";
 import type {
   AgentAddress,
   AgentCard,
@@ -17,18 +17,18 @@ import type {
   RiskClass,
   SwarmEnvelope,
   SwarmTask
-} from "../protocol/types.js";
-import { ArtifactStore } from "../storage/artifact-store.js";
-import { BlackboardStore } from "../storage/blackboard-store.js";
-import { AgentActorStore } from "../storage/agent-actor-store.js";
-import { EnvelopeDeliveryStore, type EnvelopeDeliveryRecipient } from "../storage/envelope-delivery-store.js";
-import { HandoffStore, type HandoffSessionRecord } from "../storage/handoff-store.js";
-import { TaskStateStore } from "../storage/task-state-store.js";
-import { TraceStore } from "../storage/trace-store.js";
+} from "@swarm/protocol";
+import { ArtifactStore } from "@swarm/storage";
+import { BlackboardStore } from "@swarm/storage";
+import { AgentActorStore } from "@swarm/storage";
+import { EnvelopeDeliveryStore, type EnvelopeDeliveryRecipient } from "@swarm/storage";
+import { HandoffStore, type HandoffSessionRecord } from "@swarm/storage";
+import { TaskStateStore } from "@swarm/storage";
+import { TraceStore } from "@swarm/storage";
 import type { AgentTaskPacket } from "./agent-specs.js";
 import { RuntimeEvents } from "./events.js";
 import { AgentRegistry, type RegisteredAgent } from "./registry.js";
-import { decideEnvelopeAutonomy } from "./agent-autonomy-policy.js";
+import { decideEnvelopeAutonomy } from "@swarm/storage";
 import { buildActorCapabilityCard, evaluateCapabilityCandidate, type CapabilityCandidateEvaluation } from "../extensions/capability-directory.js";
 
 type RequestOptions = {

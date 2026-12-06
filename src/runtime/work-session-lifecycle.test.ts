@@ -7,10 +7,10 @@ import type { AgentInvocationRequest, AgentTaskPacket } from "./agent-specs.js";
 import type { RuntimeEvent } from "./events.js";
 import { buildResultCardFromSnapshot } from "./result-card.js";
 import { postChangeExecutionStatus, SwarmRuntime } from "./runtime.js";
-import { createEnvelope } from "../protocol/envelope.js";
+import { createEnvelope } from "@swarm/protocol";
 import { buildSessionSnapshot, buildWorkspaceSnapshot } from "../server/session-view.js";
-import type { ReviewResult, SwarmPolicy, WorkItem } from "../protocol/types.js";
-import type { ToolApprovalRequest, ToolResult } from "../tools/types.js";
+import type { ReviewResult, SwarmPolicy, WorkItem } from "@swarm/protocol";
+import type { ToolApprovalRequest, ToolResult } from "@swarm/protocol";
 
 test("WorkSession facts project into WorkSnapshot and session view contracts", () => {
   const fixture = createFixture();

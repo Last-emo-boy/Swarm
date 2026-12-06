@@ -1,5 +1,5 @@
-import type { SwarmEnvelope } from "../protocol/types.js";
-import type { EnvelopeDeliveryRecord } from "../storage/envelope-delivery-store.js";
+import type { SwarmEnvelope } from "@swarm/protocol";
+import type { EnvelopeDeliveryRecord } from "@swarm/storage";
 
 export const SWARM_BUDGET_GOVERNOR_VERSION = "swarm.budget_governor.v1";
 

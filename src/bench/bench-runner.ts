@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { PassThrough } from "node:stream";
 import React, { useEffect, useRef, useState } from "react";
-import { Box, Text, render } from "../tui/ui.js";
+import { Box, Text, render } from "@swarm/tui-renderer";
 import type { ExecutionResult } from "../runtime/orchestrator.js";
 import type { RunMode } from "../runtime/execution-router.js";
 import { SwarmRuntime } from "../runtime/runtime.js";

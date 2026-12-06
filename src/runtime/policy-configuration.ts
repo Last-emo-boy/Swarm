@@ -1,5 +1,5 @@
-import type { SwarmSettings } from "../config/settings.js";
-import type { SwarmPolicy } from "../protocol/types.js";
+import type { SwarmSettings } from "@swarm/config";
+import type { SwarmPolicy } from "@swarm/protocol";
 import { riskClassForAction } from "../tools/permissions.js";
 import { normalizeToolAction } from "../tools/local-tools.js";
 

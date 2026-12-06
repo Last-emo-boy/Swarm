@@ -1,7 +1,7 @@
 import { runLspTool as runGatewayLspTool } from "../lsp/gateway.js";
 import { disposeGlobalLspManager } from "../lsp/manager.js";
-import type { LspToolAction } from "../lsp/types.js";
-import type { LocalToolContext, ToolAction, ToolResult } from "./types.js";
+import type { LspToolAction } from "@swarm/protocol";
+import type { LocalToolContext, ToolAction, ToolResult } from "@swarm/protocol";
 
 const LSP_ACTION_TYPES = new Set([
   "lsp.diagnostics",

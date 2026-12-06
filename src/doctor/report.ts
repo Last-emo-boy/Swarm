@@ -5,10 +5,10 @@ import {
   getSwarmPaths,
   loadSwarmConfig,
   loadSwarmSettings
-} from "../config/settings.js";
+} from "@swarm/config";
 import { summarizeMcpCatalog, summarizePluginCatalog, summarizeSkillCatalog } from "../extensions/catalog-summary.js";
-import { buildProviderProfiles, formatProviderProfiles } from "../providers/provider-profile.js";
-import type { WorkItem } from "../protocol/types.js";
+import { buildProviderProfiles, formatProviderProfiles } from "@swarm/providers";
+import type { WorkItem } from "@swarm/protocol";
 import type { SwarmRuntime } from "../runtime/runtime.js";
 import { runSymphonyPreflight } from "../symphony/preflight.js";
 import { createWorkSourceFromConfig } from "../symphony/work-source.js";

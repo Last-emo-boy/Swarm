@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { basename, dirname, isAbsolute, relative, resolve } from "node:path";
 import { homedir } from "node:os";
-import { defaultSwarmSettings, type PermissionMode, type SwarmSettings } from "../config/settings.js";
-import { attachApprovalGovernance } from "../runtime/safety-governance.js";
-import type { LocalToolContext, ToolAction, ToolApprovalRequest } from "./types.js";
-import type { RiskClass } from "../protocol/types.js";
-import { personCommandIn } from "../directory/person-commands.js";
+import { defaultSwarmSettings, type PermissionMode, type SwarmSettings } from "@swarm/config";
+import { attachApprovalGovernance } from "@swarm/protocol";
+import type { LocalToolContext, ToolAction, ToolApprovalRequest } from "@swarm/protocol";
+import type { RiskClass } from "@swarm/protocol";
+import { personCommandIn } from "@swarm/protocol";
 
 const DEFAULT_PERMISSION_ASK_RULES = new Set(defaultSwarmSettings().permissions.ask);
 

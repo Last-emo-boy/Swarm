@@ -9,13 +9,13 @@ import { PassThrough } from "node:stream";
 import { test } from "node:test";
 import React from "react";
 import { ChatInputArea } from "./ChatInputArea.js";
-import { displayWidth } from "./display-width.js";
-import { Box } from "./renderer/components/Box.js";
-import { Text } from "./renderer/components/Text.js";
-import { createTuiRoot } from "./renderer/root.js";
-import { terminalPatchToString } from "./renderer/output.js";
-import { screenToLines } from "./renderer/screen.js";
-import { render } from "./ui.js";
+import { displayWidth } from "@swarm/tui-renderer";
+import { Box } from "@swarm/tui-renderer/components";
+import { Text } from "@swarm/tui-renderer/components";
+import { createTuiRoot } from "@swarm/tui-renderer";
+import { terminalPatchToString } from "@swarm/tui-renderer";
+import { screenToLines } from "@swarm/tui-renderer";
+import { render } from "@swarm/tui-renderer";
 
 const h = React.createElement;
 

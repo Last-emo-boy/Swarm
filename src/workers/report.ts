@@ -1,7 +1,7 @@
 import { resolveSessionSelector } from "../sessions/report.js";
 import { buildSessionSnapshot } from "../server/session-view.js";
 import type { SwarmRuntime } from "../runtime/runtime.js";
-import type { WorkerRecord } from "../storage/worker-state-store.js";
+import type { WorkerRecord } from "@swarm/storage";
 
 export type WorkerSelectorResolution = {
   workerId?: string;

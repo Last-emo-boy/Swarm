@@ -1,5 +1,5 @@
-import { createEnvelope } from "../protocol/envelope.js";
-import type { SwarmEnvelope } from "../protocol/types.js";
+import { createEnvelope } from "@swarm/protocol";
+import type { SwarmEnvelope } from "@swarm/protocol";
 import type { ExecutionResult } from "../runtime/orchestrator.js";
 import type { SwarmRuntime } from "../runtime/runtime.js";
 import type { SymphonyDispatchRecord } from "./scheduler.js";

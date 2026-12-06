@@ -9,7 +9,7 @@ import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { promisify } from "node:util";
 import { z } from "zod/v4";
-import { loadSwarmSettings, resolveModelRef, type ProviderDefinition, type SwarmSettings } from "../../config/settings.js";
+import { loadSwarmSettings, resolveModelRef, type ProviderDefinition, type SwarmSettings } from "@swarm/config";
 import { HttpError, errorMessage, readJsonBody, sendJson } from "../../server/gateway-http.js";
 import { watchedRepository } from "../policy.js";
 import { usageRecorder } from "../provider.js";

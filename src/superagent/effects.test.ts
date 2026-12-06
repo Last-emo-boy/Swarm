@@ -11,7 +11,7 @@ import { key as keyOf } from './core/index.js'
 import type { SuperagentClient } from './client.js'
 import { Journal } from './journal.js'
 import { Store } from './store.js'
-import { HealthBoard } from './health.js'
+import { HealthBoard } from '@swarm/protocol'
 import { deferred } from './testing/fixtures.js'
 
 let directory: string

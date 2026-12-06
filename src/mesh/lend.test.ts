@@ -8,7 +8,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { callLent, lentByPeers, meshMcpUrl } from "./borrow.js";
 import { peerFetch } from "./link.js";
 import type { SwarmRuntime } from "../runtime/runtime.js";
-import type { ToolApprovalRequest } from "../tools/types.js";
+import type { ToolApprovalRequest } from "@swarm/protocol";
 import { nodeCard, type NodeCard } from "./card.js";
 import { callPeer, joinMesh, type MeshError } from "./client.js";
 import { lendFolders, lentTools, registerLending, stopLending } from "./lend.js";

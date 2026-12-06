@@ -19,8 +19,8 @@ import {
   resolveWritablePath
 } from "./permissions.js";
 import { ensureWorkspaceIndex } from "../runtime/workspace-index.js";
-import { shellAutoBackgroundMs } from "../config/settings.js";
-import type { LocalToolContext, SwarmDirectoryAction, ToolAction, ToolResult, WorkspaceChangeMetadata } from "./types.js";
+import { shellAutoBackgroundMs } from "@swarm/config";
+import type { LocalToolContext, SwarmDirectoryAction, ToolAction, ToolResult, WorkspaceChangeMetadata } from "@swarm/protocol";
 import {
   GREP_FALLBACK_MAX_DEPTH,
   GREP_FALLBACK_MAX_FILES,
@@ -1823,7 +1823,7 @@ function blackboardToolContext(context: LocalToolContext): {
   blackboardSessionId?: string;
   taskId?: string;
   attempt?: number;
-  agent?: import("../protocol/types.js").AgentAddress;
+  agent?: import("@swarm/protocol").AgentAddress;
 } {
   return {
     sessionId: context.sessionId,
@@ -1838,7 +1838,7 @@ function agentControlToolContext(context: LocalToolContext): {
   sessionId?: string;
   taskId?: string;
   attempt?: number;
-  agent?: import("../protocol/types.js").AgentAddress;
+  agent?: import("@swarm/protocol").AgentAddress;
 } {
   return {
     sessionId: context.sessionId,
@@ -1848,7 +1848,7 @@ function agentControlToolContext(context: LocalToolContext): {
   };
 }
 
-function renderBlackboardEntries(entries: import("../protocol/types.js").BlackboardEntry[]): string {
+function renderBlackboardEntries(entries: import("@swarm/protocol").BlackboardEntry[]): string {
   if (entries.length === 0) {
     return "(no blackboard entries)";
   }
@@ -4058,7 +4058,7 @@ function notebookEditModeInput(value: unknown): "replace" | "insert" | "delete" 
   return value === "insert" || value === "delete" || value === "replace" ? value : undefined;
 }
 
-function blackboardEntryTypeInput(value: unknown): import("../protocol/types.js").BlackboardEntry["type"] {
+function blackboardEntryTypeInput(value: unknown): import("@swarm/protocol").BlackboardEntry["type"] {
   const normalized = optionalBlackboardEntryTypeInput(value);
   if (!normalized) {
     throw new Error("Blackboard entry type must be one of plan, observation, evidence, result, critique, decision, artifact");
@@ -4066,7 +4066,7 @@ function blackboardEntryTypeInput(value: unknown): import("../protocol/types.js"
   return normalized;
 }
 
-function optionalBlackboardEntryTypeInput(value: unknown): import("../protocol/types.js").BlackboardEntry["type"] | undefined {
+function optionalBlackboardEntryTypeInput(value: unknown): import("@swarm/protocol").BlackboardEntry["type"] | undefined {
   if (
     value === "plan" ||
     value === "observation" ||
@@ -4084,7 +4084,7 @@ function optionalBlackboardEntryTypeInput(value: unknown): import("../protocol/t
   return undefined;
 }
 
-function blackboardVisibilityInput(value: unknown): import("../protocol/types.js").BlackboardEntry["visibility"] | undefined {
+function blackboardVisibilityInput(value: unknown): import("@swarm/protocol").BlackboardEntry["visibility"] | undefined {
   return value === "private" || value === "team" || value === "public" ? value : undefined;
 }
 

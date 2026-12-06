@@ -87,7 +87,7 @@ async function startNode(name: string, abilities: string[], settings?: unknown):
   const state = join(root, `${name}-superagent`);
   updateMesh((current) => ({ ...current, node: { ...current.node, name, listen: "127.0.0.1:0" } }), mesh);
   if (settings) writeSettings(settings, settingsPath(state));
-  const [{ SuperagentHost }, { OpenAIProvider }] = await Promise.all([import("../superagent/host.js"), import("../providers/openai-provider.js")]);
+  const [{ SuperagentHost }, { OpenAIProvider }] = await Promise.all([import("../superagent/host.js"), import("@swarm/providers")]);
   const provider = new OpenAIProvider();
   const host = new SuperagentHost({
     stateDir: state, workerCommand, log: () => {},

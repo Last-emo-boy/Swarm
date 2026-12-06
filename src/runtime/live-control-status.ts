@@ -1,4 +1,4 @@
-import type { SwarmSession } from "../protocol/types.js";
+import type { SwarmSession } from "@swarm/protocol";
 
 export type LiveControlStatus =
   | "idle"

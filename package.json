@@ -3,8 +3,13 @@
   "version": "0.1.0",
   "description": "A local Agent Swarm Protocol CLI/TUI runtime.",
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "files": [
     "dist",
+    "packages/*/dist",
+    "packages/*/package.json",
     "README.md",
     "README.zh-CN.md",
     "docs"
@@ -13,18 +18,24 @@
     "swarm": "./dist/index.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -b tsconfig.build.json",
     "dev": "npm run build && node dist/index.js",
-    "check": "tsc -p tsconfig.json --noEmit",
-    "test": "node --import tsx --import ./src/testing/env.ts --test \"src/**/*.test.ts\" \"src/**/*.test.tsx\"",
+    "check": "tsc -p tsconfig.check.json --noEmit",
+    "test": "node --conditions=@swarm/source --import tsx --import ./src/testing/env.ts --test \"src/**/*.test.ts\" \"src/**/*.test.tsx\" \"packages/*/src/**/*.test.ts\" \"packages/*/src/**/*.test.tsx\"",
     "evals": "npm run build && node dist/evals/local-evals.js",
     "release:gate": "npm run build && node dist/evals/local-evals.js --release-gate",
     "smoke": "npm run build && node dist/smoke.js",
-    "docs:images": "node --import tsx scripts/readme-images.ts"
+    "docs:images": "node --conditions=@swarm/source --import tsx scripts/readme-images.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@noble/curves": "^2.4.0",
+    "@swarm/config": "*",
+    "@swarm/protocol": "*",
+    "@swarm/providers": "*",
+    "@swarm/storage": "*",
+    "@swarm/tui-renderer": "*",
+    "@swarm/usage": "*",
     "openai": "^4.104.0",
     "react": "^18.3.1",
     "react-reconciler": "^0.29.2",

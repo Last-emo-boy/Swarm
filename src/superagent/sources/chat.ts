@@ -2,7 +2,7 @@
 import type { ChannelRef, ThreadRef } from '../core/index.js'
 import type { Commands } from '../commands.js'
 import type { Deployment } from '../setup.js'
-import type { Health } from '../health.js'
+import type { Health } from '@swarm/protocol'
 import type { Family, Key } from '../kv.js'
 
 /** The agent as the platform knows it: its id, its display name (empty when the deployment gave none), and every id it may appear as (Feishu: bot id and app id). */

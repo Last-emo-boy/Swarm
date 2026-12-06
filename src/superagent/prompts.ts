@@ -122,7 +122,7 @@ function routingLines(): string {
 }
 
 /** The bot commands the router may run for a person whose message asks for what one does; the others only people type. */
-import { COMMAND_TABLE, ROUTER_COMMANDS, type CommandName } from "./command-table.js";
+import { COMMAND_TABLE, ROUTER_COMMANDS, type CommandName } from "@swarm/protocol";
 export const AGENT_COMMANDS: readonly CommandName[] = ROUTER_COMMANDS;
 export type AgentCommand = CommandName;
 /** The router's output contract; `platform` names the chat product a reply targets. */

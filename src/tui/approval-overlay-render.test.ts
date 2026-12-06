@@ -1,14 +1,14 @@
 import { strict as assert } from "node:assert";
 import React from "react";
 import test from "node:test";
-import { withTuiRendererMode } from "./ui.js";
-import type { ToolApprovalRequest } from "../tools/types.js";
+import { withTuiRendererMode } from "@swarm/tui-renderer";
+import type { ToolApprovalRequest } from "@swarm/protocol";
 import { ApprovalOverlay, approvalCardRows, approvalExpandedRows } from "./components/ApprovalOverlay.js";
 import { PLAN_CARD_ROWS, PlanApprovalOverlay } from "./components/PlanApprovalOverlay.js";
 import { approvalInputDecision } from "./approval-input.js";
-import { createTuiRoot } from "./renderer/root.js";
-import type { TuiFrame } from "./renderer/frame.js";
-import { renderTuiToFrame } from "./renderer/testing.js";
+import { createTuiRoot } from "@swarm/tui-renderer";
+import type { TuiFrame } from "@swarm/tui-renderer";
+import { renderTuiToFrame } from "@swarm/tui-renderer/testing";
 import { resolveTuiColor } from "./theme.js";
 
 test("an ordinary approval is a short card: what, why it was asked, and the keys", () => {

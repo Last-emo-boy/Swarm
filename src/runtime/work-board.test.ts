@@ -6,7 +6,7 @@ import type {
   WorkContractSummary,
   WorkHeartbeatState,
   WorkSnapshot
-} from "../protocol/types.js";
+} from "@swarm/protocol";
 import { buildWorkBoardFromSnapshots, formatWorkBoard } from "./work-board.js";
 
 const GENERATED_AT = "2026-05-24T00:10:00.000Z";

@@ -1,5 +1,5 @@
-import type { ApprovalRecord, ApprovalStatus } from "../storage/approval-store.js";
-import type { ToolApprovalRequest } from "../tools/types.js";
+import type { ApprovalRecord, ApprovalStatus } from "@swarm/storage";
+import type { ToolApprovalRequest } from "@swarm/protocol";
 import { gatewayClientAuthHeaders } from "../server/gateway-auth.js";
 import { formatApprovalDetail } from "./report.js";
 import { gatewayErrorMessage, recordValue, resolveGatewayUrl, stringValue } from "../server/gateway-client-utils.js";

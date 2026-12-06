@@ -1,4 +1,4 @@
-import type { RunAttempt, WorkContractHandoff, WorkContractSnapshot, WorkContractWorker, WorkSnapshot } from "../protocol/types.js";
+import type { RunAttempt, WorkContractHandoff, WorkContractSnapshot, WorkContractWorker, WorkSnapshot } from "@swarm/protocol";
 import type { RunSandboxMode } from "./execution-router.js";
 
 export type ResumeHealth = {

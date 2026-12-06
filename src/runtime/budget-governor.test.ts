@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { createEnvelope } from "../protocol/envelope.js";
-import type { EnvelopeDeliveryRecord } from "../storage/envelope-delivery-store.js";
+import { createEnvelope } from "@swarm/protocol";
+import type { EnvelopeDeliveryRecord } from "@swarm/storage";
 import {
   budgetDecisionForDelivery,
   budgetDecisionToEnvelope,
