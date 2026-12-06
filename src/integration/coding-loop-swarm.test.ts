@@ -1,7 +1,7 @@
 import "@swarm/superagent/directory";
 /** The main session's swarm: the swarm_directory prompt block, the SwarmDirectory, SwarmRead and Dispatch tools, and exact-name ToolSearch. */
 import { strict as assert } from "node:assert";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -246,10 +246,24 @@ test("a runtime gives its main session the real directory, and a ticket worker's
 });
 
 test("benchmarks, the smoke check and the local evals run without swarm tools, so they stay hermetic and file no tickets", () => {
-  for (const path of ["../bench/bench-runner.ts", "../smoke.ts", "../evals/local-evals.ts"]) {
-    const source = readFileSync(join(import.meta.dirname, path), "utf8");
+  const collectTsFiles = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = join(dir, entry.name);
+      return entry.isDirectory() ? collectTsFiles(full) : entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts") ? [full] : [];
+    });
+  for (const target of ["../bench/bench-runner.ts", "../smoke.ts"]) {
+    const source = readFileSync(join(import.meta.dirname, target), "utf8");
     const runtimes = source.match(/new SwarmRuntime\(\{[^}]*\}/g) ?? [];
-    assert.ok(runtimes.length > 0, path);
-    for (const runtime of runtimes) assert.match(runtime, /swarmTools: false/, `${path}: ${runtime}`);
+    assert.ok(runtimes.length > 0, target);
+    for (const runtime of runtimes) assert.match(runtime, /swarmTools: false/, `${target}: ${runtime}`);
   }
+  const evalFiles = collectTsFiles(join(import.meta.dirname, "../evals"));
+  let evalRuntimeCount = 0;
+  for (const file of evalFiles) {
+    const source = readFileSync(file, "utf8");
+    const runtimes = source.match(/new SwarmRuntime\(\{[^}]*\}/g) ?? [];
+    evalRuntimeCount += runtimes.length;
+    for (const runtime of runtimes) assert.match(runtime, /swarmTools: false/, `${file}: ${runtime}`);
+  }
+  assert.ok(evalRuntimeCount > 0, "../evals");
 });
