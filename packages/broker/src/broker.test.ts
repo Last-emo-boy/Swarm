@@ -190,3 +190,52 @@ test("evaluateEgress blocks SSRF targets and defaults to read-only HTTP methods"
     true
   );
 });
+
+test("broker stores live-sync across separate instances sharing disk state", async () => {
+  const base = tempDir();
+  const approvalsPath = join(base, "approvals.json");
+  const taintPath = join(base, "taint.json");
+  const spacesPath = join(base, "spaces.json");
+  const ledgerPath = join(base, "idempotency.json");
+
+  const approvalsA = new ActionApprovalBroker({ storePath: approvalsPath, pollIntervalMs: 30 });
+  const approvalsB = new ActionApprovalBroker({ storePath: approvalsPath, pollIntervalMs: 30 });
+  const { approval, wait } = approvalsA.request({
+    taskId: "t-cross",
+    tool: "lark_workspace",
+    fingerprint: "fp-cross",
+    summary: "Cross-process approval",
+    ttlMs: 5000
+  });
+  const settled = approvalsB.decide(approval.code, "approved", "ou_owner");
+  assert.equal(settled.changed, true);
+  assert.equal(settled.approval?.status, "approved");
+  const decision = await wait;
+  assert.equal(decision.status, "approved");
+  assert.equal(decision.decidedBy, "ou_owner");
+  approvalsA.dispose();
+  approvalsB.dispose();
+
+  const taintA = new TaintTracker({ storePath: taintPath });
+  const taintB = new TaintTracker({ storePath: taintPath });
+  taintA.taint("t-cross", ["private"]);
+  assert.deepEqual(taintB.labelsOf("t-cross"), ["private"]);
+
+  const spacesA = new SpaceRegistry({ storePath: spacesPath });
+  const spacesB = new SpaceRegistry({ storePath: spacesPath });
+  spacesA.upsert({
+    id: "beta",
+    kind: "company",
+    label: "Beta Inc",
+    channels: [{ source: "feishu", chatIds: ["oc_beta_1"], globalEntry: false }],
+    allowOwnerWriteNetwork: false
+  });
+  assert.equal(spacesB.resolveSpaceForChat("feishu", "oc_beta_1").space.id, "beta");
+
+  const ledgerA = new IdempotencyLedger({ storePath: ledgerPath });
+  const ledgerB = new IdempotencyLedger({ storePath: ledgerPath });
+  await ledgerA.recorded("op-shared", async () => ({ ok: 42 }));
+  const replayed = await ledgerB.recorded("op-shared", async () => ({ ok: 99 }));
+  assert.equal(replayed.replayed, true);
+  assert.deepEqual(replayed.value, { ok: 42 });
+});

@@ -1,5 +1,6 @@
 /** Host and context interfaces connecting Source kinds to the superagent host (from dsh-superagent's sources/host.ts). */
 import type { ChannelRef, ReceiveResult, OutboundMessage, Thread, ThreadFact, ThreadRef, Ticket, Trigger } from '../core/index.js'
+import type { CardActionResult } from './adapter-contract.js'
 import type { Commands } from '../commands.js'
 import type { Deployment } from '../setup.js'
 import type { SourceRegistry } from './registry.js'
@@ -64,6 +65,8 @@ export interface SourceContext {
   }
   triggers: { get(id: string): Trigger | undefined; /** The newest Trigger on a Thread. */ latest(thread: string): Trigger | undefined }
   notify(message: OutboundMessage): void
+  /** Optional interactive card callback handler (e.g. Feishu `card.action.trigger`). */
+  onCardAction?(rawEvent: unknown): CardActionResult | Promise<CardActionResult | undefined> | undefined
   /** Reports the state of one of this kind's declared health entries; throws for undeclared entry names. */
   report(entry: string, health: Health): void
 }

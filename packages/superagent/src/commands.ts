@@ -101,13 +101,25 @@ export class Commands {
     return path ? `repos/${this.repository}/${path}` : `repos/${this.repository}`
   }
   /**
-   * Runs the Feishu bot's `lark-cli` and returns the JSON `data` payload.
+   * Runs the Feishu bot's `lark-cli` strictly as `--as bot` and returns the JSON `data` payload.
    * @throws CliError with Feishu's error code on failure (rewriting 232011 when the bot is not in the chat).
    */
   async lark<T>(args: string[], cwd?: string): Promise<T> {
     const bot = this.deployment.feishu
     if (!bot) throw new Error('The Feishu Source has no working bot CLI')
-    const output = await this.run(bot.cli, [...args, '--as', 'bot', '--format', 'json'], cwd)
+    return this.runLarkAs(bot.cli, 'bot', args, cwd)
+  }
+  /**
+   * Runs the optional owner user-OAuth `lark-cli` (`sources.feishu.config.userCli`) strictly as `--as user`.
+   * Only broker-governed owner personal office tools (`lark_workspace` with `as: "user"`) may call this.
+   */
+  async larkUser<T>(args: string[], cwd?: string): Promise<T> {
+    const bot = this.deployment.feishu
+    if (!bot?.userCli) throw new Error('Owner user lark-cli (sources.feishu.config.userCli) is not configured')
+    return this.runLarkAs(bot.userCli, 'user', args, cwd)
+  }
+  private async runLarkAs<T>(program: string, identity: 'bot' | 'user', args: string[], cwd?: string): Promise<T> {
+    const output = await this.run(program, [...args, '--as', identity, '--format', 'json'], cwd)
       .catch((error: unknown) => { throw membership(error) })
     const result = JSON.parse(output) as { ok: boolean; data: T; error?: { code?: number; message?: string } }
     const code = result.error?.code

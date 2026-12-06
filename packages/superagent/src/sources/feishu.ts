@@ -16,7 +16,7 @@ import type { SourceRegistry } from './registry.js'
 export { REPLY_STYLES, SOURCE, feishuRef, feishuThreadId, feishuTime, feishuTrigger, feishuTriggerId, historyEvent, replyChannel, withMentionNames, type ReplyStyle }
   from './feishu-trigger.js'
 export type { FeishuEvent } from './feishu-trigger.js'
-export { backfillChat, consumerRetry, pollThreads, refreshChatNames, threadRef } from './feishu-loops.js'
+export { backfillChat, consumerRetry, handleFeishuCardLine, pollThreads, refreshChatNames, threadRef } from './feishu-loops.js'
 export { feishuChatKind } from './feishu-chat.js'
 export * from './adapter-contract.js'
 export * from './feishu-cards.js'
@@ -41,6 +41,8 @@ const FeishuConfigSchema = FeishuBotSchema.extend({
   otherChats: z.enum(['none', 'mentions', 'all']).default('mentions'),
   /** Optional instant acknowledgment emoji reaction posted on addressed human messages (e.g. "OnIt"). */
   ackEmoji: z.string().trim().max(40).optional(),
+  /** Opt-in isolated long-connection consumer for `card.action.trigger` interactive card button callbacks. */
+  cardCallbacks: z.boolean().optional(),
 }).strict()
 export type FeishuConfig = z.infer<typeof FeishuConfigSchema>
 export const feishuKind: SourceKind<FeishuConfig> = {

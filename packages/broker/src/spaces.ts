@@ -2,7 +2,8 @@
  * Multi-space isolation model: personal, company, shared, and guest spaces.
  * Maps chats/channels to spaces and computes knowledge readability & owner destination rules.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { z } from "zod/v4";
 
@@ -68,36 +69,64 @@ export function isOwnerDestination(
 export class SpaceRegistry {
   private readonly spaces = new Map<string, SpaceConfig>();
   private readonly storePath?: string;
+  private lastFileSig?: string;
 
   constructor(options: { initial?: readonly SpaceConfig[]; storePath?: string } = {}) {
     this.storePath = options.storePath;
     for (const def of DEFAULT_SPACES) {
       this.spaces.set(def.id, SpaceConfigSchema.parse(def));
     }
-    if (this.storePath && existsSync(this.storePath)) {
-      const loaded = JSON.parse(readFileSync(this.storePath, "utf8")) as unknown;
-      if (Array.isArray(loaded)) {
-        for (const item of loaded) {
-          const parsed = SpaceConfigSchema.parse(item);
-          this.spaces.set(parsed.id, parsed);
-        }
-      }
-    }
+    this.syncFromDisk();
     for (const item of options.initial ?? []) {
       const parsed = SpaceConfigSchema.parse(item);
       this.spaces.set(parsed.id, parsed);
     }
   }
 
+  private fileSig(): string | undefined {
+    if (!this.storePath) return undefined;
+    try {
+      const st = statSync(this.storePath);
+      return `${st.mtimeMs}:${st.size}:${st.ino}`;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private syncFromDisk(): void {
+    if (!this.storePath || !existsSync(this.storePath)) return;
+    const sig = this.fileSig();
+    if (!sig || sig === this.lastFileSig) return;
+    let loaded: unknown;
+    try {
+      loaded = JSON.parse(readFileSync(this.storePath, "utf8")) as unknown;
+    } catch {
+      return;
+    }
+    if (!Array.isArray(loaded)) return;
+    this.lastFileSig = sig;
+    this.spaces.clear();
+    for (const def of DEFAULT_SPACES) {
+      this.spaces.set(def.id, SpaceConfigSchema.parse(def));
+    }
+    for (const item of loaded) {
+      const parsed = SpaceConfigSchema.safeParse(item);
+      if (parsed.success) this.spaces.set(parsed.data.id, parsed.data);
+    }
+  }
+
   private persist(): void {
     if (!this.storePath) return;
     mkdirSync(dirname(this.storePath), { recursive: true, mode: 0o700 });
-    const temp = `${this.storePath}.${process.pid}.tmp`;
-    writeFileSync(temp, `${JSON.stringify(this.list(), null, 2)}\n`, { mode: 0o600 });
+    const temp = `${this.storePath}.${process.pid}.${randomUUID().slice(0, 6)}.tmp`;
+    const list = [...this.spaces.values()].sort((a, b) => a.id.localeCompare(b.id));
+    writeFileSync(temp, `${JSON.stringify(list, null, 2)}\n`, { mode: 0o600 });
     renameSync(temp, this.storePath);
+    this.lastFileSig = this.fileSig();
   }
 
   upsert(config: SpaceConfig): SpaceConfig {
+    this.syncFromDisk();
     const parsed = SpaceConfigSchema.parse(config);
     this.spaces.set(parsed.id, parsed);
     this.persist();
@@ -105,10 +134,12 @@ export class SpaceRegistry {
   }
 
   get(id: string): SpaceConfig | undefined {
+    this.syncFromDisk();
     return this.spaces.get(id);
   }
 
   list(): SpaceConfig[] {
+    this.syncFromDisk();
     return [...this.spaces.values()].sort((a, b) => a.id.localeCompare(b.id));
   }
 
@@ -122,6 +153,7 @@ export class SpaceRegistry {
     chatId: string | undefined,
     isDirect = false
   ): { space: SpaceConfig; globalEntry: boolean } {
+    this.syncFromDisk();
     if (chatId) {
       for (const space of this.spaces.values()) {
         for (const binding of space.channels) {

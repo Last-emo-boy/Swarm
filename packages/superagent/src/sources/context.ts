@@ -1,5 +1,6 @@
 /** Scoped context exposed to each Source kind, isolating Sources from direct Store or Engine access (from dsh-superagent's app/source-context.ts). */
 import type { EngineForSources, ReceiveResult, Trigger } from '../core/index.js'
+import type { CardActionResult } from './adapter-contract.js'
 import type { Deployment, SetupProblem } from '../setup.js'
 import type { Commands } from '../commands.js'
 import type { SourceContext } from './host.js'
@@ -23,6 +24,8 @@ export interface SourceContextDeps {
   readonly feishuProblem?: SetupProblem | undefined
   /** Hands a Trigger to the Engine and schedules the pass that assesses it. */
   receive(trigger: Trigger): ReceiveResult | Promise<ReceiveResult>
+  /** Optional interactive card callback handler (e.g. Feishu `card.action.trigger`). */
+  onCardAction?(rawEvent: unknown): CardActionResult | Promise<CardActionResult | undefined> | undefined
 }
 
 /**
@@ -63,6 +66,7 @@ export function sourceContextOf(deps: SourceContextDeps, kind: { kind: string; h
     },
     triggers: { get: id => store.triggers.get(id), latest: thread => store.read.threadTriggers(thread, 1)[0] },
     notify: message => { deps.outbox.send(message) },
+    ...(deps.onCardAction ? { onCardAction: rawEvent => deps.onCardAction!(rawEvent) } : {}),
     report: (entry, value) => {
       if (!kind.health.includes(entry)) throw new Error(`The ${kind.kind} Source has no health entry ${entry}`)
       health.get(entry)?.set(value)

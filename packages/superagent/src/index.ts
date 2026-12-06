@@ -1,4 +1,5 @@
 export * from "./client.js";
+export * from "./platform.js";
 export * from "./bot-commands.js";
 export type { Complete } from "./assessor.js";
 export * from "./host.js";

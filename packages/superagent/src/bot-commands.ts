@@ -57,14 +57,42 @@ const WANTED_MS = 7 * 24 * HOUR_MS;
 const failure = (say: Say, error: unknown): string =>
   `${say("That did not work: ", "没成功：")}${error instanceof Error ? error.message : String(error)}`.slice(0, 300);
 
-/** The bot command a person's chat message to the agent gives, after the mentions it starts with, if it gives one; `isChat` says which Sources are chats. */
-export function commandOf(trigger: Trigger, isChat: (source: string) => boolean = () => false): Command | undefined {
-  if (!isChat(trigger.source) || !trigger.human || !trigger.addressed) return undefined;
+const APPROVE_REPLY_RE = /^(?:\/?approve|批准|同意)\s+(AP-[A-Z0-9]{4}|appr_[a-z0-9_-]+)(?:\s+([\s\S]+))?$/i;
+const REJECT_REPLY_RE = /^(?:\/?reject|拒绝|驳回)\s+(AP-[A-Z0-9]{4}|appr_[a-z0-9_-]+)(?:\s+([\s\S]+))?$/i;
+
+function stripLeadingMentions(trigger: Trigger): { text: string; mentions: { id: string; name: string }[] } {
   const mentions = metaOf(trigger).mentions ?? [];
   let text = trigger.text.trim();
   for (let mention = mentions.find((item) => text.startsWith(`@${item.name}`)); mention; mention = mentions.find((item) => text.startsWith(`@${item.name}`))) {
     text = text.slice(mention.name.length + 1).trimStart();
   }
+  return { text, mentions };
+}
+
+/** Parses an owner approval/rejection chat reply such as `批准 AP-7K2M` or `/reject AP-7K2M reason`. */
+export function parseApprovalReply(
+  trigger: Trigger,
+  isChat: (source: string) => boolean = () => false
+): { decision: "approved" | "rejected"; code: string; note?: string } | undefined {
+  if (!isChat(trigger.source) || !trigger.human || !trigger.addressed) return undefined;
+  const { text } = stripLeadingMentions(trigger);
+  const approve = APPROVE_REPLY_RE.exec(text);
+  if (approve) {
+    const note = approve[2]?.trim();
+    return { decision: "approved", code: approve[1]!, ...(note ? { note } : {}) };
+  }
+  const reject = REJECT_REPLY_RE.exec(text);
+  if (reject) {
+    const note = reject[2]?.trim();
+    return { decision: "rejected", code: reject[1]!, ...(note ? { note } : {}) };
+  }
+  return undefined;
+}
+
+/** The bot command a person's chat message to the agent gives, after the mentions it starts with, if it gives one; `isChat` says which Sources are chats. */
+export function commandOf(trigger: Trigger, isChat: (source: string) => boolean = () => false): Command | undefined {
+  if (!isChat(trigger.source) || !trigger.human || !trigger.addressed) return undefined;
+  const { text, mentions } = stripLeadingMentions(trigger);
   const match = /^\/([a-z]+)(?:\s+([\s\S]*))?$/.exec(text);
   const name = COMMANDS.find((item) => item === match?.[1]);
   if (!name) return undefined;
@@ -97,8 +125,38 @@ export class BotCommands {
     if (store.triggers.get(trigger.id)) return engine.receive(trigger);
     const settings = this.client.settings();
     if (!trigger.human || !trigger.addressed || !addressable(settings, sources, trigger)) return engine.receive(trigger);
-    const command = commandOf(trigger, this.isChat);
     const say = this.say(trigger);
+    const approval = parseApprovalReply(trigger, this.isChat);
+    if (approval) {
+      const result = engine.receiveCommand(trigger, approval.decision === "approved" ? "approve" : "reject");
+      if (result !== "stored") return result;
+      if (roleOf(settings, trigger.actor) !== "owner") {
+        this.answer(
+          trigger,
+          say(`Only an owner can decide approval ${approval.code}.`, `仅管理员（Owner）可审批 ${approval.code}。`),
+          key("approval", trigger.id)
+        );
+        return result;
+      }
+      const actorLabel = trigger.actor.name || trigger.actor.id;
+      const settled = this.client.platform.approvals.decide(approval.code, approval.decision, actorLabel, approval.note);
+      let replyText: string;
+      if (!settled.approval) {
+        replyText = say(`Approval ${approval.code} was not found.`, `未找到审批单 ${approval.code}（可能已过期或不存在）。`);
+      } else if (settled.changed) {
+        replyText = approval.decision === "approved"
+          ? say(`Approved ${settled.approval.code} (${settled.approval.tool}).`, `已批准 ${settled.approval.code}（${settled.approval.tool}）。`)
+          : say(`Rejected ${settled.approval.code} (${settled.approval.tool}).`, `已拒绝 ${settled.approval.code}（${settled.approval.tool}）。`);
+      } else {
+        replyText = say(
+          `Approval ${settled.approval.code} is already ${settled.approval.status}.`,
+          `审批单 ${settled.approval.code} 已是「${settled.approval.status}」状态，无需重复操作。`
+        );
+      }
+      this.answer(trigger, replyText, key("approval", trigger.id));
+      return result;
+    }
+    const command = commandOf(trigger, this.isChat);
     const held = this.held(trigger, settings, !command, say);
     if (held) {
       const result = engine.receiveCommand(trigger, "limit");

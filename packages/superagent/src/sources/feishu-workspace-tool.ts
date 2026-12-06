@@ -172,16 +172,23 @@ export async function runLarkWorkspaceTool(input: RunLarkWorkspaceInput): Promis
   if (domain === "api") {
     input.capabilities.must(input.task, "lark.openapi", { method: verb.toUpperCase() });
   }
+  if (input.asIdentity === "user") {
+    input.capabilities.must(input.task, "lark.ownerPrivateChats", { domain, as: "user" });
+  }
   if (risk === "write" || risk === "high_risk") {
     input.capabilities.must(input.task, "lark.write", { download: false });
   }
 
-  const finalArgs = [...cleanArgs];
-  if (input.asIdentity) {
-    finalArgs.push("--as", input.asIdentity);
-  }
-
-  const execute = async (): Promise<unknown> => input.commands.lark(finalArgs);
+  const finalArgs = input.asIdentity === "user" ? [...cleanArgs, "--as", "user"] : [...cleanArgs];
+  const execute = async (): Promise<unknown> => {
+    if (input.asIdentity === "user") {
+      if (typeof input.commands.larkUser === "function") {
+        return input.commands.larkUser(cleanArgs);
+      }
+      return input.commands.lark(finalArgs);
+    }
+    return input.commands.lark(cleanArgs);
+  };
 
   let output: unknown;
   let replayed = false;

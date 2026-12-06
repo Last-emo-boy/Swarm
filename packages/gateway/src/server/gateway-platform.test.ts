@@ -99,10 +99,41 @@ test("SwarmGatewayServer exposes Broker, Knowledge, Channels, Harness Failover A
     assert.equal(kbHits.hits.length, 1);
     assert.equal(kbHits.hits[0]!.path, "ops/mesh.md");
 
-    // 4. Channels inventory + WebChat messaging
+    // 4. Channels inventory + Feishu Card 2.0 challenge & Event 2.0 callback + WebChat messaging
     const chRes = await fetch(`${url}/v1/channels`);
     const { channels } = (await chRes.json()) as { channels: Array<{ id: string }> };
     assert.deepEqual(channels.map((c) => c.id), ["feishu", "qq", "wechat", "webchat"]);
+
+    const challengeRes = await fetch(`${url}/v1/channels/feishu/card-action`, {
+      method: "POST",
+      headers: mutateHeaders,
+      body: JSON.stringify({ challenge: "feishu-verify-token-123" })
+    });
+    assert.equal(challengeRes.status, 200);
+    assert.deepEqual(await challengeRes.json(), { challenge: "feishu-verify-token-123" });
+
+    const ap2Res = await fetch(`${url}/v1/broker/approvals`, {
+      method: "POST",
+      headers: mutateHeaders,
+      body: JSON.stringify({ taskId: "task-v2", tool: "lark_workspace", summary: "v2 card action test" })
+    });
+    const ap2Body = (await ap2Res.json()) as { approval: { id: string; code: string } };
+    const cardV2Res = await fetch(`${url}/v1/channels/feishu/card-action`, {
+      method: "POST",
+      headers: mutateHeaders,
+      body: JSON.stringify({
+        schema: "2.0",
+        header: { event_type: "card.action.trigger" },
+        event: {
+          operator: { open_id: "ou_owner" },
+          action: { value: { approval_code: ap2Body.approval.code, decision: "approved" } }
+        }
+      })
+    });
+    assert.equal(cardV2Res.status, 200);
+    const cardV2Body = (await cardV2Res.json()) as { approval: { status: string }; changed: boolean };
+    assert.equal(cardV2Body.changed, true);
+    assert.equal(cardV2Body.approval.status, "approved");
 
     const wcPost = await fetch(`${url}/v1/channels/webchat/messages`, {
       method: "POST",

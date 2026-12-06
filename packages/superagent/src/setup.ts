@@ -54,7 +54,7 @@ export interface Machine {
   admissionContextTimeoutMs: number;
 }
 export interface GithubAccount { cli: string; login: string; noreply: string }
-export interface FeishuBot { cli: string; appId: string; brand: "feishu" | "lark"; botId: string; name: string }
+export interface FeishuBot { cli: string; userCli?: string; appId: string; brand: "feishu" | "lark"; botId: string; name: string }
 /** The resolved deployment: `repository` and `github` only when the GitHub Source is set up, `feishu` only with a working bot. */
 export interface Deployment extends Machine {
   repository: string;
@@ -73,9 +73,13 @@ export const GithubAccountsSchema = z.object({
   repository: z.string().trim().regex(/^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?$/, "owner/name").default(""),
   cli: z.string().trim().default("")
 });
-export const FeishuBotSchema = z.object({ cli: z.string().trim().default("") });
+export const FeishuBotSchema = z.object({
+  cli: z.string().trim().default(""),
+  /** Optional separate owner user-OAuth lark-cli binary; never used for bot IM, only for owner-authorized personal office tools (`as: "user"`). */
+  userCli: z.string().trim().optional()
+});
 /** Source configuration keys setup reads; a change to one makes the host resolve the deployment again. */
-export const SETUP_FIELDS: Readonly<Record<string, readonly string[]>> = { github: ["repository", "cli"], feishu: ["cli"] };
+export const SETUP_FIELDS: Readonly<Record<string, readonly string[]>> = { github: ["repository", "cli"], feishu: ["cli", "userCli"] };
 
 /** Resolve a command name or absolute path to an executable file, skipping `exclude` (the worker shim directory). */
 export function executable(name: string, path: string, exclude?: string): string {
@@ -148,11 +152,15 @@ const BotInfo = z.object({ bot: z.object({ open_id: z.string().regex(/^ou_[A-Za-
  * CLI as `lark-cli`, so a CLI that also permits a user identity would let workers act as that user.
  */
 export async function resolveFeishuBot(feishu: unknown, probe: Probe, exclude?: string, path = process.env.PATH ?? ""): Promise<FeishuBot | undefined> {
-  const { cli: name } = FeishuBotSchema.parse(feishu ?? {});
+  const { cli: name, userCli: userCliName } = FeishuBotSchema.parse(feishu ?? {});
   if (!name) return undefined;
   const fail = (error: unknown): never => { throw error instanceof SetupError ? error : new SetupError("feishuCliFailed", { output: reason(error) }); };
   let cli = "";
   try { cli = executable(name, path, exclude); } catch (error) { fail(error); }
+  let userCli: string | undefined;
+  if (userCliName) {
+    try { userCli = executable(userCliName, path, exclude); } catch (error) { fail(error); }
+  }
   const run = (...args: string[]): Promise<string> =>
     probe(["env", "LARKSUITE_CLI_NO_UPDATE_NOTIFIER=1", "LARKSUITE_CLI_NO_SKILLS_NOTIFIER=1", cli, ...args]).catch(fail);
   const text = await run("auth", "status");
@@ -164,5 +172,5 @@ export async function resolveFeishuBot(feishu: unknown, probe: Probe, exclude?: 
   // `--format json` unwraps only `data`, whereas this endpoint returns the payload under `bot`.
   const info = parsed(BotInfo, (await run("api", "GET", "/open-apis/bot/v3/info", "--as", "bot", "--format", "ndjson")).split("\n")[0] ?? "");
   if (!info) return fail(new SetupError("feishuNoBot"));
-  return { cli, appId: status.appId, brand: status.brand, botId: info.bot.open_id, name: info.bot.app_name };
+  return { cli, ...(userCli ? { userCli } : {}), appId: status.appId, brand: status.brand, botId: info.bot.open_id, name: info.bot.app_name };
 }

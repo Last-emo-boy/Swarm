@@ -463,7 +463,8 @@ export class SuperagentHost {
         const result = this.botCommands.receive(trigger);
         void this.pass();
         return result;
-      }
+      },
+      onCardAction: (rawEvent) => this.client.handleFeishuCardEvent(rawEvent)
     };
   }
   /**

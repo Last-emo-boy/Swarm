@@ -5,6 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { z } from 'zod/v4'
 import { threadKey, type Thread, type Trigger } from '../core/index.js'
 import { feishuChatLink } from './feishu-channel.js'
+import { parseFeishuCardTriggerEvent } from './feishu-cards.js'
 import { feishuReactor } from './feishu-reactions.js'
 import type { FeishuBot } from '../setup.js'
 import { validItems, type Tally } from '../commands.js'
@@ -33,7 +34,8 @@ export const runFeishu = (ctx: SourceContext, signal: AbortSignal, probeMs = Mat
   const streamReady = wakeup()
   // Whether Feishu's API answers decides what "ready" may say: a stream that stays up while every call fails reads error.
   const chatHealth = new ChatHealth()
-  return Promise.allSettled([watch(ctx, signal, streamReady, chatHealth), backfillLoop(ctx, signal, streamReady, undefined, chatHealth),
+  return Promise.allSettled([watch(ctx, signal, streamReady, chatHealth), cardWatchLoop(ctx, signal),
+    backfillLoop(ctx, signal, streamReady, undefined, chatHealth),
     chatNamesLoop(ctx, signal), membersLoop(ctx, signal), probeLoop(ctx, signal, chatHealth, probeMs)])
 }
 /**
@@ -130,6 +132,70 @@ async function watch(ctx: SourceContext, signal: AbortSignal, streamReady: Wakeu
     await delay(retry, undefined, { signal }).catch(() => {})
   }
 }
+/**
+ * Handles a parsed JSON line if it is a Feishu `card.action.trigger` callback:
+ * settles the approval via `ctx.onCardAction` and best-effort patches the interactive card message in Feishu.
+ */
+export async function handleFeishuCardLine(ctx: SourceContext, parsed: unknown): Promise<boolean> {
+  const event = parseFeishuCardTriggerEvent(parsed)
+  if (!event) return false
+  const result = await ctx.onCardAction?.(parsed)
+  if (result?.handled && result.updatedCard && event.messageId) {
+    await ctx.commands.lark([
+      'api', 'PATCH', `/open-apis/im/v1/messages/${event.messageId}`,
+      '--data', JSON.stringify({ content: JSON.stringify(result.updatedCard) })
+    ]).catch(() => {})
+  }
+  return true
+}
+
+/** Optional isolated long-connection consumer for `card.action.trigger` (only active when `cardCallbacks: true`). */
+async function cardWatchLoop(ctx: SourceContext, signal: AbortSignal): Promise<void> {
+  await ctx.ready
+  if (!available(ctx)) return
+  let retry: number | undefined
+  while (!signal.aborted) {
+    const config = enabled(ctx)
+    if (!config?.cardCallbacks) {
+      await delay(5000, undefined, { signal }).catch(() => {})
+      continue
+    }
+    const running = new AbortController()
+    const check = setInterval(() => { if (!enabled(ctx)?.cardCallbacks) running.abort() }, 5000)
+    const stop = () => running.abort()
+    signal.addEventListener('abort', stop, { once: true })
+    const began = Date.now()
+    try { await consumeCardActions(ctx, running.signal) }
+    catch { /* Isolated from main IM health; retries with backoff below. */ }
+    finally { clearInterval(check); signal.removeEventListener('abort', stop) }
+    if (running.signal.aborted) continue
+    retry = consumerRetry(retry, Date.now() - began)
+    await delay(retry, undefined, { signal }).catch(() => {})
+  }
+}
+
+async function consumeCardActions(ctx: SourceContext, signal: AbortSignal): Promise<void> {
+  const child = spawn(bot(ctx).cli, ['event', 'consume', 'card.action.trigger', '--as', 'bot'],
+    { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, LARKSUITE_CLI_NO_UPDATE_NOTIFIER: '1',
+      LARKSUITE_CLI_NO_SKILLS_NOTIFIER: '1' } })
+  const stdout = createInterface({ input: child.stdout })
+  let chain = Promise.resolve()
+  const stop = (): void => { child.stdin.end(); child.kill('SIGTERM') }
+  signal.addEventListener('abort', stop, { once: true })
+  stdout.on('line', (line: string) => {
+    chain = chain.then(async () => {
+      if (line.length > 1_048_576 || !enabled(ctx)) return
+      await handleFeishuCardLine(ctx, JSON.parse(line))
+    }).catch(() => {})
+  })
+  try {
+    await new Promise<void>((resolve, reject) => {
+      child.once('error', reject)
+      child.once('close', (code) => signal.aborted ? resolve() : reject(new Error(`Feishu card consumer exited (${code})`)))
+    })
+  } finally { signal.removeEventListener('abort', stop); stdout.close(); await chain }
+}
+
 /** Wait before restarting the event consumer: 1s after a run that stayed up for a minute, otherwise exponential backoff up to 60s. */
 export const consumerRetry = (previous: number | undefined, ranMs: number): number =>
   previous === undefined || ranMs >= 60_000 ? 1000 : Math.min(previous * 2, 60_000)
@@ -153,7 +219,9 @@ async function consume(ctx: SourceContext, signal: AbortSignal, streamReady: Wak
   stdout.on('line', (line: string) => {
     chain = chain.then(async () => {
       if (line.length > 1_048_576) throw new Error('Feishu event exceeds 1 MiB')
-      const trigger = feishuTrigger(JSON.parse(line), bot(ctx).botId, bot(ctx).appId)
+      const parsed = JSON.parse(line) as unknown
+      if (enabled(ctx) && await handleFeishuCardLine(ctx, parsed)) return
+      const trigger = feishuTrigger(parsed, bot(ctx).botId, bot(ctx).appId)
       // Events already read when the Source is disabled are dropped; the consumer stops shortly after.
       if (!trigger || !enabled(ctx)) return
       const chatId = String(trigger.meta.chatId)

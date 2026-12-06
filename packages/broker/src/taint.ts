@@ -2,7 +2,8 @@
  * Information-flow taint tracker and disclosure guard.
  * Records every sensitive scope a task reads and blocks outbound leaks across spaces or into public chats.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { KnowledgeScope } from "./spaces.js";
 
@@ -117,14 +118,38 @@ export function writableKnowledgeScopes(
 export class TaintTracker {
   private readonly map = new Map<string, Set<TaintLabel>>();
   private readonly storePath?: string;
+  private lastFileSig?: string;
 
   constructor(options: { storePath?: string } = {}) {
     this.storePath = options.storePath;
-    if (this.storePath && existsSync(this.storePath)) {
-      const raw = JSON.parse(readFileSync(this.storePath, "utf8")) as Record<string, TaintLabel[]>;
-      for (const [taskId, labels] of Object.entries(raw)) {
-        this.map.set(taskId, new Set(labels));
-      }
+    this.syncFromDisk();
+  }
+
+  private fileSig(): string | undefined {
+    if (!this.storePath) return undefined;
+    try {
+      const st = statSync(this.storePath);
+      return `${st.mtimeMs}:${st.size}:${st.ino}`;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private syncFromDisk(): void {
+    if (!this.storePath || !existsSync(this.storePath)) return;
+    const sig = this.fileSig();
+    if (!sig || sig === this.lastFileSig) return;
+    let raw: Record<string, TaintLabel[]>;
+    try {
+      raw = JSON.parse(readFileSync(this.storePath, "utf8")) as Record<string, TaintLabel[]>;
+    } catch {
+      return;
+    }
+    if (!raw || typeof raw !== "object") return;
+    this.lastFileSig = sig;
+    this.map.clear();
+    for (const [taskId, labels] of Object.entries(raw)) {
+      if (Array.isArray(labels)) this.map.set(taskId, new Set(labels));
     }
   }
 
@@ -135,12 +160,14 @@ export class TaintTracker {
     for (const [taskId, set] of this.map.entries()) {
       if (set.size > 0) serialized[taskId] = [...set].sort();
     }
-    const temp = `${this.storePath}.${process.pid}.tmp`;
+    const temp = `${this.storePath}.${process.pid}.${randomUUID().slice(0, 6)}.tmp`;
     writeFileSync(temp, `${JSON.stringify(serialized, null, 2)}\n`, { mode: 0o600 });
     renameSync(temp, this.storePath);
+    this.lastFileSig = this.fileSig();
   }
 
   taint(taskId: string, labels: readonly TaintLabel[]): TaintLabel[] {
+    this.syncFromDisk();
     let set = this.map.get(taskId);
     if (!set) {
       set = new Set();
@@ -152,15 +179,18 @@ export class TaintTracker {
   }
 
   labelsOf(taskId: string): TaintLabel[] {
+    this.syncFromDisk();
     return [...(this.map.get(taskId) ?? [])].sort();
   }
 
   clear(taskId: string): void {
+    this.syncFromDisk();
     this.map.delete(taskId);
     this.persist();
   }
 
   snapshot(): Record<string, TaintLabel[]> {
+    this.syncFromDisk();
     const out: Record<string, TaintLabel[]> = {};
     for (const [taskId, set] of this.map.entries()) {
       out[taskId] = [...set].sort();

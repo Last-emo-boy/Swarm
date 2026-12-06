@@ -54,11 +54,18 @@ export async function handleChannelRoutes(
   // Feishu Card 2.0 interactive button callback endpoint (`card.action.trigger`)
   if (channelId === "feishu" && action === "card-action" && request.method === "POST") {
     const body = await readJsonBody(request);
-    const val = (body.action as { value?: Record<string, unknown> } | undefined)?.value ?? body;
+    if (typeof body.challenge === "string") {
+      sendJson(response, 200, { challenge: body.challenge });
+      return;
+    }
+    const container = (body.event && typeof body.event === "object" && !Array.isArray(body.event))
+      ? (body.event as Record<string, unknown>)
+      : body;
+    const val = (container.action as { value?: Record<string, unknown> } | undefined)?.value ?? container;
     const approvalTarget = String(val.approval_id ?? val.approval_code ?? val.approvalId ?? val.approvalCode ?? "").trim();
     const decision = val.decision === "approved" || val.decision === "rejected" ? val.decision : undefined;
     const operatorId = String(
-      (body.operator as { open_id?: string } | undefined)?.open_id ?? body.operatorId ?? "feishu_owner"
+      (container.operator as { open_id?: string } | undefined)?.open_id ?? container.operatorId ?? "feishu_owner"
     );
     if (!approvalTarget || !decision) {
       throw new HttpError(400, "approval_id/approval_code and decision ('approved' | 'rejected') are required.");

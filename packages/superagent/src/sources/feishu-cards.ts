@@ -224,6 +224,69 @@ export function buildApprovalCard(input: {
 }
 
 /**
+ * Parses an incoming Feishu `card.action.trigger` Event 2.0 payload or direct card callback JSON
+ * into a normalized `CardActionEvent`. Returns `undefined` for non-card events (such as `im.message.receive_v1`).
+ */
+export function parseFeishuCardTriggerEvent(raw: unknown): CardActionEvent | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const header = obj.header && typeof obj.header === "object" ? obj.header as Record<string, unknown> : undefined;
+  const eventType = typeof header?.event_type === "string" ? header.event_type : undefined;
+  if (eventType && eventType !== "card.action.trigger") return undefined;
+
+  const container = (obj.event && typeof obj.event === "object" && !Array.isArray(obj.event))
+    ? obj.event as Record<string, unknown>
+    : obj;
+  const action = container.action && typeof container.action === "object" && !Array.isArray(container.action)
+    ? container.action as Record<string, unknown>
+    : undefined;
+  const value = action?.value && typeof action.value === "object" && !Array.isArray(action.value)
+    ? action.value as Record<string, unknown>
+    : (eventType === "card.action.trigger" ? container : undefined);
+  if (!value) return undefined;
+
+  const approvalId = typeof value.approval_id === "string" ? value.approval_id
+    : typeof value.approvalId === "string" ? value.approvalId : undefined;
+  const approvalCode = typeof value.approval_code === "string" ? value.approval_code
+    : typeof value.approvalCode === "string" ? value.approvalCode : undefined;
+  const rawDecision = value.decision;
+  const decision = rawDecision === "approved" || rawDecision === "rejected" ? rawDecision : undefined;
+  const actionId = typeof value.action_id === "string" ? value.action_id
+    : typeof value.actionId === "string" ? value.actionId
+      : decision ?? "";
+  if (!eventType && !approvalId && !approvalCode) return undefined;
+
+  const operator = container.operator && typeof container.operator === "object"
+    ? container.operator as Record<string, unknown>
+    : undefined;
+  const operatorId = typeof operator?.open_id === "string" ? operator.open_id
+    : typeof operator?.user_id === "string" ? operator.user_id
+      : typeof container.operatorId === "string" ? container.operatorId : "";
+  if (!operatorId) return undefined;
+
+  const context = container.context && typeof container.context === "object"
+    ? container.context as Record<string, unknown>
+    : undefined;
+  const messageId = typeof context?.open_message_id === "string" ? context.open_message_id
+    : typeof container.open_message_id === "string" ? container.open_message_id : undefined;
+  const chatId = typeof context?.open_chat_id === "string" ? context.open_chat_id
+    : typeof container.open_chat_id === "string" ? container.open_chat_id : undefined;
+
+  return {
+    source: "feishu",
+    actionId: actionId || "card_action",
+    operatorId,
+    ...(typeof operator?.name === "string" ? { operatorName: operator.name } : {}),
+    ...(messageId ? { messageId } : {}),
+    ...(chatId ? { chatId } : {}),
+    ...(approvalId ? { approvalId } : {}),
+    ...(approvalCode ? { approvalCode } : {}),
+    ...(decision ? { decision } : {}),
+    raw: obj
+  };
+}
+
+/**
  * Handles a Feishu `card.action.trigger` callback:
  * verifies the operator is authorized, settles the `ActionApprovalBroker` idempotently,
  * and returns a redrawn Card 2.0 object + toast message + synthetic inbound command.

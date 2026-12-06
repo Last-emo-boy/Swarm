@@ -17,7 +17,9 @@ import { KV } from "./kv.js";
 import { ticketExecution } from "./messages.js";
 import { noticeChannel, stoppedId, stoppedNotice, unroutedNotice } from "./notices.js";
 import { Outbox } from "./outbox.js";
+import { SuperagentPlatform, defaultPlatformDir } from "./platform.js";
 import { type PeerGrants, settingsPolicy } from "./policy.js";
+import type { CardActionResult } from "./sources/adapter-contract.js";
 import { readSettings, settingsPath, superagentStateDir, type Settings, type SettingsRead } from "./settings.js";
 import type { Deployment } from "./setup.js";
 import { Store } from "./store.js";
@@ -41,6 +43,8 @@ export function effectiveSettings(settings: Settings, operator = localOperator()
 
 export interface ClientOptions {
   stateDir?: string;
+  /** Optional explicit root for Broker/Knowledge platform files (`spaces.json`, `approvals.json`, `taint.json`, `knowledge/`). */
+  platformDir?: string;
   /** The deployment once the host resolved it; processes without one can still queue work and read state. */
   deployment?: () => Deployment | undefined;
   now?: () => string;
@@ -57,6 +61,7 @@ export class SuperagentClient {
   readonly store: Store;
   readonly health = new HealthBoard();
   readonly sources: SourceRegistry;
+  readonly platform: SuperagentPlatform;
   readonly effects: Effects;
   readonly outbox: Outbox;
   /** What paired nodes may do here, set by the mesh server that files their requests (mesh/tickets.ts); unset without one. */
@@ -75,10 +80,24 @@ export class SuperagentClient {
     this.sources = new SourceRegistry(() => this.settings(), this.health);
     for (const kind of [localKind, githubKind, feishuKind, ...options.kinds ?? []]) this.sources.register(kind as never);
     this.store.setChatSources(() => this.sources);
+    this.platform = new SuperagentPlatform({
+      rootDir: options.platformDir ?? defaultPlatformDir(this.stateDir, options.stateDir !== undefined)
+    });
     this.effects = new Effects(this.store, this.health, options.now ? () => Date.parse(options.now!()) : undefined);
     const lifetime = new AbortController();
     this.commands = new Commands(() => this.deployment(), {}, lifetime.signal);
-    this.outbox = new Outbox({ store: this.store, effects: this.effects, sources: this.sources, commands: this.commands, paused: () => this.settings().paused });
+    this.outbox = new Outbox({
+      store: this.store,
+      effects: this.effects,
+      sources: this.sources,
+      commands: this.commands,
+      disclosure: {
+        tracker: this.platform.taintTracker,
+        spaces: this.platform.spaces,
+        ownerChannel: (source) => this.platform.resolveOwnerChannel(this.settings(), this.sources, source)
+      },
+      paused: () => this.settings().paused
+    });
     const executor: Executor = {
       start: (ticket, assignment) => this.effects.enqueue("launch", assignment.id, { ticketId: ticket.id, assignmentId: assignment.id }),
       deliver: (ticket) => this.effects.enqueue("delivery", ticket.id, { ticketId: ticket.id }),
@@ -121,7 +140,14 @@ export class SuperagentClient {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };
   }
-  close(): void { this.store.close(); }
+  /** Handles an incoming Feishu `card.action.trigger` event against this node's shared approval broker. */
+  handleFeishuCardEvent(rawEvent: unknown): CardActionResult {
+    return this.platform.handleFeishuCardEvent(rawEvent, this.settings());
+  }
+  close(): void {
+    this.platform.dispose();
+    this.store.close();
+  }
 
   /**
    * Files a request from the Swarm TUI or CLI as a new local Thread; it reaches Eval like any explicit request. With

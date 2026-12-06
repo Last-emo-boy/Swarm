@@ -1,6 +1,6 @@
 /**
- * Broker- and Knowledge-backed worker tools (`lark_workspace`, `knowledge_search`, `knowledge_read`,
- * `knowledge_write`, `request_approval`) composed cleanly beside the core ticket tools.
+ * Broker- and Knowledge-backed worker tools (`lark_workspace`, `request_approval`, `knowledge_search`,
+ * `knowledge_read`, `knowledge_write`) composed cleanly beside the core ticket tools.
  */
 import { z } from "zod/v4";
 import type {
@@ -13,8 +13,13 @@ import type {
   TaintTracker
 } from "@swarm/broker";
 import type { KnowledgeLibrary } from "@swarm/knowledge";
+import { key } from "./core/index.js";
+import type { SuperagentClient } from "./client.js";
 import type { Commands } from "./commands.js";
+import { sourceTrigger } from "./messages.js";
+import { noticeChannel } from "./notices.js";
 import { buildApprovalCard } from "./sources/feishu-cards.js";
+import { SOURCE as FEISHU } from "./sources/feishu-trigger.js";
 import { runLarkWorkspaceTool } from "./sources/feishu-workspace-tool.js";
 import type { TicketTool } from "./ticket-tools.js";
 
@@ -27,7 +32,7 @@ export interface PlatformToolsOptions {
   approvals: ActionApprovalBroker;
   idempotency: IdempotencyLedger;
   taintTracker: TaintTracker;
-  knowledge?: KnowledgeLibrary;
+  knowledge?: KnowledgeLibrary | (() => KnowledgeLibrary);
   borrowedLarkSpaceId?: string;
   dryRunLark?: boolean;
   onApprovalCard?: (card: ReturnType<typeof buildApprovalCard>) => void | Promise<void>;
@@ -35,18 +40,75 @@ export interface PlatformToolsOptions {
 
 const ScopeSchema = z.string().regex(/^(shared|private|guest|space:[a-z0-9][a-z0-9_-]{0,63})$/);
 
+export const PLATFORM_TOOL_SPECS = {
+  lark_workspace: {
+    description:
+      "Run a broker-governed Feishu office workspace command via lark-cli (docs, wiki, sheets, bitable, drive, calendar, vc, minutes, mail, task, contact, or GET/POST OpenAPI). Enforces capability rules, risk approval, idempotency, and automatic tainting.",
+    input: {
+      args: z.array(z.string().min(1)).min(1).describe('Arguments passed to lark-cli, e.g. ["docs", "+fetch", "--url", "..."]'),
+      as: z.enum(["bot", "user"]).optional().describe("Identity to act as (bot by default; user for owner-authorized personal tools)")
+    },
+    readOnly: false
+  },
+  request_approval: {
+    description:
+      "Request an explicit blocking owner approval (delivered via interactive Feishu Card 2.0 or Gateway Dashboard) before executing a risky or irreversible operation.",
+    input: {
+      tool: z.string().trim().min(1).max(80),
+      fingerprint: z.string().trim().min(1).max(160),
+      summary: z.string().trim().min(1).max(500),
+      timeout_ms: z.number().int().min(1000).max(3_600_000).optional()
+    },
+    readOnly: false
+  },
+  knowledge_search: {
+    description: "Search the Git-backed Markdown knowledge base (Chinese trigram & English FTS) within readable scopes for this space.",
+    input: {
+      query: z.string().trim().min(1).max(200),
+      scopes: z.array(ScopeSchema).optional(),
+      limit: z.number().int().min(1).max(20).optional()
+    },
+    readOnly: true
+  },
+  knowledge_read: {
+    description: "Read a Markdown knowledge page in an authorized scope; non-shared reads automatically taint the task.",
+    input: {
+      scope: ScopeSchema,
+      path: z.string().trim().min(1).max(200)
+    },
+    readOnly: true
+  },
+  knowledge_write: {
+    description: "Write or update a Markdown knowledge page (Git-committed, INDEX.md regenerated, trigram reindexed) subject to taint disclosure constraints.",
+    input: {
+      scope: ScopeSchema,
+      path: z.string().trim().min(1).max(200),
+      title: z.string().trim().min(1).max(160),
+      body: z.string().trim().min(1).max(40_000)
+    },
+    readOnly: false
+  }
+} satisfies Record<string, Omit<TicketTool, "name" | "run">>;
+
+type PlatformToolName = keyof typeof PLATFORM_TOOL_SPECS;
+
+/** Proxied platform tools for workers inside ticket VMs or on paired mesh nodes. */
+export const proxiedPlatformTools = (call: (name: string, args: Record<string, unknown>) => Promise<unknown>): TicketTool[] =>
+  (Object.keys(PLATFORM_TOOL_SPECS) as PlatformToolName[]).map((name) => ({
+    name,
+    ...PLATFORM_TOOL_SPECS[name],
+    run: (args) => call(name, args)
+  }));
+
 /** Builds the governed broker, Feishu office workspace, approval, and knowledge-library MCP tools for a ticket worker. */
 export function platformTicketTools(options: PlatformToolsOptions): TicketTool[] {
+  const resolveKnowledge = (): KnowledgeLibrary | undefined =>
+    typeof options.knowledge === "function" ? options.knowledge() : options.knowledge;
+
   const tools: TicketTool[] = [
     {
       name: "lark_workspace",
-      description:
-        "Run a broker-governed Feishu office workspace command via lark-cli (docs, wiki, sheets, bitable, drive, calendar, vc, minutes, mail, task, contact, or GET/POST OpenAPI). Enforces capability rules, risk approval, idempotency, and automatic tainting.",
-      input: {
-        args: z.array(z.string().min(1)).min(1).describe('Arguments passed to lark-cli, e.g. ["docs", "+fetch", "--url", "..."]'),
-        as: z.enum(["bot", "user"]).optional().describe("Identity to act as (bot by default; user for owner-authorized personal tools)")
-      },
-      readOnly: false,
+      ...PLATFORM_TOOL_SPECS.lark_workspace,
       run: async (rawArgs) => {
         const args = (rawArgs.args as string[]) ?? [];
         const asIdentity = rawArgs.as as "bot" | "user" | undefined;
@@ -78,15 +140,7 @@ export function platformTicketTools(options: PlatformToolsOptions): TicketTool[]
     },
     {
       name: "request_approval",
-      description:
-        "Request an explicit blocking owner approval (delivered via interactive Feishu Card 2.0 or Gateway Dashboard) before executing a risky or irreversible operation.",
-      input: {
-        tool: z.string().trim().min(1).max(80),
-        fingerprint: z.string().trim().min(1).max(160),
-        summary: z.string().trim().min(1).max(500),
-        timeout_ms: z.number().int().min(1000).max(3_600_000).optional()
-      },
-      readOnly: false,
+      ...PLATFORM_TOOL_SPECS.request_approval,
       run: async (rawArgs) => {
         const { approval, wait } = options.approvals.request({
           taskId: options.task.taskId,
@@ -113,19 +167,12 @@ export function platformTicketTools(options: PlatformToolsOptions): TicketTool[]
   ];
 
   if (options.knowledge) {
-    const kb = options.knowledge;
     tools.push(
       {
         name: "knowledge_search",
-        description: "Search the Git-backed Markdown knowledge base (Chinese trigram & English FTS) within readable scopes for this space.",
-        input: {
-          query: z.string().trim().min(1).max(200),
-          scopes: z.array(ScopeSchema).optional(),
-          limit: z.number().int().min(1).max(20).optional()
-        },
-        readOnly: true,
+        ...PLATFORM_TOOL_SPECS.knowledge_search,
         run: async (rawArgs) => ({
-          hits: kb.search({
+          hits: resolveKnowledge()!.search({
             query: String(rawArgs.query),
             scopes: rawArgs.scopes as KnowledgeScope[] | undefined,
             space: options.space,
@@ -138,14 +185,9 @@ export function platformTicketTools(options: PlatformToolsOptions): TicketTool[]
       },
       {
         name: "knowledge_read",
-        description: "Read a Markdown knowledge page in an authorized scope; non-shared reads automatically taint the task.",
-        input: {
-          scope: ScopeSchema,
-          path: z.string().trim().min(1).max(200)
-        },
-        readOnly: true,
+        ...PLATFORM_TOOL_SPECS.knowledge_read,
         run: async (rawArgs) => {
-          const page = kb.readPage({
+          const page = resolveKnowledge()!.readPage({
             scope: String(rawArgs.scope) as KnowledgeScope,
             path: String(rawArgs.path),
             space: options.space,
@@ -158,17 +200,10 @@ export function platformTicketTools(options: PlatformToolsOptions): TicketTool[]
       },
       {
         name: "knowledge_write",
-        description: "Write or update a Markdown knowledge page (Git-committed, INDEX.md regenerated, trigram reindexed) subject to taint disclosure constraints.",
-        input: {
-          scope: ScopeSchema,
-          path: z.string().trim().min(1).max(200),
-          title: z.string().trim().min(1).max(160),
-          body: z.string().trim().min(1).max(40_000)
-        },
-        readOnly: false,
+        ...PLATFORM_TOOL_SPECS.knowledge_write,
         run: async (rawArgs) => {
           options.capabilities.must(options.task, "tool.write");
-          return kb.writePage({
+          return resolveKnowledge()!.writePage({
             scope: String(rawArgs.scope) as KnowledgeScope,
             path: String(rawArgs.path),
             title: String(rawArgs.title),
@@ -183,4 +218,62 @@ export function platformTicketTools(options: PlatformToolsOptions): TicketTool[]
   }
 
   return tools;
+}
+
+/**
+ * Wires live `SuperagentClient` Broker, Knowledge, and Outbox approval-card delivery into `platformTicketTools`
+ * for a ticket worker. Re-resolves ticket/space context on each call so live space or role updates take effect immediately.
+ */
+export function clientPlatformTicketTools(client: SuperagentClient, ticketId: string): TicketTool[] {
+  const buildForCall = (): TicketTool[] => {
+    const current = client.store.tickets.get(ticketId);
+    if (!current) throw new Error(`Unknown ticket ${ticketId}`);
+    const origin = sourceTrigger(client, current);
+    const settings = client.settings();
+    const { task, space, allCompanySpaceIds } = client.platform.buildTaskContext(current, origin, settings);
+
+    return platformTicketTools({
+      commands: client.commands,
+      task,
+      space,
+      allCompanySpaceIds,
+      capabilities: client.platform.capabilities,
+      approvals: client.platform.approvals,
+      idempotency: client.platform.idempotency,
+      taintTracker: client.platform.taintTracker,
+      knowledge: () => client.platform.knowledge,
+      borrowedLarkSpaceId: space.borrowFrom,
+      onApprovalCard: (card) => {
+        const channel = noticeChannel(client.store, current)
+          ?? current.channels[0]
+          ?? client.platform.resolveOwnerChannel(settings, client.sources, FEISHU);
+        if (!channel) return;
+        const code = card.actions[0]?.approvalCode ?? card.id ?? "";
+        const summary = (card.lines[0] ?? card.title).replace(/\s+/g, " ").slice(0, 120);
+        const text = `审批请求 ${card.title}：${summary}（管理员可点卡片按钮，或回复「批准 ${code}」/「拒绝 ${code}」）`;
+        try {
+          client.outbox.send({
+            id: key("approval-card", card.id ?? `${ticketId}-${Date.now()}`),
+            channel,
+            text,
+            kind: "reply",
+            ticketId,
+            card: card as unknown as Record<string, unknown>
+          });
+        } catch {
+          // Channel may be unavailable or disabled; the approval still stays live in Dashboard & CLI.
+        }
+      }
+    });
+  };
+
+  return (Object.keys(PLATFORM_TOOL_SPECS) as PlatformToolName[]).map((name) => ({
+    name,
+    ...PLATFORM_TOOL_SPECS[name],
+    run: async (args) => {
+      const resolved = buildForCall().find((tool) => tool.name === name);
+      if (!resolved) throw new Error(`Platform tool ${name} is unavailable`);
+      return resolved.run(args);
+    }
+  }));
 }

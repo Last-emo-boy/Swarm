@@ -32,6 +32,7 @@ import { claimPull, readPull } from "./sources/github-pull.js";
 import { githubKind } from "./sources/github.js";
 import { sourceContextOf } from "./sources/context.js";
 import { IM_WORDS, checkedImText, sameName, wordCount } from "./text.js";
+import { clientPlatformTicketTools, proxiedPlatformTools } from "./ticket-tools-platform.js";
 
 export interface TicketTool {
   name: string;
@@ -284,8 +285,10 @@ const withRuns = (run: (name: ToolName) => TicketTool["run"]): TicketTool[] =>
   (Object.keys(TOOLS) as ToolName[]).map((name) => ({ name, ...TOOLS[name], run: run(name) }));
 
 /** The ticket tools of a worker on another node: the same tools, each run by the node that owns the ticket. */
-export const proxiedTicketTools = (call: (name: string, args: Record<string, unknown>) => Promise<unknown>): TicketTool[] =>
-  withRuns((name) => (args) => call(name, args));
+export const proxiedTicketTools = (call: (name: string, args: Record<string, unknown>) => Promise<unknown>): TicketTool[] => [
+  ...withRuns((name) => (args) => call(name, args)),
+  ...proxiedPlatformTools(call)
+];
 
 /**
  * The ticket tools of a worker. `assignmentId` names the Assignment the caller runs it for, which only the node that
@@ -540,7 +543,7 @@ export function ticketTools(client: SuperagentClient, ticketId: string, assignme
       return { scheduled: at, ...(rescheduled ? { rescheduled: true } : {}) };
     }
   };
-  return withRuns((name) => runs[name]);
+  return [...withRuns((name) => runs[name]), ...clientPlatformTicketTools(client, ticketId)];
 }
 
 export interface ReportArgs {

@@ -102,6 +102,19 @@ const NO_AVAILABILITY = 230013
 async function sendToUser(host: SendHost<FeishuConfig>, message: OutboundMessage, userId?: string): Promise<'sent' | 'gone'> {
   if (!userId) throw new Error('Missing Feishu user')
   try {
+    const parsedCard = message.card ? parseRichCard(message.card) : undefined
+    if (parsedCard) {
+      const rendered = renderFeishuCard(parsedCard)
+      if (rendered) {
+        try {
+          tellPosted(host, await host.commands.lark(['im', '+messages-send', '--user-id', userId, '--card', JSON.stringify(rendered), '--idempotency-key', message.id]))
+          return 'sent'
+        } catch (error) {
+          if (gone(error) || (error instanceof CliError && error.code === NO_AVAILABILITY)) return 'gone'
+          // Card rejected by Feishu: degrade gracefully to plain text below.
+        }
+      }
+    }
     tellPosted(host, await host.commands.lark(['im', '+messages-send', '--user-id', userId, '--text', cliText(withMentions(checkedImText(message.text), message.mentions)), '--idempotency-key', message.id]))
   } catch (error) {
     if (gone(error) || (error instanceof CliError && error.code === NO_AVAILABILITY)) return 'gone'
