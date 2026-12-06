@@ -1,3 +1,4 @@
+import { registerSessionSwarmToolsFactory } from "@swarm/runtime";
 /**
  * The capability directory as the main session uses it: the `swarm_directory` prompt block, and the SwarmDirectory,
  * SwarmRead and Dispatch tools. A session reads the directory the host wrote while it is fresh, with its own MCP servers
@@ -14,10 +15,10 @@ import type { CommandName } from "@swarm/protocol";
 import type { SuperagentClient } from "../superagent/client.js";
 import type { requestOn as RequestOn } from "../superagent/placement.js";
 import type { SwarmDirectoryAction, SwarmDispatchAction, SwarmReadAction, SwarmToolsContext, ToolResult } from "@swarm/protocol";
-import { lendersChange, PART_TTL_MS, placeableNodes, placementProblem, pullingNodes, withMcpServers } from "./build.js";
+import { lendersChange, PART_TTL_MS, placeableNodes, placementProblem, pullingNodes, withMcpServers } from "@swarm/directory";
 import type { ReadOptions, SignIns } from "./read.js";
-import { mainSummary } from "./render.js";
-import { DIRECTORY_SCHEMA, type Directory, type DirectorySection, type PeerEntry } from "./types.js";
+import { mainSummary } from "@swarm/directory";
+import { DIRECTORY_SCHEMA, type Directory, type DirectorySection, type PeerEntry } from "@swarm/directory";
 
 /** How long a session holds a directory before it reads one again: as long as the pass over the paired nodes holds. */
 export const HOLD_MS = PART_TTL_MS.mesh;
@@ -312,3 +313,5 @@ export class SessionSwarmTools implements SwarmToolsContext {
 /** The main session's swarm tools, reading the directory with `options`. */
 export const sessionSwarmTools = (options: SessionDirectoryOptions = {}): SessionSwarmTools =>
   new SessionSwarmTools(new SessionDirectory(options), options.requestOn);
+
+registerSessionSwarmToolsFactory(sessionSwarmTools);

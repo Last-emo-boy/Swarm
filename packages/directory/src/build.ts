@@ -11,7 +11,7 @@ import { borrowedServerId } from "@swarm/mesh";
 import { lentTools, TOOL_SURFACE } from "@swarm/mesh";
 import { DEFAULT_GRANT, type Lend } from "@swarm/mesh";
 import { authorizes, GrantSchema, type Grant } from "@swarm/mesh";
-import { PEER_READS } from "../mesh/tickets.js";
+import { PEER_READS } from "@swarm/protocol";
 import { COMMAND_TABLE } from "@swarm/protocol";
 import { HARNESS_KINDS, harnessAbility } from "@swarm/tooling/harness";
 import type { Health } from "@swarm/protocol";

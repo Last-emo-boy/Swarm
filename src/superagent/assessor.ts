@@ -13,9 +13,9 @@ import { harnessIds } from "@swarm/tooling/harness";
 import { KV } from "./kv.js";
 import { triggerMessage, WorktreeNameSchema } from "./messages.js";
 import { harnessNodes, updatePlacement, type MeshView, type NodeAbilities, type Placement } from "./placement.js";
-import { PART_TTL_MS, placementProblem } from "../directory/build.js";
-import { routerCard } from "../directory/render.js";
-import type { Directory } from "../directory/types.js";
+import { PART_TTL_MS, placementProblem } from "@swarm/directory";
+import { routerCard } from "@swarm/directory";
+import type { Directory } from "@swarm/directory";
 import { SOURCE as LOCAL } from "./sources/local.js";
 
 const localChatSource = (source: string): boolean => source === LOCAL;

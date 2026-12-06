@@ -13,11 +13,11 @@ import { SuperagentHost } from "../superagent/host.js";
 import { KV } from "../superagent/kv.js";
 import { routerPrompt } from "../superagent/prompts.js";
 import { settingsPath, writeSettings } from "../superagent/settings.js";
-import { PERSON_COMMANDS, buildDirectory, placementProblem, pullingNodes, type DirectoryParts } from "./build.js";
+import { PERSON_COMMANDS, buildDirectory, placementProblem, pullingNodes, type DirectoryParts } from "@swarm/directory";
 import { directoryText, runDirectoryCommand } from "./cli.js";
 import { DIRECTORY_MS, freshDirectory, readDirectory, signInsOf } from "./read.js";
-import { SUMMARY_CHARS, mainSummary, routerCard, workerView } from "./render.js";
-import type { Directory } from "./types.js";
+import { SUMMARY_CHARS, mainSummary, routerCard, workerView } from "@swarm/directory";
+import type { Directory } from "@swarm/directory";
 
 const AT = "2026-11-24T10:00:00.000Z";
 const OWN = { protocol: 2, version: "0.1.0" };

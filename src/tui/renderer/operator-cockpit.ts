@@ -1,4 +1,4 @@
-import type { PromptCacheRuntimeStatus } from "../../runtime/prompt-cache-status.js";
+import type { PromptCacheRuntimeStatus } from "@swarm/runtime";
 import type { TuiLspStatusSummary } from "../lsp-status.js";
 import { promptCacheNotice, serviceNotice, type ServiceNotice } from "../status-surface.js";
 

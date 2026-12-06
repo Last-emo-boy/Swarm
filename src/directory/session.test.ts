@@ -10,11 +10,11 @@ import type { PeerHealth } from "@swarm/mesh";
 import { SuperagentClient } from "../superagent/client.js";
 import { KV } from "../superagent/kv.js";
 import { settingsPath, writeSettings } from "../superagent/settings.js";
-import { buildDirectory, lendersChange, type DirectoryParts } from "./build.js";
+import { buildDirectory, lendersChange, type DirectoryParts } from "@swarm/directory";
 import { readDirectory } from "./read.js";
-import { SUMMARY_CHARS, mainSummary } from "./render.js";
+import { SUMMARY_CHARS, mainSummary } from "@swarm/directory";
 import { HOLD_MS, REFRESH_MS, sessionSwarmTools, type SessionDirectoryOptions } from "./session.js";
-import type { Directory } from "./types.js";
+import type { Directory } from "@swarm/directory";
 
 const AT = "2026-11-24T10:00:00.000Z";
 const card = (id: string, name: string, extra: Partial<NodeCard> = {}): NodeCard => ({

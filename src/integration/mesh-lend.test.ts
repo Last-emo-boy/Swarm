@@ -7,7 +7,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { callLent, lentByPeers, meshMcpUrl } from "@swarm/mesh";
 import { peerFetch } from "@swarm/mesh";
-import type { SwarmRuntime } from "../runtime/runtime.js";
+import type { SwarmRuntime } from "@swarm/runtime";
 import type { ToolApprovalRequest } from "@swarm/protocol";
 import { nodeCard, type NodeCard } from "@swarm/mesh";
 import { callPeer, joinMesh, type MeshError } from "@swarm/mesh";
@@ -61,7 +61,7 @@ before(async () => {
   process.env.SWARM_HOME = join(root, "swarm-home");
   process.env.SWARM_MESH_HOME = macHome;
   mkdirSync(join(root, "mac-work"));
-  const { SwarmRuntime } = await import("../runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   runtime = new SwarmRuntime({
     workspace: join(root, "mac-work"),
     databasePath: join(root, "swarm.db"),

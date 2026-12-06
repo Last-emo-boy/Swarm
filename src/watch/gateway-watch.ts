@@ -7,8 +7,8 @@ import {
   isGatewayEventStreamError,
   parseGatewayWatchProtocol,
   type GatewayWatchProtocol
-} from "../runtime/gateway-event-stream.js";
-import type { WorkProtocolRecord } from "../runtime/work-protocol.js";
+} from "@swarm/runtime";
+import type { WorkProtocolRecord } from "@swarm/runtime";
 import { resolveGatewayUrl } from "../server/gateway-client-utils.js";
 
 const WATCH_JSONL_VERSION = "swarm.watch.v1";

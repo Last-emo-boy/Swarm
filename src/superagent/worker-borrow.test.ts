@@ -8,7 +8,7 @@ import { joinMesh } from "@swarm/mesh";
 import { lendFolders, registerLending } from "@swarm/mesh";
 import { MeshServer } from "@swarm/mesh";
 import { createInvite, readMesh, setGrant, updateMesh } from "@swarm/mesh";
-import type { SwarmRuntime } from "../runtime/runtime.js";
+import type { SwarmRuntime } from "@swarm/runtime";
 
 // These nodes link up directly; none of them may reach out to a real relay.
 process.env.SWARM_MESH_RELAY = "off";
@@ -52,7 +52,7 @@ const lentTools = async (runtime: SwarmRuntime) =>
   (await runtime.listCapabilities({ includeDisabled: true })).map((item) => item.name).filter((name) => name.startsWith("mcp__gpu__"));
 
 test("a ticket worker's runtime on a mesh node offers none of the tools paired nodes lend, also after a lender change", async () => {
-  const { SwarmRuntime } = await import("../runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const session = new SwarmRuntime({ workspace: dir("session-work"), databasePath: join(root, "session.db") });
   runtimes.push(session);
   assert.ok((await lentTools(session)).includes("mcp__gpu__shell"), "a session on the same node borrows gpu's shell");

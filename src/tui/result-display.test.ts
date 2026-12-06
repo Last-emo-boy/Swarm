@@ -1,9 +1,9 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import type { SwarmRuntime } from "../runtime/runtime.js";
-import type { ExecutionResult } from "../runtime/orchestrator.js";
+import type { SwarmRuntime } from "@swarm/runtime";
+import type { ExecutionResult } from "@swarm/runtime";
 import type { ReviewResult, WorkSnapshot } from "@swarm/protocol";
-import type { ResultCard } from "../runtime/result-card.js";
+import type { ResultCard } from "@swarm/runtime";
 import { answerFooter, briefForExecutionResult, formatExecutionResultDisplay } from "./result-display.js";
 
 test("formatExecutionResultDisplay preserves Review / Verification evidence in preview and detail", () => {

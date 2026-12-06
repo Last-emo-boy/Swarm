@@ -1,7 +1,7 @@
 import { existsSync, statSync } from "node:fs";
 import { dirname, isAbsolute } from "node:path";
 import type { WorkItem } from "@swarm/protocol";
-import type { SwarmRuntime } from "../runtime/runtime.js";
+import type { SwarmRuntime } from "@swarm/runtime";
 import { workItemToTemplateIssue } from "./kernel.js";
 import { workItemKey } from "./work-item.js";
 import { renderWorkflowPrompt, type WorkflowDefinition, type WorkflowRuntimeConfig } from "./workflow.js";

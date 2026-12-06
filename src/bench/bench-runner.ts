@@ -4,11 +4,11 @@ import { randomUUID } from "node:crypto";
 import { PassThrough } from "node:stream";
 import React, { useEffect, useRef, useState } from "react";
 import { Box, Text, render } from "@swarm/tui-renderer";
-import type { ExecutionResult } from "../runtime/orchestrator.js";
-import type { RunMode } from "../runtime/execution-router.js";
-import { SwarmRuntime } from "../runtime/runtime.js";
-import type { CapturedRuntimeEvent, HeadlessTelemetry } from "../runtime/headless-artifacts.js";
-import { buildHeadlessRunArtifacts } from "../runtime/headless-artifacts.js";
+import type { ExecutionResult } from "@swarm/runtime";
+import type { RunMode } from "@swarm/runtime";
+import { SwarmRuntime } from "@swarm/runtime";
+import type { CapturedRuntimeEvent, HeadlessTelemetry } from "@swarm/runtime";
+import { buildHeadlessRunArtifacts } from "@swarm/runtime";
 
 export type BenchSuiteStep = {
   objective: string;

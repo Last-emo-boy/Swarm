@@ -1,14 +1,14 @@
-import type { RuntimeEvent } from "../runtime/events.js";
-import { formatRuntimeEventBrief, formatWorkerBrief, formatWorkerDetail } from "../runtime/event-formatters.js";
+import type { RuntimeEvent } from "@swarm/runtime";
+import { formatRuntimeEventBrief, formatWorkerBrief, formatWorkerDetail } from "@swarm/runtime";
 import { formatRecoveryAdviceInline, redactSensitive } from "@swarm/protocol";
-import { buildWorkRecordFromRuntimeEvent, type WorkProtocolRecord } from "../runtime/work-protocol.js";
+import { buildWorkRecordFromRuntimeEvent, type WorkProtocolRecord } from "@swarm/runtime";
 import { declaredToolTaskFileScope, declaredToolTaskWritePolicy } from "@swarm/tooling/tools";
 import {
   buildProtocolDebugTimeline,
   filterProtocolTimeline,
   type ProtocolTimelineEvent,
   type ProtocolTimelineFilter
-} from "../runtime/protocol-debug-timeline.js";
+} from "@swarm/runtime";
 import { statusBadge } from "./theme.js";
 
 export type ActionLogMessage = {

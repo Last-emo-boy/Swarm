@@ -6,10 +6,10 @@ import { OpenAIProvider, type PromptBlock, type ProviderUsageReport } from "@swa
 import { getSwarmPaths, loadSwarmSettings } from "@swarm/config";
 import { normalizeToolAction, renderToolResultDetail, runLocalTool } from "@swarm/tooling/tools";
 import type { AgentDelegateAction, BlackboardListAction, BlackboardReadAction, BlackboardSearchAction, BlackboardToolContext, BlackboardWriteAction, ToolAction, ToolResult, WebSearchAction } from "@swarm/protocol";
-import { formatToolFailureContent } from "../runtime/coding-agent-loop.js";
-import { getDebugLogger, type DebugLogger } from "../runtime/debug-logger.js";
+import { formatToolFailureContent } from "../coding-agent-loop.js";
+import { getDebugLogger, type DebugLogger } from "../debug-logger.js";
 import { writeTaskOutput } from "@swarm/storage";
-import { renderHostEnvironmentPrompt } from "../runtime/host-context.js";
+import { renderHostEnvironmentPrompt } from "../host-context.js";
 import {
   assertToolActionAllowedBySandbox,
   sandboxDecisionFromError,
@@ -19,7 +19,7 @@ import {
   type SandboxDecision,
   type SandboxWritePolicy
 } from "@swarm/tooling/tools";
-import { applyToolResultBudget, createContentReplacementState } from "../runtime/tool-result-budget.js";
+import { applyToolResultBudget, createContentReplacementState } from "../tool-result-budget.js";
 import {
   buildWorkerToolProgressPayload,
   parseWorkerLoopModelResult,

@@ -1,14 +1,14 @@
-import type { SwarmRuntime } from "../runtime/runtime.js";
+import type { SwarmRuntime } from "@swarm/runtime";
 import { summarizeMcpCatalog, summarizeSkillCatalog } from "@swarm/tooling/extensions";
 import { buildCapabilityDirectory } from "@swarm/tooling/extensions";
 import { buildCapabilityParticipantSnapshot } from "@swarm/tooling/extensions";
 import { mcpSettingsSnapshot } from "@swarm/tooling/extensions";
 import { skillSettingsSnapshot } from "@swarm/tooling/extensions";
 import { policyFromActor, type AgentAutonomyPolicy } from "@swarm/storage";
-import { auditLegacyDirectPaths } from "../runtime/legacy-direct-path-audit.js";
-import { liveControlFromCounts, liveControlFromSessionStatus } from "../runtime/live-control-status.js";
-import { buildProtocolReplay, type ProtocolReplayBlackboard, type ProtocolReplaySquad } from "../runtime/protocol-replay.js";
-import { buildSessionWorkBoard, buildWorkspaceWorkBoard } from "../runtime/work-board.js";
+import { auditLegacyDirectPaths } from "@swarm/runtime";
+import { liveControlFromCounts, liveControlFromSessionStatus } from "@swarm/runtime";
+import { buildProtocolReplay, type ProtocolReplayBlackboard, type ProtocolReplaySquad } from "@swarm/runtime";
+import { buildSessionWorkBoard, buildWorkspaceWorkBoard } from "@swarm/runtime";
 import type { AgentActorKind, AgentActorRecord, AgentMailboxProjection } from "@swarm/storage";
 import type { AgentMemoryProjection } from "@swarm/storage";
 

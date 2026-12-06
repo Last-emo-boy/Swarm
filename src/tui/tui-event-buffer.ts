@@ -1,5 +1,5 @@
-import type { RuntimeEvent } from "../runtime/events.js";
-import { formatRuntimeEventBrief } from "../runtime/event-formatters.js";
+import type { RuntimeEvent } from "@swarm/runtime";
+import { formatRuntimeEventBrief } from "@swarm/runtime";
 
 export const TUI_EVENT_BUFFER_LIMIT = 2_000;
 

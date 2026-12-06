@@ -1,7 +1,7 @@
 import type { RunAttempt, SwarmSession, WorkItem } from "@swarm/protocol";
-import { liveControlFromCounts, liveControlFromSessionStatus, type LiveControlProjection } from "../runtime/live-control-status.js";
-import type { SwarmRuntime } from "../runtime/runtime.js";
-import { buildWorkBoardFromSnapshots, type WorkBoard, type WorkBoardClaim } from "../runtime/work-board.js";
+import { liveControlFromCounts, liveControlFromSessionStatus, type LiveControlProjection } from "@swarm/runtime";
+import type { SwarmRuntime } from "@swarm/runtime";
+import { buildWorkBoardFromSnapshots, type WorkBoard, type WorkBoardClaim } from "@swarm/runtime";
 import type { AgentActorRecord, AgentMailboxProjection } from "@swarm/storage";
 import type { SessionRow } from "@swarm/storage";
 import { latestSymphonyActionFact, type SymphonyActionFact } from "@swarm/protocol";

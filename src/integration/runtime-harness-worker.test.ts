@@ -14,7 +14,7 @@ import { settingsPath, writeSettings } from "../superagent/settings.js";
 import { writeFakeHarnesses, type FakeHarnessCall } from "../superagent/testing/fake-harness.js";
 import type { ToolApprovalRequest, ToolResult } from "@swarm/protocol";
 import type { AgentInvocationRequest } from "@swarm/tooling/extensions";
-import { SwarmRuntime } from "./runtime.js";
+import { SwarmRuntime } from "@swarm/runtime";
 
 const root = mkdtempSync(join(tmpdir(), "swarm-harness-worker-"));
 const saved = { PATH: process.env.PATH, SWARM_HOME: process.env.SWARM_HOME, SWARM_SUPERAGENT_HOME: process.env.SWARM_SUPERAGENT_HOME, CODEX_HOME: process.env.CODEX_HOME };

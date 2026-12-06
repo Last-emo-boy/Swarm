@@ -1,4 +1,4 @@
-import type { SwarmRuntime } from "../runtime/runtime.js";
+import type { SwarmRuntime } from "@swarm/runtime";
 import type { ToolApprovalRequest } from "@swarm/protocol";
 import { delay } from "../server/gateway-client-utils.js";
 

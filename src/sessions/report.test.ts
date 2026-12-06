@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import test from "node:test";
 import type { AgentTaskPacket } from "@swarm/tooling/extensions";
 import type { ReviewResult, SwarmPolicy, WorkItem } from "@swarm/protocol";
-import { SwarmRuntime } from "../runtime/runtime.js";
+import { SwarmRuntime } from "@swarm/runtime";
 import type { ToolApprovalRequest } from "@swarm/protocol";
 
 const SESSION_ID = "session-cand-prod-041-cli";

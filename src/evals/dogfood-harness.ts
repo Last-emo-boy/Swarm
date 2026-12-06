@@ -3,14 +3,14 @@ import type {
   HeadlessRunReport,
   HeadlessTelemetry,
   HeadlessTrajectory
-} from "../runtime/headless-artifacts.js";
+} from "@swarm/runtime";
 import {
   buildPromptCacheRoi,
   formatPromptCacheRoiInline,
   promptCacheTrendFromResultCardCache,
   type CacheRoi
-} from "../runtime/prompt-cache-status.js";
-import type { ResultCard } from "../runtime/result-card.js";
+} from "@swarm/runtime";
+import type { ResultCard } from "@swarm/runtime";
 
 export type DogfoodFailureCategory = "quality" | "verification" | "provider" | "cache" | "tui" | "report";
 

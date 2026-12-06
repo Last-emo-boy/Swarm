@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import type { BlackboardEntry, RunAttempt, SwarmSession, WorkItem } from "@swarm/protocol";
-import type { SwarmRuntime } from "../runtime/runtime.js";
+import type { SwarmRuntime } from "@swarm/runtime";
 import type { ToolApprovalRequest } from "@swarm/protocol";
 import { workItemKey } from "./work-item.js";
 import type { WorkflowRuntimeConfig } from "./workflow.js";

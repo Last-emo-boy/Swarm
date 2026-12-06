@@ -5,7 +5,7 @@ import {
   type PromptCacheSloThresholds,
   type PromptCacheTrend,
   type ResultCardPromptCacheStatus
-} from "../runtime/prompt-cache-status.js";
+} from "@swarm/runtime";
 
 export type RealSwarmEvalScenarioKind =
   | "bugfix"

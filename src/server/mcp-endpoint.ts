@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { ActiveLiveControlResult, SwarmRuntime } from "../runtime/runtime.js";
-import type { RunMode } from "../runtime/execution-router.js";
-import { buildSessionWorkBoard, buildWorkspaceWorkBoard } from "../runtime/work-board.js";
+import type { ActiveLiveControlResult, SwarmRuntime } from "@swarm/runtime";
+import type { RunMode } from "@swarm/runtime";
+import { buildSessionWorkBoard, buildWorkspaceWorkBoard } from "@swarm/runtime";
 import { buildSessionSnapshot, buildWorkspaceSnapshot } from "./session-view.js";
 
 type JsonRpcRequest = {

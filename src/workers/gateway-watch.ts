@@ -7,8 +7,8 @@ import {
   isGatewayEventStreamError,
   parseGatewayWatchProtocol,
   type GatewayWatchProtocol
-} from "../runtime/gateway-event-stream.js";
-import type { WorkProtocolRecord } from "../runtime/work-protocol.js";
+} from "@swarm/runtime";
+import type { WorkProtocolRecord } from "@swarm/runtime";
 import type { WorkerRecord } from "@swarm/storage";
 import { delay, gatewayErrorMessage, recordValue, resolveGatewayUrl, stringValue } from "../server/gateway-client-utils.js";
 

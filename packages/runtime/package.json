@@ -1,0 +1,27 @@
+{
+  "name": "@swarm/runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "@swarm/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./agents": {
+      "@swarm/source": "./src/agents/index.ts",
+      "types": "./dist/agents/index.d.ts",
+      "default": "./dist/agents/index.js"
+    }
+  },
+  "dependencies": {
+    "@swarm/config": "*",
+    "@swarm/mesh": "*",
+    "@swarm/protocol": "*",
+    "@swarm/providers": "*",
+    "@swarm/storage": "*",
+    "@swarm/tooling": "*",
+    "@swarm/usage": "*"
+  }
+}

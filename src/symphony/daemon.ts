@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { SwarmRuntime } from "../runtime/runtime.js";
+import type { SwarmRuntime } from "@swarm/runtime";
 import { SymphonyScheduler, type SymphonyTickResult } from "./scheduler.js";
 import { loadWorkflow, normalizeWorkflowConfig, type WorkflowError } from "./workflow.js";
 

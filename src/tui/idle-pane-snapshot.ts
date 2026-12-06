@@ -1,5 +1,5 @@
 import type { BlackboardEntry, RunAttempt, WorkspaceLease } from "@swarm/protocol";
-import type { SwarmRuntime } from "../runtime/runtime.js";
+import type { SwarmRuntime } from "@swarm/runtime";
 import type { ApprovalRecord } from "@swarm/storage";
 import type { WorkerRecord } from "@swarm/storage";
 import type { SymphonyDaemonRecord } from "../symphony/daemon.js";

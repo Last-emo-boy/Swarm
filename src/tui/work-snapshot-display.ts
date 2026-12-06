@@ -1,6 +1,6 @@
 import type { RunAttempt, WorkSnapshot } from "@swarm/protocol";
-import { formatWorkerBrief } from "../runtime/event-formatters.js";
-import { buildResultCardFromSnapshot, formatResultCardText } from "../runtime/result-card.js";
+import { formatWorkerBrief } from "@swarm/runtime";
+import { buildResultCardFromSnapshot, formatResultCardText } from "@swarm/runtime";
 
 export function compactWorkSnapshotLines(snapshot: WorkSnapshot): string[] {
   const taskContracts = snapshot.task_contracts.summary;

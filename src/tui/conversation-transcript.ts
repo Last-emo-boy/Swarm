@@ -1,4 +1,4 @@
-import type { RuntimeAgentIdentity, RuntimeEvent } from "../runtime/events.js";
+import type { RuntimeAgentIdentity, RuntimeEvent } from "@swarm/runtime";
 import type { ToolAction } from "@swarm/protocol";
 import type { ConversationMessage, TranscriptTool } from "./conversation-layout.js";
 

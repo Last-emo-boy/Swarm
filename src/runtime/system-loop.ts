@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { SwarmRuntime } from "./runtime.js";
-import type { RuntimeEvent } from "./events.js";
+import { registerSystemLoopFactory, type SwarmRuntime } from "@swarm/runtime";
+import type { RuntimeEvent } from "@swarm/runtime";
 import { SymphonyScheduler, type SymphonyTickResult } from "../symphony/scheduler.js";
 import type { SymphonyRunner } from "../symphony/runner.js";
 import { loadWorkflow, normalizeWorkflowConfig, type WorkflowRuntimeConfig } from "../symphony/workflow.js";
@@ -277,3 +277,5 @@ function systemLoopDisabledByEnv(): boolean {
   const value = process.env.SWARM_SYSTEM_LOOP;
   return value === "0" || value === "false";
 }
+
+registerSystemLoopFactory((runtime) => new RuntimeSystemLoop(runtime));

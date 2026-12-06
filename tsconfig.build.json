@@ -9,6 +9,8 @@
     { "path": "./packages/providers" },
     { "path": "./packages/mesh" },
     { "path": "./packages/tooling" },
+    { "path": "./packages/directory" },
+    { "path": "./packages/runtime" },
     { "path": "." }
   ]
 }

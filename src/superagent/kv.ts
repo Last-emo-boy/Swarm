@@ -3,7 +3,7 @@
  * Readers and writers refer to a record by its entry here so each key is spelled once with its value type.
  */
 import type { Ask } from './asks.js'
-import type { Directory } from '../directory/types.js'
+import type { Directory } from '@swarm/directory'
 import type { Devices } from './devices.js'
 import type { GithubLink } from './github-link.js'
 import type { Health } from '@swarm/protocol'

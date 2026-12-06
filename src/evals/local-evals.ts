@@ -46,8 +46,8 @@ import {
   rawSlashArgsAfter
 } from "@swarm/tooling/extensions";
 import { decideResumeExecution } from "../tui/resume-control.js";
-import { formatHeadlessProgress, formatRuntimeEventBrief, formatWorkerBrief } from "../runtime/event-formatters.js";
-import { buildPermissionReport } from "../runtime/permission-report.js";
+import { formatHeadlessProgress, formatRuntimeEventBrief, formatWorkerBrief } from "@swarm/runtime";
+import { buildPermissionReport } from "@swarm/runtime";
 import { workerDisplayLabel } from "@swarm/storage";
 import {
   evaluateCodingLoopCacheLab,
@@ -57,10 +57,10 @@ import {
   formatToolFailureContent,
   hasUnresolvedToolFailure,
   summarizeCodingLoopFinalStatus
-} from "../runtime/coding-agent-loop.js";
-import { delegatedToolStatus, finalAttemptStatus, sessionStatusFromExecutionStatus, workerStatusFromExecutionStatus } from "../runtime/execution-status.js";
-import { TaskScheduler } from "../runtime/scheduler.js";
-import { normalizeGeneratedPlanForRuntime } from "../runtime/plan-generator.js";
+} from "@swarm/runtime";
+import { delegatedToolStatus, finalAttemptStatus, sessionStatusFromExecutionStatus, workerStatusFromExecutionStatus } from "@swarm/runtime";
+import { TaskScheduler } from "@swarm/runtime";
+import { normalizeGeneratedPlanForRuntime } from "@swarm/runtime";
 import { inputReducer } from "../tui/input-state.js";
 import {
   applyChatInputKey,
@@ -98,31 +98,31 @@ import { TaskStateStore } from "@swarm/storage";
 import { SessionStore } from "@swarm/storage";
 import { WorkspaceLeaseStore } from "@swarm/storage";
 import { SessionContextStore } from "@swarm/storage";
-import { RuntimeEvents } from "../runtime/events.js";
+import { RuntimeEvents } from "@swarm/runtime";
 import {
   buildHeadlessRunArtifacts,
   type ParityReleaseGateDimension,
   type ParityReleaseGateRedLine,
   type ParityReleaseGateSummary,
   type ParityReleaseGateTriageItem
-} from "../runtime/headless-artifacts.js";
-import { buildLatestRunDiagnosis } from "../runtime/latest-diagnosis.js";
-import { evaluatePromptCacheSlo, promptCacheTrendFromStatuses } from "../runtime/prompt-cache-status.js";
-import { buildProtocolReplay, diffProtocolReplaySnapshots } from "../runtime/protocol-replay.js";
-import { runFaultInjectionDrills } from "../runtime/fault-injection.js";
-import { formatBudgetPressure, SwarmBudgetGovernor } from "../runtime/budget-governor.js";
-import { buildResultCard, formatResultCardText } from "../runtime/result-card.js";
-import { AgentRegistry } from "../runtime/registry.js";
+} from "@swarm/runtime";
+import { buildLatestRunDiagnosis } from "@swarm/runtime";
+import { evaluatePromptCacheSlo, promptCacheTrendFromStatuses } from "@swarm/runtime";
+import { buildProtocolReplay, diffProtocolReplaySnapshots } from "@swarm/runtime";
+import { runFaultInjectionDrills } from "@swarm/runtime";
+import { formatBudgetPressure, SwarmBudgetGovernor } from "@swarm/runtime";
+import { buildResultCard, formatResultCardText } from "@swarm/runtime";
+import { AgentRegistry } from "@swarm/runtime";
 import { decideCapabilitySandbox, decideToolActionSandbox } from "@swarm/tooling/tools";
 import { sandboxedToolTaskInputs } from "@swarm/tooling/tools";
-import { EnvelopeRouter } from "../runtime/router.js";
-import { postChangeExecutionStatus, SwarmRuntime } from "../runtime/runtime.js";
+import { EnvelopeRouter } from "@swarm/runtime";
+import { postChangeExecutionStatus, SwarmRuntime } from "@swarm/runtime";
 import { LOCAL_TOOL_SCHEMAS, localToolSchemaForModel, validateLocalToolActionInputs } from "@swarm/tooling/tools";
-import { buildWorkRecordFromRuntimeEvent } from "../runtime/work-protocol.js";
-import { applyStructuredRoutingPolicy } from "../runtime/execution-router.js";
-import { renderHostEnvironmentPrompt } from "../runtime/host-context.js";
-import { TOOL_RESULT_REPLACEMENT_TAG } from "../runtime/tool-result-budget.js";
-import { builtinAgents } from "../runtime/builtin-agents.js";
+import { buildWorkRecordFromRuntimeEvent } from "@swarm/runtime";
+import { applyStructuredRoutingPolicy } from "@swarm/runtime";
+import { renderHostEnvironmentPrompt } from "@swarm/runtime";
+import { TOOL_RESULT_REPLACEMENT_TAG } from "@swarm/runtime";
+import { builtinAgents } from "@swarm/runtime";
 import type { AgentPermissionContext, AgentTaskPacket } from "@swarm/tooling/extensions";
 import type { SymphonyDaemonRecord } from "../symphony/daemon.js";
 import type { AgentCard } from "@swarm/protocol";

@@ -5,7 +5,7 @@
  */
 import { existsSync } from "node:fs";
 import { freshDirectory, readDirectory, type ReadOptions } from "./read.js";
-import type { Directory, PeerEntry } from "./types.js";
+import type { Directory, PeerEntry } from "@swarm/directory";
 
 const USAGE = `Usage: swarm directory [--json] [--refresh] [--check]
 

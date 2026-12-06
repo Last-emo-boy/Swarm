@@ -1,7 +1,7 @@
 import type { AgentCard, BlackboardEntry, RunAttempt, SwarmEnvelope, SwarmSession, SwarmTask, WorkItem, WorkSnapshot } from "@swarm/protocol";
 import { createEnvelope } from "@swarm/protocol";
-import type { SwarmRuntime } from "../runtime/runtime.js";
-import { workItemSourceAdapterMetadata } from "../runtime/source-adapter.js";
+import type { SwarmRuntime } from "@swarm/runtime";
+import { workItemSourceAdapterMetadata } from "@swarm/runtime";
 import type { SessionRow } from "@swarm/storage";
 import { loadWorkflow, normalizeWorkflowConfig, renderWorkflowPrompt, type WorkflowDefinition, type WorkflowLoadResult, type WorkflowRuntimeConfig } from "./workflow.js";
 import { createWorkSourceFromConfig, isTerminalWorkSourceItem, workSourceIdentity, type LocalWorkRecord, type WorkSource } from "./work-source.js";

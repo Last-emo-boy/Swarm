@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import type { BlackboardEntry, WorkItem } from "@swarm/protocol";
-import { SwarmRuntime } from "../runtime/runtime.js";
+import { SwarmRuntime } from "@swarm/runtime";
 import { sanitizeWorkspaceKey } from "./workspace.js";
 
 test("symphony preview CLI persists local WorkItem preview sessions, leases, and Blackboard entries", async () => {

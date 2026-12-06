@@ -16,9 +16,9 @@ import {
   type HeadlessPermissionMode,
   type HeadlessPromptCustomization,
   type HeadlessToolPolicy
-} from "./runtime/headless-artifacts.js";
-import { installHeadlessStdoutGuard, type HeadlessStreamRecordInput } from "./runtime/headless-stdio.js";
-import type { RunSandboxMode } from "./runtime/execution-router.js";
+} from "@swarm/runtime";
+import { installHeadlessStdoutGuard, type HeadlessStreamRecordInput } from "@swarm/runtime";
+import type { RunSandboxMode } from "@swarm/runtime";
 import type { RuntimeMcpConfigOptions } from "@swarm/tooling/extensions";
 import { normalizeSkillName } from "@swarm/tooling/extensions";
 import type { GeneratedPlan } from "@swarm/protocol";
@@ -366,7 +366,7 @@ async function runSymphonyCommand(values: string[]): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const { SwarmRuntime } = await import("./runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const runtime = new SwarmRuntime({ workspace: options.workspace });
   try {
     if (subcommand === "status") {
@@ -494,7 +494,7 @@ async function runDoctorCommand(values: string[]): Promise<void> {
   }
   const workflowPath = options.workflow ?? firstPositionalArg(values, new Set(["workspace", "workflow"]));
   const { buildDoctorReport } = await import("./doctor/report.js");
-  const { SwarmRuntime } = await import("./runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const runtime = new SwarmRuntime({ workspace: options.workspace });
   try {
     const report = await buildDoctorReport({
@@ -686,7 +686,7 @@ async function runSessionsCommand(values: string[]): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const { SwarmRuntime } = await import("./runtime/runtime.js");
+    const { SwarmRuntime } = await import("@swarm/runtime");
     const { resolveSessionSelector } = await import("./sessions/report.js");
     const runtime = new SwarmRuntime({ workspace: options.workspace });
     let sessionId: string | undefined;
@@ -722,7 +722,7 @@ async function runSessionsCommand(values: string[]): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const { SwarmRuntime } = await import("./runtime/runtime.js");
+    const { SwarmRuntime } = await import("@swarm/runtime");
     const { resolveSessionSelector } = await import("./sessions/report.js");
     const { isSessionWatchError, watchSessionViaGateway } = await import("./sessions/gateway-watch.js");
     const runtime = new SwarmRuntime({ workspace: options.workspace });
@@ -783,7 +783,7 @@ async function runSessionsCommand(values: string[]): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const { SwarmRuntime } = await import("./runtime/runtime.js");
+    const { SwarmRuntime } = await import("@swarm/runtime");
     const { resolveSessionSelector } = await import("./sessions/report.js");
     const {
       sendSessionExecuteViaGateway,
@@ -848,7 +848,7 @@ async function runSessionsCommand(values: string[]): Promise<void> {
     }
   }
 
-  const { SwarmRuntime } = await import("./runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const { buildSessionDetailReport, buildSessionListReport } = await import("./sessions/report.js");
   const runtime = new SwarmRuntime({ workspace: options.workspace });
   try {
@@ -903,7 +903,7 @@ async function runPluginsCommand(values: string[]): Promise<void> {
 
   const jsonOutput = parseBooleanOption(options.json);
   const { installPluginRoot, removePluginRoot, setPluginEnabled } = await import("@swarm/config");
-  const { SwarmRuntime } = await import("./runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const {
     buildPluginDetailReport,
     buildPluginListReport,
@@ -1077,7 +1077,7 @@ async function runCapabilitiesCommand(values: string[]): Promise<void> {
 
   const jsonOutput = parseBooleanOption(options.json);
   const { setCapabilityEnabled, setCapabilityModelVisible } = await import("@swarm/config");
-  const { SwarmRuntime } = await import("./runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const {
     buildCapabilityDetailReport,
     buildCapabilityInvocationReport,
@@ -1228,7 +1228,7 @@ async function runApprovalsCommand(values: string[]): Promise<void> {
   }
 
   const jsonOutput = parseBooleanOption(options.json);
-  const { SwarmRuntime } = await import("./runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const {
     buildApprovalDetailReport,
     buildApprovalListReport,
@@ -1469,7 +1469,7 @@ async function runCheckpointsCommand(values: string[]): Promise<void> {
   const subcommand = positionals[0] ?? "list";
   const jsonOutput = parseBooleanOption(options.json);
   const workspace = options.workspace ?? process.cwd();
-  const { SwarmRuntime } = await import("./runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const runtime = new SwarmRuntime({ workspace });
   try {
     if (subcommand === "list") {
@@ -1634,7 +1634,7 @@ async function runWorkersCommand(values: string[]): Promise<void> {
 
   const jsonOutput = parseBooleanOption(options.json);
   const jsonlOutput = parseBooleanOption(options.jsonl);
-  const { SwarmRuntime } = await import("./runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const {
     buildWorkerDetailReport,
     buildWorkerListReport,
@@ -1795,7 +1795,7 @@ async function runHandoffsCommand(values: string[]): Promise<void> {
 
   const jsonOutput = parseBooleanOption(options.json);
   const jsonlOutput = parseBooleanOption(options.jsonl);
-  const { SwarmRuntime } = await import("./runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const {
     buildHandoffDetailReport,
     buildHandoffListReport,
@@ -1932,7 +1932,7 @@ async function runSkillsCommand(values: string[]): Promise<void> {
   }
 
   const jsonOutput = parseBooleanOption(options.json);
-  const { SwarmRuntime } = await import("./runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const {
     buildSkillActivationReport,
     buildSkillDetailReport,
@@ -2005,7 +2005,7 @@ async function runMcpCommand(values: string[]): Promise<void> {
   }
 
   const jsonOutput = parseBooleanOption(options.json);
-  const { SwarmRuntime } = await import("./runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const {
     buildMcpDetailReport,
     buildMcpListReport,
@@ -2113,7 +2113,7 @@ async function runMcpCommand(values: string[]): Promise<void> {
 }
 
 async function runSymphonyDaemon(
-  runtime: InstanceType<typeof import("./runtime/runtime.js").SwarmRuntime>,
+  runtime: InstanceType<typeof import("@swarm/runtime").SwarmRuntime>,
   options: Record<string, string>,
   parsed: {
     maxRunnerTurns?: number;
@@ -2264,9 +2264,9 @@ async function runHeadless(values: string[]): Promise<void> {
     return;
   }
 
-  const { SwarmRuntime } = await import("./runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const { createHeadlessApprovalHandler } = await import("./approvals/headless-handler.js");
-  const { formatHeadlessProgress } = await import("./runtime/event-formatters.js");
+  const { formatHeadlessProgress } = await import("@swarm/runtime");
   const jsonOutput = parseBooleanOption(options.json) || outputFormat === "json";
   const streamJsonOutput = parseBooleanOption(options["stream-json"]) || outputFormat === "stream-json";
   if (jsonOutput && streamJsonOutput) {

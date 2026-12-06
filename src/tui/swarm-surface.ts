@@ -1,6 +1,6 @@
 import type { BlackboardEntry } from "@swarm/protocol";
-import type { WorkBoard } from "../runtime/work-board.js";
-import type { SwarmRuntime } from "../runtime/runtime.js";
+import type { WorkBoard } from "@swarm/runtime";
+import type { SwarmRuntime } from "@swarm/runtime";
 import type { AgentActorRecord, AgentMailboxMessage, AgentMailboxProjection } from "@swarm/storage";
 import type { AgentMemoryProjection } from "@swarm/storage";
 import type { HandoffSessionRecord } from "@swarm/storage";

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { defaultSwarmConfig, defaultSwarmSettings } from "@swarm/config";
-import type { SwarmRuntime } from "../runtime/runtime.js";
+import type { SwarmRuntime } from "@swarm/runtime";
 import type { ApprovalRecord } from "@swarm/storage";
 import type { McpServerRecord } from "@swarm/tooling/extensions";
 import type { PluginRecord } from "@swarm/tooling/extensions";

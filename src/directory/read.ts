@@ -15,8 +15,8 @@ import { HARNESS_KINDS, harnessIds, harnessProfiles, harnessStatus, readOnlyProb
 import type { Health } from "@swarm/protocol";
 import { KV } from "../superagent/kv.js";
 import type { Settings } from "../superagent/settings.js";
-import { buildDirectory, PART_TTL_MS, type DirectoryParts, type HereFacts } from "./build.js";
-import { DIRECTORY_SCHEMA, type Directory, type WorkerCount } from "./types.js";
+import { buildDirectory, PART_TTL_MS, type DirectoryParts, type HereFacts } from "@swarm/directory";
+import { DIRECTORY_SCHEMA, type Directory, type WorkerCount } from "@swarm/directory";
 
 /** How often the host writes the directory, and how old a written one may grow before a reader builds its own. */
 export const DIRECTORY_MS = 60_000;

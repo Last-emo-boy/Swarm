@@ -1,4 +1,4 @@
-import type { WorkProtocolRecord, WorkTaskRecord } from "../runtime/work-protocol.js";
+import type { WorkProtocolRecord, WorkTaskRecord } from "@swarm/runtime";
 
 export type TuiTaskState = {
   title: string;

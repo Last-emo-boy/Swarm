@@ -7,8 +7,8 @@ import { summarizeMcpCatalog } from "@swarm/tooling/extensions";
 import { mcpSettingsSnapshot } from "@swarm/tooling/extensions";
 import { skillSettingsSnapshot } from "@swarm/tooling/extensions";
 import { buildProviderProfiles, formatProviderProfiles } from "@swarm/providers";
-import { loadSwarmVersion } from "./runtime/headless-artifacts.js";
-import { SwarmRuntime } from "./runtime/runtime.js";
+import { loadSwarmVersion } from "@swarm/runtime";
+import { SwarmRuntime } from "@swarm/runtime";
 import { resolveTuiRendererMode } from "@swarm/tui-renderer";
 
 export type InstallSmokeStatus = "pass" | "fail";

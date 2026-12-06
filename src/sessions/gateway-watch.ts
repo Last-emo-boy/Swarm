@@ -7,7 +7,7 @@ import {
   isGatewayEventStreamError,
   parseGatewayWatchProtocol,
   type GatewayWatchProtocol
-} from "../runtime/gateway-event-stream.js";
+} from "@swarm/runtime";
 import { resolveGatewayUrl } from "../server/gateway-client-utils.js";
 
 const SESSION_WATCH_JSONL_VERSION = "swarm.sessions.watch.v1";

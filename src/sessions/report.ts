@@ -1,5 +1,5 @@
 import type { WorkSnapshot } from "@swarm/protocol";
-import type { SwarmRuntime } from "../runtime/runtime.js";
+import type { SwarmRuntime } from "@swarm/runtime";
 import { buildSessionSnapshot, buildWorkspaceSnapshot } from "../server/session-view.js";
 import type { ApprovalRecord } from "@swarm/storage";
 import type { SessionRow } from "@swarm/storage";

@@ -25,7 +25,7 @@ const report = (fields: Partial<ProviderUsageReport>): ProviderUsageReport => ({
 });
 
 test("each model call the runtime records counts once, with its tokens as the provider billed them", async () => {
-  const { SwarmRuntime } = await import("../runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const databasePath = join(root, "runtime.db");
   const runtime = new SwarmRuntime({ databasePath, workspace: root });
   try {
@@ -128,7 +128,7 @@ test("the talking paths' calls carry the chat and the message they were about, a
 });
 
 test("a talking path's call reaches the usage database with its chat, and --by chat groups it after a read from disk", async () => {
-  const { SwarmRuntime } = await import("../runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const databasePath = join(root, "chat-usage.db");
   const runtime = new SwarmRuntime({ databasePath, workspace: root });
   try {

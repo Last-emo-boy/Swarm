@@ -6,7 +6,7 @@ import {
   isGatewayEventStreamError,
   parseGatewayWatchProtocol,
   type GatewayWatchProtocol
-} from "../runtime/gateway-event-stream.js";
+} from "@swarm/runtime";
 import {
   readGatewayRunRecord,
   resolveGatewayRunRecord,

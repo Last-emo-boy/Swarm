@@ -7,16 +7,16 @@
  * turn. It reads and tells its ticket through a link: the store of the node that owns the ticket, or that node over the
  * mesh when it runs on a paired node.
  */
-import { createLocalPolicy } from "../runtime/policy-configuration.js";
+import { createLocalPolicy } from "@swarm/runtime";
 import type { SwarmSession } from "@swarm/protocol";
-import type { ExecutionResult } from "../runtime/orchestrator.js";
+import type { ExecutionResult } from "@swarm/runtime";
 import { listBackgroundProcesses, stopBackgroundProcess } from "@swarm/tooling/tools";
 import { BudgetReached } from "@swarm/usage";
 import { latestReport, runningAssignment, waitsForPerson, type Ticket } from "./core/index.js";
 import { SessionLost } from "@swarm/tooling/harness";
 import { batchLine, inputMessage, inputResource, transient, triggerMessage, workerSessionId } from "./messages.js";
 import type { ToolServer, WorkLink, WorkStart, WorkView } from "./work-link.js";
-import type { SwarmRuntime } from "../runtime/runtime.js";
+import type { SwarmRuntime } from "@swarm/runtime";
 import { parseJsonObject, type Complete } from "./assessor.js";
 import { withStoppedPatch } from "./ticket-tools.js";
 import { z } from "zod/v4";
@@ -130,7 +130,7 @@ function handedOff(ticket: Ticket): boolean {
  */
 export async function workerRuntime(directory: string, command: readonly string[], tools: ToolServer): Promise<SwarmRuntime> {
   const [node, ...entry] = command;
-  const { SwarmRuntime } = await import("../runtime/runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   return new SwarmRuntime({
     workspace: directory,
     swarmTools: false,

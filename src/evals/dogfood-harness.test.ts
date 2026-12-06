@@ -10,7 +10,7 @@ import { buildSessionSnapshot } from "../server/session-view.js";
 import { gatewayClientAuthHeaders } from "../server/gateway-auth.js";
 import { SwarmGatewayServer } from "../server/gateway.js";
 import { runTuiSmokeHarness } from "../tui/tui-smoke-harness.js";
-import { SwarmRuntime } from "../runtime/runtime.js";
+import { SwarmRuntime } from "@swarm/runtime";
 
 test("dogfood smoke wires temporary skill MCP stdio Gateway TUI and redaction evidence", async () => {
   const fixture = createDogfoodFixture();

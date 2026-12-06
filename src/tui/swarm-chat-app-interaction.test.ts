@@ -6,7 +6,7 @@ import { PassThrough } from "node:stream";
 import test from "node:test";
 import React from "react";
 import { defaultSwarmConfig, defaultSwarmSettings } from "@swarm/config";
-import { resetDebugLogger } from "../runtime/debug-logger.js";
+import { resetDebugLogger } from "@swarm/runtime";
 import { SwarmChatApp } from "./SwarmChatApp.js";
 import { render } from "@swarm/tui-renderer";
 

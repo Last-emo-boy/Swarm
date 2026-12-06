@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import type { SwarmRuntime } from "../runtime/runtime.js";
+import type { SwarmRuntime } from "@swarm/runtime";
 import { buildCapabilityListReport } from "@swarm/tooling/extensions";
 import { buildMcpListReport } from "@swarm/tooling/extensions";
 import { buildPluginListReport, buildPluginValidationReport } from "@swarm/tooling/extensions";

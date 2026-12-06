@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import type { RuntimeEvent } from "../runtime/events.js";
+import type { RuntimeEvent } from "@swarm/runtime";
 import type { ConversationMessage } from "./conversation-layout.js";
 import {
   appendTranscriptMessage,

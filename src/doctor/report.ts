@@ -9,7 +9,7 @@ import {
 import { summarizeMcpCatalog, summarizePluginCatalog, summarizeSkillCatalog } from "@swarm/tooling/extensions";
 import { buildProviderProfiles, formatProviderProfiles } from "@swarm/providers";
 import type { WorkItem } from "@swarm/protocol";
-import type { SwarmRuntime } from "../runtime/runtime.js";
+import type { SwarmRuntime } from "@swarm/runtime";
 import { runSymphonyPreflight } from "../symphony/preflight.js";
 import { createWorkSourceFromConfig } from "../symphony/work-source.js";
 import { loadWorkflow, normalizeWorkflowConfig } from "../symphony/workflow.js";

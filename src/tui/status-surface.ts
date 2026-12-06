@@ -3,9 +3,9 @@ import {
   formatPromptCacheRoiInline,
   promptCacheTrendFromResultCardCache,
   type PromptCacheRuntimeStatus
-} from "../runtime/prompt-cache-status.js";
-import type { BudgetGovernorReport } from "../runtime/budget-governor.js";
-import { liveControlFromLegacyStatus, type LiveControlProjection } from "../runtime/live-control-status.js";
+} from "@swarm/runtime";
+import type { BudgetGovernorReport } from "@swarm/runtime";
+import { liveControlFromLegacyStatus, type LiveControlProjection } from "@swarm/runtime";
 import { compactValue, type TuiTone } from "./theme.js";
 
 export type ServiceSurfaceId = "cache" | "gateway" | "symphony" | "lsp" | "mcp" | "skills" | "swarm";

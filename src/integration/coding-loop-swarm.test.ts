@@ -1,3 +1,4 @@
+import "../directory/session.js";
 /** The main session's swarm: the swarm_directory prompt block, the SwarmDirectory, SwarmRead and Dispatch tools, and exact-name ToolSearch. */
 import { strict as assert } from "node:assert";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -14,8 +15,8 @@ import { LOCAL_TOOL_SCHEMAS } from "@swarm/tooling/tools";
 import { normalizeToolAction } from "@swarm/tooling/tools";
 import { decideToolPermission, riskClassForAction } from "@swarm/tooling/tools";
 import type { SwarmDispatchAction, ToolApprovalRequest, ToolResult } from "@swarm/protocol";
-import { CodingAgentLoop, type CodingLoopSwarm } from "./coding-agent-loop.js";
-import { RuntimeEvents, type RuntimeEvent } from "./events.js";
+import { CodingAgentLoop, type CodingLoopSwarm } from "@swarm/runtime";
+import { RuntimeEvents, type RuntimeEvent } from "@swarm/runtime";
 
 type GenerateTextRequest = Parameters<OpenAIProvider["generateText"]>[0];
 type PermissionMode = SwarmSettings["permissions"]["defaultMode"];
@@ -225,7 +226,7 @@ test("ToolSearch selects an exact tool name in one step", async () => {
 });
 
 test("a runtime gives its main session the real directory, and a ticket worker's runtime has no swarm tools", async () => {
-  const { SwarmRuntime } = await import("./runtime.js");
+  const { SwarmRuntime } = await import("@swarm/runtime");
   const root = mkdtempSync(join(tmpdir(), "swarm-runtime-swarm-"));
   const runtime = new SwarmRuntime({ workspace: root, databasePath: join(root, "swarm.db") });
   const worker = new SwarmRuntime({ workspace: root, databasePath: join(root, "worker.db"), swarmTools: false });

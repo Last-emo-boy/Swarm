@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { placeableNodes } from "../directory/build.js";
+import { placeableNodes } from "@swarm/directory";
 import type { NodeCard } from "@swarm/mesh";
 import type { PeerHealth } from "@swarm/mesh";
 import { newPairKey, savePeer } from "@swarm/mesh";

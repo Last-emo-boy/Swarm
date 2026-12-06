@@ -21,21 +21,21 @@ import {
 } from "@swarm/config";
 import { refreshProviderModels } from "@swarm/providers";
 import { OpenAIProvider } from "@swarm/providers";
-import { SwarmRuntime } from "../runtime/runtime.js";
-import { resetDebugLogger } from "../runtime/debug-logger.js";
-import type { RuntimeEvent } from "../runtime/events.js";
-import { formatRuntimeEventBrief, formatWhyReport, formatWorkerBrief, formatWorkerDetail } from "../runtime/event-formatters.js";
-import { buildPermissionReport, buildReadRootPreflightReport } from "../runtime/permission-report.js";
-import { buildWorkRecordFromRuntimeEvent } from "../runtime/work-protocol.js";
-import { buildSessionWorkBoard, buildWorkspaceWorkBoard, formatWorkBoard, isWorkBoardFilter, type WorkBoardFilter } from "../runtime/work-board.js";
-import { buildLatestRunDiagnosis } from "../runtime/latest-diagnosis.js";
-import { buildProtocolDebugTimeline, formatProtocolDebugTimeline, type ProtocolTimelineCategory, type ProtocolTimelineFilter } from "../runtime/protocol-debug-timeline.js";
-import type { RunMode, RunSandboxMode } from "../runtime/execution-router.js";
-import type { PlannedSession } from "../runtime/orchestrator.js";
-import { type ResultCard as RuntimeResultCard } from "../runtime/result-card.js";
-import { formatPromptCacheBrief, formatPromptCacheDetailWithTrend } from "../runtime/prompt-cache-status.js";
-import type { PromptCacheRuntimeStatus } from "../runtime/prompt-cache-status.js";
-import { formatToolFailureContent } from "../runtime/coding-agent-loop.js";
+import { SwarmRuntime } from "@swarm/runtime";
+import { resetDebugLogger } from "@swarm/runtime";
+import type { RuntimeEvent } from "@swarm/runtime";
+import { formatRuntimeEventBrief, formatWhyReport, formatWorkerBrief, formatWorkerDetail } from "@swarm/runtime";
+import { buildPermissionReport, buildReadRootPreflightReport } from "@swarm/runtime";
+import { buildWorkRecordFromRuntimeEvent } from "@swarm/runtime";
+import { buildSessionWorkBoard, buildWorkspaceWorkBoard, formatWorkBoard, isWorkBoardFilter, type WorkBoardFilter } from "@swarm/runtime";
+import { buildLatestRunDiagnosis } from "@swarm/runtime";
+import { buildProtocolDebugTimeline, formatProtocolDebugTimeline, type ProtocolTimelineCategory, type ProtocolTimelineFilter } from "@swarm/runtime";
+import type { RunMode, RunSandboxMode } from "@swarm/runtime";
+import type { PlannedSession } from "@swarm/runtime";
+import { type ResultCard as RuntimeResultCard } from "@swarm/runtime";
+import { formatPromptCacheBrief, formatPromptCacheDetailWithTrend } from "@swarm/runtime";
+import type { PromptCacheRuntimeStatus } from "@swarm/runtime";
+import { formatToolFailureContent } from "@swarm/runtime";
 import {
   assertToolActionAllowedBySandbox,
   sandboxDecisionFromError,

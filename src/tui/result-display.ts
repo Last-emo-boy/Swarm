@@ -1,6 +1,6 @@
-import type { ExecutionResult } from "../runtime/orchestrator.js";
-import type { SwarmRuntime } from "../runtime/runtime.js";
-import { buildResultCard, formatResultCardText, type ResultCard } from "../runtime/result-card.js";
+import type { ExecutionResult } from "@swarm/runtime";
+import type { SwarmRuntime } from "@swarm/runtime";
+import { buildResultCard, formatResultCardText, type ResultCard } from "@swarm/runtime";
 import type { ConversationMessage } from "./conversation-layout.js";
 
 export type ExecutionResultDisplay = {

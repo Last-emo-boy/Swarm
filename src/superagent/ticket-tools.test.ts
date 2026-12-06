@@ -12,7 +12,7 @@ import { feishuTrigger } from "./sources/feishu.js";
 import { fileReport, proxiedTicketTools, ticketTools } from "./ticket-tools.js";
 import { latestReport } from "./core/index.js";
 import { localOperator } from "./sources/local.js";
-import { buildDirectory } from "../directory/build.js";
+import { buildDirectory } from "@swarm/directory";
 
 let stateDir: string;
 let client: SuperagentClient;

@@ -1,5 +1,6 @@
 import { fork, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -91,7 +92,12 @@ import { promptCacheStatusFromUsage, promptCacheTrendFromUsage, type PromptCache
 import { createSourceUserMessageEnvelope, type SourceAdapterTrustLevel } from "./source-adapter.js";
 import { buildTaskContractSnapshot, buildWorkContractHandoff, buildWorkContractSnapshot, buildWorkContractWorker } from "./work-contracts.js";
 import { formatProtocolTimelineEvent, protocolTimelineEventsFromRuntimeEvent } from "./protocol-debug-timeline.js";
-import { RuntimeSystemLoop } from "./system-loop.js";
+import {
+  createRegisteredSystemLoop,
+  getSessionSwarmToolsFactory,
+  type RuntimeSystemLoopPort,
+  type RuntimeSystemLoopRunResultLike
+} from "./hooks.js";
 import { approvalEnvelopeForGovernance, approvalEnvelopeForRequest } from "@swarm/protocol";
 import {
   buildResumeHealth,
@@ -230,7 +236,7 @@ export class SwarmRuntime {
   private readonly workspace: string;
   private readonly approvalHandler?: ToolApprovalHandler;
   private readonly controller: SwarmController;
-  private readonly systemLoop: RuntimeSystemLoop;
+  private readonly systemLoop: RuntimeSystemLoopPort;
   private readonly liveControlResults = new Map<string, ActiveLiveControlResult>();
   private workspaceIndexPromise?: Promise<WorkspaceIndex>;
   private lastCheckpoint?: CheckpointSummary;
@@ -351,7 +357,7 @@ export class SwarmRuntime {
       handleInterrupt: (content, requestId) => this.handleInterrupt(content, requestId)
     });
     this.spawnBuiltins(workspace);
-    this.systemLoop = new RuntimeSystemLoop(this);
+    this.systemLoop = createRegisteredSystemLoop(this);
     this.systemLoop.start();
     this.unsubscribeRuntimeEventPersister = this.events.onEvent((event) => this.recordRuntimeEvent(event));
 
@@ -640,7 +646,7 @@ export class SwarmRuntime {
     }
   }
 
-  async runSystemLoopOnce(reason = "operator"): Promise<import("./system-loop.js").RuntimeSystemLoopRunResult> {
+  async runSystemLoopOnce(reason = "operator"): Promise<RuntimeSystemLoopRunResultLike> {
     return this.systemLoop.runOnce(reason);
   }
 
@@ -1707,16 +1713,24 @@ export class SwarmRuntime {
    * strict MCP config, or `borrowMesh: false`) has no lender to follow.
    */
   private createSwarmTools(): CodingLoopSwarm {
-    let tools: Promise<import("../directory/session.js").SessionSwarmTools> | undefined;
-    const load = () => tools ??= import("../directory/session.js").then(({ sessionSwarmTools }) => sessionSwarmTools({
-      mcp: () => this.capabilityPlane.listMcpServers(),
-      ...(this.capabilityPlane.mcp.borrowsMesh ? { refreshMcp: () => this.capabilityPlane.refreshBorrowedMcp() } : {})
-    }));
+    let tools: CodingLoopSwarm | undefined;
+    const load = (): CodingLoopSwarm => {
+      if (tools) return tools;
+      const factory = getSessionSwarmToolsFactory();
+      if (!factory) {
+        throw new Error("Session swarm tools are not registered in this process.");
+      }
+      tools = factory({
+        mcp: () => this.capabilityPlane.listMcpServers(),
+        ...(this.capabilityPlane.mcp.borrowsMesh ? { refreshMcp: () => this.capabilityPlane.refreshBorrowedMcp() } : {})
+      });
+      return tools;
+    };
     return {
-      summary: async () => (await load()).summary(),
-      directory: async (action) => (await load()).directory(action),
-      read: async (action) => (await load()).read(action),
-      dispatch: async (action) => (await load()).dispatch(action)
+      summary: async () => load().summary(),
+      directory: async (action) => load().directory(action),
+      read: async (action) => load().read(action),
+      dispatch: async (action) => load().dispatch(action)
     };
   }
 
@@ -4525,7 +4539,8 @@ export class SwarmRuntime {
   }
 
   private spawnBuiltins(workspace: string): void {
-    const childEntry = resolve(dirname(fileURLToPath(import.meta.url)), "../agents/child-entry.js");
+    const childEntryJs = resolve(dirname(fileURLToPath(import.meta.url)), "./agents/child-entry.js");
+    const childEntry = existsSync(childEntryJs) ? childEntryJs : resolve(dirname(fileURLToPath(import.meta.url)), "./agents/child-entry.ts");
     for (const card of builtinAgents) {
       this.spawnAgent(card, childEntry, workspace);
     }
