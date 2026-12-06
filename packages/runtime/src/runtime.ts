@@ -1,26 +1,16 @@
-import { fork, type ChildProcess } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
-import type {
-  AgentCard,
-  BlackboardEntry,
-  ReviewResult,
-  SwarmEnvelope,
-  SwarmPolicy,
-  SwarmSession,
-  RunAttemptStatus,
-  TaskContractRecord,
-  TaskContractSummary,
-  WorkContractHandoff,
-  WorkContractSnapshot,
-  WorkContractWorker,
-  WorkItem,
-  WorkSnapshot
-} from "@swarm/protocol";
-import { createEnvelope } from "@swarm/protocol";
+import type { RuntimeHost } from "./runtime/types.js";
+import { createPlanImpl, executeImpl, runImpl, ensureTuiChatSessionImpl, interruptWorkSessionImpl, stopWorkerImpl, selfReviewImpl, improveSelfImpl, disposeImpl } from "./runtime/session-lifecycle.js";
+import { emitReadRootPreflightImpl, executeWorkSessionImpl, buildResumePromptImpl, renderResumePreflightImpl, executeRouteImpl, ensureLoopSessionImpl, runPostChangeChecksImpl, normalizeReviewResultImpl } from "./runtime/execution-router.js";
+import { getActiveLiveTargetImpl, sendUserMessageImpl, requestInterruptImpl, handleLiveUserMessageImpl, emitFullSwarmLiveMessageImpl, recordFullSwarmLiveControlImpl, rememberLiveControlResultImpl, recordSourceUserMessageImpl, interruptImpl, requestStopActiveWorkImpl, requireActiveLiveTargetImpl, requireInterruptTargetImpl, handleInterruptImpl, decideLiveControlImpl } from "./runtime/live-control.js";
+import { takeBackActiveHandoffsImpl, takeBackHandoffImpl, continueAgentImpl, dispatchHandoffProtocolEnvelopeImpl, receiveHandoffProtocolEnvelopeImpl, createHandoffProtocolEnvelopeImpl } from "./runtime/handoff-lifecycle.js";
+import { sessionFamilyRootSessionIdImpl, listSessionFamilySessionIdsImpl, listApprovalsForSessionFamilyImpl, getTaskDetailImpl, getWorkSnapshotImpl, liveControlDirectivesImpl, replayProtocolSectionImpl, replaySessionImpl, forkSessionImpl } from "./runtime/protocol-inspector.js";
+import { applyRuntimeAdditionalReadDirectoriesImpl, activateSkillImpl, activateRunSkillsImpl, createRuntimeCapabilityBroker, runSlashCommandObjectiveImpl, createRuntimeBlackboardToolsImpl, createSwarmToolsImpl, createRuntimeAgentControlToolsImpl, readMcpResourceImpl, getMcpPromptImpl, findMcpMaterialCapabilityImpl, recordMcpMaterialImpl, ensureMcpSessionImpl } from "./runtime/extension-bridge.js";
+import { attachRuntimeDebugEventLogger, recordRuntimeEventImpl, recordProviderUsageImpl, registerCoreActorsImpl } from "./runtime/event-recorder.js";
+import { invokeAgentImpl } from "./runtime/worker-invocation.js";
+import { dispatchWorkerOwnershipAssignmentImpl, emitWorkerProtocolEnvelopeImpl, compactWorkerResultForParentImpl, checkWorkerBudgetImpl, workerLimitsImpl, listActiveWorkersImpl, workerSlotBlockedReasonImpl, waitForWorkerSlotImpl, decideAgentSpawnImpl, spawnBuiltinsImpl, spawnAgentImpl, forwardToAddressedAgentImpl, markActiveWorkStoppedImpl } from "./runtime/worker-lifecycle.js";
+import { renderDurableContextForSessionImpl, renderAgentMemoryForActorImpl, recordAgentMemoryFromWorkerResultImpl, renderTuiChatMemoryForPromptImpl, mirrorResultToTuiChatMemoryImpl, renderAgentDurableContextImpl, renderPriorWorkerSessionContextImpl, renderWorkspaceFreshnessContractImpl, recordSessionContextImpl, recordWorkspaceChangeImpl, recordFileLockImpl } from "./runtime/memory-context.js";
+import { type ChildProcess } from "node:child_process";
+import type { AgentCard, BlackboardEntry, ReviewResult, SwarmEnvelope, SwarmSession, TaskContractRecord, TaskContractSummary, WorkContractHandoff, WorkContractSnapshot, WorkContractWorker, WorkSnapshot } from "@swarm/protocol";
 import { ArtifactStore } from "@swarm/storage";
 import { BlackboardStore } from "@swarm/storage";
 import { SwarmDatabase } from "@swarm/storage";
@@ -28,9 +18,9 @@ import { SessionStore } from "@swarm/storage";
 import { TaskStateStore } from "@swarm/storage";
 import { TraceStore } from "@swarm/storage";
 import { EnvelopeDeliveryStore } from "@swarm/storage";
-import { AgentActorStore, type AgentActorRecord, type AgentMailboxMessage, type AgentMailboxProjection } from "@swarm/storage";
+import { AgentActorStore } from "@swarm/storage";
 import { AgentMemoryStore } from "@swarm/storage";
-import { makeWorkerIdentity, workerDisplayLabel, WorkerStateStore } from "@swarm/storage";
+import { WorkerStateStore } from "@swarm/storage";
 import { HandoffStore } from "@swarm/storage";
 import { ApprovalStore } from "@swarm/storage";
 import { AuditStore } from "@swarm/storage";
@@ -41,42 +31,23 @@ import { WorkspaceLeaseStore } from "@swarm/storage";
 import { SymphonyClaimStore } from "@swarm/storage";
 import { SessionContextStore, type SessionContextBudget } from "@swarm/storage";
 import { ToolContentReplacementStore } from "@swarm/storage";
-import { writeTaskOutput } from "@swarm/storage";
 import { OpenAIProvider, type ProviderUsageReport } from "@swarm/providers";
 import { ensureSwarmHome, formatModelReadinessProblems, getSwarmPaths, loadSwarmSettings, type SwarmSettings } from "@swarm/config";
-import { builtinAgents } from "./builtin-agents.js";
 import { RuntimeEvents, type SessionOutcome } from "./events.js";
 import { AgentRegistry } from "./registry.js";
 import { EnvelopeRouter } from "./router.js";
-import { emitLegacyDirectInvokeAdapterTelemetry } from "./legacy-direct-invoke-telemetry.js";
-import { policyFromActor } from "@swarm/storage";
-import { auditLegacyDirectPaths } from "./legacy-direct-path-audit.js";
 import { PlanGenerator } from "./plan-generator.js";
 import { Orchestrator, type ExecutionResult, type PlannedSession, type ToolApprovalHandler } from "./orchestrator.js";
 import { getDebugLogger, type DebugLogger } from "./debug-logger.js";
 import { CodingAgentLoop, type CodingLoopSwarm } from "./coding-agent-loop.js";
-import { harnessWorker } from "./harness-worker.js";
 import type { ExecutionRoute, RunOptions, RunSandboxMode } from "./execution-router.js";
 import { SwarmController, type ControllerLiveDecision } from "./swarm-controller.js";
-import { createSelfReview, type SelfReviewResult } from "./self-review.js";
-import {
-  getAgentSpec,
-  listAgentSpecs,
-  renderAgentSpec,
-  type AgentInvocationMode,
-  type AgentPermissionContext,
-  type AgentInvocationRequest,
-  type AgentSpawnDecision,
-  type AgentSpec,
-  type AgentTaskPacket
-} from "@swarm/tooling/extensions";
+import { type SelfReviewResult } from "./self-review.js";
+import { getAgentSpec, listAgentSpecs, renderAgentSpec, type AgentInvocationRequest, type AgentSpawnDecision, type AgentSpec, type AgentTaskPacket } from "@swarm/tooling/extensions";
 import type { BlackboardListAction, BlackboardReadAction, BlackboardSearchAction, BlackboardToolContext, BlackboardWriteAction, FileLockEvent, LocalToolContext, ToolResult, WorkspaceChangeMetadata } from "@swarm/protocol";
-import { riskClassForAction } from "@swarm/tooling/tools";
-import { normalizeToolAction } from "@swarm/tooling/tools";
 import type { HandoffSessionRecord } from "@swarm/storage";
 import type { ApprovalRecord } from "@swarm/storage";
 import type { WorkerRecord } from "@swarm/storage";
-import { delegatedToolStatus, finalAttemptStatus, sessionStatusFromExecutionStatus, workerStatusFromExecutionStatus } from "./execution-status.js";
 import { createCapabilityPlane, type CapabilityPlane } from "@swarm/tooling/extensions";
 import { CapabilityBroker, type CapabilityInvokeOptions } from "@swarm/tooling/extensions";
 import { applyRuntimeMcpConfig, type McpServerRecord, type RuntimeMcpConfigOptions } from "@swarm/tooling/extensions";
@@ -84,121 +55,25 @@ import type { PluginRecord } from "@swarm/tooling/extensions";
 import type { ActivatedSkill, SkillRecord } from "@swarm/tooling/extensions";
 import type { CustomCommandRecord } from "@swarm/tooling/extensions";
 import type { CapabilityDescriptor, CapabilityFilter, CapabilityProviderSnapshot } from "@swarm/protocol";
-import { renderHostEnvironmentPrompt } from "./host-context.js";
 import { ensureWorkspaceIndex, type WorkspaceIndex } from "@swarm/tooling/tools";
 import { createCheckpoint as createWorkspaceCheckpoint, revertCheckpoint as revertWorkspaceCheckpoint, listCheckpoints as listWorkspaceCheckpoints, type CheckpointSummary } from "./checkpoints.js";
-import { buildResultCard } from "./result-card.js";
-import { promptCacheStatusFromUsage, promptCacheTrendFromUsage, type PromptCacheRuntimeStatus, type PromptCacheTrend } from "./prompt-cache-status.js";
-import { createSourceUserMessageEnvelope, type SourceAdapterTrustLevel } from "./source-adapter.js";
+import { promptCacheTrendFromUsage, type PromptCacheRuntimeStatus, type PromptCacheTrend } from "./prompt-cache-status.js";
+import { type SourceAdapterTrustLevel } from "./source-adapter.js";
 import { buildTaskContractSnapshot, buildWorkContractHandoff, buildWorkContractSnapshot, buildWorkContractWorker } from "./work-contracts.js";
-import { formatProtocolTimelineEvent, protocolTimelineEventsFromRuntimeEvent } from "./protocol-debug-timeline.js";
-import {
-  createRegisteredSystemLoop,
-  getSessionSwarmToolsFactory,
-  type RuntimeSystemLoopPort,
-  type RuntimeSystemLoopRunResultLike
-} from "./hooks.js";
-import { approvalEnvelopeForGovernance, approvalEnvelopeForRequest } from "@swarm/protocol";
-import {
-  buildResumeHealth,
-  buildResumePrompt as buildResumePromptReport,
-  formatResumeHandoffContract,
-  formatResumeHealth,
-  formatResumeWorkContracts,
-  formatResumeWorkerContract,
-  renderResumePreflight as renderResumePreflightReport
-} from "./resume-report.js";
-import { buildReadRootPreflightReport } from "./permission-report.js";
-import { disposeGlobalLspManager } from "@swarm/tooling/lsp";
-import { sanitizeKey, delay, isRecord, uniqueStrings, formatWorkspaceChangeForFreshness, parseJsonObject, firstLine, positiveLimit } from "./common-utilities.js";
-import { hasRunToolPolicy, hasRunWorkspaceReadPolicy, hasRunPromptCustomization, hasRunSkillActivation, hasRunSandboxPolicy, normalizeAttemptStatus, isAgentInvocationMode, slashCommandRunMode, slashCommandSandboxMode, positiveRunIntegerArg, toolStatusFromExecutionStatus, governanceAuditDecision } from "./run-options.js";
-import { createLocalPolicy, riskClassForActionName, mcpMaterialPolicy } from "./policy-configuration.js";
-import { addUniqueResolvedPaths, renderActivatedSkillsForPrompt, chatPromptWithMemory, evaluateDelegationRoi, buildAgentTaskPacket, renderAgentRuntimeInstructions, renderAgentTaskPrompt, promptVisibleAgentTaskPacket, snapshotAgentPermissionContext, settingsForAgentTask } from "./agent-task-construction.js";
-import { normalizeAgentSpawnDecision, withWorkerIdentityFallback, stripEphemeralAgentDecision, stripEphemeralAgentPersona, normalizeWorkerIdentityFields, sanitizeWorkerIdentityText, sanitizeWorkerPersona } from "./worker-identity.js";
-import { hydrateToolResultForReport, toolOutputRefPath, outputRefPathFromRecord, truncateReportOutput, summarizeToolResultForReport, firstMeaningfulToolLine, isGenericReportHeading, reviewTextSuggestsFinding, verificationTextSuggestsGap, clipFirstLine } from "./tool-result-report.js";
-import { compactWorkerRecord, renderWorkerList, renderWorkerDetailForTool } from "./worker-display.js";
-import { blackboardEntryMatches, normalizeLiveControlRequestId, isLiveControlDirectiveEntry, formatLiveControlDirective } from "./blackboard-live-control.js";
-import {
-  writeBlackboardEvidence as writeBlackboardEvidenceImpl,
-  writeBlackboardViaEnvelope as writeBlackboardViaEnvelopeImpl,
-  readBlackboardViaEnvelope as readBlackboardViaEnvelopeImpl,
-  searchBlackboardViaEnvelope as searchBlackboardViaEnvelopeImpl,
-  listBlackboardViaEnvelope as listBlackboardViaEnvelopeImpl
-} from "./blackboard-envelope-operator.js";
-import { handleRuntimeChildTransportMessage, isChildRuntimeEnvelope, isChildProviderUsageMessage } from "./child-transport.js";
-import { postChangeExecutionStatus, reviewFailureCanDeferToVerification, normalizeReviewJson, normalizeVerificationToolResult, guardReviewResult, guardedReviewVerdict, reviewFailureLooksOperational } from "./review-verification.js";
+import { createRegisteredSystemLoop, type RuntimeSystemLoopPort, type RuntimeSystemLoopRunResultLike } from "./hooks.js";
+import { blackboardEntryMatches } from "./blackboard-live-control.js";
+import { writeBlackboardEvidence as writeBlackboardEvidenceImpl, writeBlackboardViaEnvelope as writeBlackboardViaEnvelopeImpl, readBlackboardViaEnvelope as readBlackboardViaEnvelopeImpl, searchBlackboardViaEnvelope as searchBlackboardViaEnvelopeImpl, listBlackboardViaEnvelope as listBlackboardViaEnvelopeImpl } from "./blackboard-envelope-operator.js";
+import { handleRuntimeChildTransportMessage } from "./child-transport.js";
+import { postChangeExecutionStatus } from "./review-verification.js";
+import { type ActiveLiveControlResult, type ActiveLiveTarget, type HandoffEnvelopeDirection, type LoopSessionSourceOptions, type McpPromptGetResult, type McpResourceReadResult, type WorkerOwnershipProtocol } from "./runtime/types.js";
+
+export type { RuntimeChildTransportMessageResult, RuntimeChildTransportMessageInput, ActiveLiveTarget, ActiveLiveControlResult } from "./runtime/types.js";
+
 // Re-exported for external consumers (evals + work-session-lifecycle.test.ts) that import it from runtime.js.
 export { postChangeExecutionStatus } from "./review-verification.js";
+
 // Re-exported for external consumers (e.g. distributed-transport.test.ts) that import it from runtime.js.
 export { handleRuntimeChildTransportMessage } from "./child-transport.js";
-
-type McpResourceReadResult = {
-  contents: Array<{ uri: string; text?: string; blob?: string; mimeType?: string }>;
-  _swarm_artifact?: { path: string; bytes: number; lines: number };
-};
-
-type McpPromptGetResult = {
-  description?: string;
-  messages: Array<{ role: string; content: unknown }>;
-  _swarm_artifact?: { path: string; bytes: number; lines: number };
-};
-
-const CHAT_MAX_OUTPUT_TOKENS = 4_000;
-const CONTROL_PLANE_MAX_OUTPUT_TOKENS = 1_200;
-const TUI_CHAT_CONTEXT_BUDGET: Partial<SessionContextBudget> = {
-  maxTokens: 6_000,
-  keepRecentEntries: 16,
-  summaryMaxTokens: 1_200
-};
-const WORKER_SLOT_POLL_MS = 50;
-const HANDOFF_LEASE_TTL_MS = 5 * 60 * 1000;
-const NO_ACTIVE_LIVE_REPLY_MESSAGE = "No active work is available to receive a live reply. Start or resume a run first.";
-const NO_ACTIVE_INTERRUPT_MESSAGE = "No active work is available to interrupt. Start or resume a run first.";
-
-export type RuntimeChildTransportMessageResult = {
-  handled: boolean;
-  kind: "disposed" | "provider_usage" | "runtime_envelope" | "task_progress" | "reply";
-};
-
-export type RuntimeChildTransportMessageInput = {
-  disposed: boolean;
-  message: unknown;
-  child: Pick<ChildProcess, "send">;
-  router: EnvelopeRouter;
-  events: RuntimeEvents;
-  forwardToAddressedAgent: (envelope: SwarmEnvelope) => void;
-};
-
-export type ActiveLiveTarget = {
-  route: "coding_loop" | "full_swarm";
-  session_id: string;
-};
-
-export type ActiveLiveControlResult = ActiveLiveTarget & {
-  request_id?: string;
-  duplicate?: boolean;
-  control?: ControllerLiveDecision;
-};
-
-type LoopSessionSourceOptions = {
-  labels?: string[];
-  mode?: string;
-  source?: WorkItem["source"];
-  sourceId?: string;
-};
-
-type WorkerOwnershipProtocol = {
-  worker_id: string;
-  worker_actor_id: string;
-  assignment: SwarmEnvelope;
-  assignment_delivered: boolean;
-  capability: string;
-  agent_spec_id: string;
-  invocation_mode: AgentInvocationMode;
-  handoff_id?: string;
-};
-
-type HandoffEnvelopeDirection = "main_to_worker" | "worker_to_main";
 
 export class SwarmRuntime {
   readonly events = new RuntimeEvents();
@@ -308,36 +183,7 @@ export class SwarmRuntime {
     });
     const provider = new OpenAIProvider({ onUsage: (usage) => this.recordProviderUsage(usage), workspace });
     this.provider = provider;
-    this.capabilityBroker = new CapabilityBroker({
-      capabilityPlane: this.capabilityPlane,
-      settings: this.settings,
-      workspaceForSession: (sessionId) => sessionId ? this.workspaceForSession(sessionId) : this.workspace,
-      approvalHandler: this.approvalHandler,
-      emitApproval: (request, status) => this.events.emitEvent({ type: "approval", request, status }),
-      emitGovernance: (governance) => this.events.emitEvent({ type: "governance", governance }),
-      emitToolResult: (event) => this.events.emitEvent({ type: "tool_result", ...event }),
-      delegate: (action, sessionId, taskId) => this.invokeAgent({
-        parent_session_id: sessionId,
-        requested_by: "main_swarm",
-        capability: action.capability,
-        task: action.task,
-        context: action.context,
-        preferred_agent_spec_id: action.preferred_agent_spec_id,
-        preferred_mode: action.run_in_background ? "parallel" : action.preferred_mode,
-        file_scope: action.file_scope,
-        spawn_reason: `capability broker delegate from ${taskId}`,
-        harness: action.harness
-      }),
-      agentControl: this.createRuntimeAgentControlTools(),
-      swarm: this.swarmTools,
-      onWorkspaceChange: (sessionId, change) => this.recordWorkspaceChange(change.sessionId ?? sessionId ?? "unknown", change),
-      onFileLock: (event) => this.recordFileLock(event),
-      blackboard: this.createRuntimeBlackboardTools(),
-      activateSkill: (name, sessionId, reason) => this.activateSkill(name, sessionId, reason),
-      materializeMcp: (input) => this.recordMcpMaterial(input),
-      runSlashCommandObjective: (objective, input) => this.runSlashCommandObjective(objective, input),
-      serverWebSearch: (searchAction) => provider.webSearch(searchAction)
-    });
+    this.capabilityBroker = createRuntimeCapabilityBroker(this as unknown as RuntimeHost);
     this.orchestrator = new Orchestrator(
       this.router,
       sessionStore,
@@ -361,105 +207,7 @@ export class SwarmRuntime {
     this.systemLoop.start();
     this.unsubscribeRuntimeEventPersister = this.events.onEvent((event) => this.recordRuntimeEvent(event));
 
-    if (this.debug) {
-      this.unsubscribeRuntimeEventLogger = this.events.onEvent((event) => {
-        for (const timelineEvent of protocolTimelineEventsFromRuntimeEvent(event, new Date().toISOString())) {
-          this.debug?.debug("protocol-timeline", formatProtocolTimelineEvent(timelineEvent), timelineEvent);
-        }
-        if (event.type === "envelope") {
-          const env = event.envelope;
-          this.debug?.debug("envelope", `${env.type} ${env.from.agent_id ?? "?"} → ${Array.isArray(env.to) ? env.to.map((a) => a.agent_id ?? a.capability ?? "?").join(",") : env.to.agent_id ?? env.to.capability ?? "?"}`, {
-            id: env.id,
-            type: env.type,
-            intent: env.intent,
-            task_id: env.task_id,
-            correlation_id: env.correlation_id,
-            reply_to: env.reply_to
-          });
-        } else if (event.type === "task") {
-          this.debug?.debug("task", `${event.status} ${event.task_id} "${event.title}"`);
-        } else if (event.type === "task_attempt") {
-          this.debug?.debug("task", `${event.status} ${event.task_id} attempt=${event.attempt} "${event.title}"`);
-        } else if (event.type === "tool_result") {
-          this.debug?.debug("tool", `${event.task_id} attempt=${event.attempt ?? "?"} status=${event.status ?? "unknown"} ${event.summary}`, {
-            outputRef: event.outputRef,
-            recoverySuggestion: event.recoverySuggestion
-          });
-        } else if (event.type === "log") {
-          this.debug?.log(event.level, "runtime", event.message);
-        } else if (event.type === "plan") {
-          this.debug?.debug("plan", `session=${event.plan.objective.slice(0, 80)}, ${event.plan.tasks.length} tasks`);
-        } else if (event.type === "blackboard") {
-          this.debug?.debug("blackboard", `${event.entry.type} ${event.entry.key}`);
-        } else if (event.type === "final") {
-          this.debug?.info("final", `session=${event.session_id} changed=${event.outcome?.changed_files.length ?? 0} artifact=${event.artifact_path ?? "none"}`, {
-            changedFiles: event.outcome?.changed_files,
-            testsRun: event.outcome?.tests_run,
-            intermediateArtifacts: event.outcome?.intermediate_artifacts
-          });
-        } else if (event.type === "error") {
-          this.debug?.error("runtime", event.message);
-        } else if (event.type === "agent") {
-          this.debug?.debug("agent", `${event.card.agent_id} (${event.card.role})`);
-        } else if (event.type === "approval") {
-          this.debug?.debug("approval", `${event.status} ${event.request.summary}`);
-        } else if (event.type === "live_message") {
-          this.debug?.debug("live", `${event.status} ${event.id}: ${event.content.slice(0, 120)}`);
-        } else if (event.type === "control") {
-          this.debug?.debug("control", `${event.action}: ${event.reason}`, { instruction: event.instruction, message_id: event.message_id });
-        } else if (event.type === "controller") {
-          this.debug?.debug("controller", `${event.action}: ${event.reason}`, { confidence: event.confidence, instruction: event.instruction, details: event.details });
-        } else if (event.type === "queue") {
-          this.debug?.debug("queue", `${event.operation} ${event.id ?? ""} priority=${event.priority ?? ""} size=${event.size}`);
-        } else if (event.type === "worker") {
-          this.debug?.debug("worker", `${event.worker.worker_id} ${event.status}: ${event.message ?? event.worker.objective}`);
-        } else if (event.type === "agent_spawn_decision") {
-          this.debug?.debug("agent-spawn", `${event.worker_id} ${event.decision.agent_spec_id}/${event.decision.invocation_mode}: ${event.decision.reason}`, {
-            taskPacket: stripEphemeralAgentPersona(event.task_packet)
-          });
-        } else if (event.type === "agent_run_started") {
-          this.debug?.debug("agent-run", `${event.worker.worker_id} started as ${event.worker.agent_spec_id ?? event.worker.capability}`);
-        } else if (event.type === "agent_run_completed") {
-          this.debug?.debug("agent-run", `${event.worker.worker_id} completed: ${event.result.slice(0, 160)}`);
-        } else if (event.type === "handoff_started") {
-          this.debug?.debug("handoff", `${event.handoff.handoff_id} -> ${event.handoff.target_agent_spec_id}: ${event.handoff.reason}`);
-        } else if (event.type === "handoff_message") {
-          this.debug?.debug("handoff", `${event.handoff_id}: ${event.message}`);
-        } else if (event.type === "handoff_returned") {
-          this.debug?.debug("handoff", `${event.handoff.handoff_id} returned: ${event.result.slice(0, 160)}`);
-        } else if (event.type === "handoff_taken_back") {
-          this.debug?.debug("handoff", `${event.handoff.handoff_id} taken back`);
-        } else if (event.type === "workspace_change") {
-          this.debug?.debug("change", `${event.session_id}: ${event.change.operation} ${event.change.path}`, event.change);
-        } else if (event.type === "file_lock") {
-          this.debug?.debug("lock", `${event.event.status} ${event.event.path}: ${event.event.reason ?? event.event.holder ?? ""}`, event.event);
-        } else if (event.type === "review_started") {
-          this.debug?.debug("review", `${event.session_id}: ${event.objective.slice(0, 120)}`);
-        } else if (event.type === "review_completed") {
-          this.debug?.debug("review", `${event.session_id}: ${event.result.verdict} score=${event.result.score} ${event.result.summary}`);
-        } else if (event.type === "verification_started") {
-          this.debug?.debug("verify", `${event.session_id}: ${event.objective.slice(0, 120)}`);
-        } else if (event.type === "verification_completed") {
-          this.debug?.debug("verify", `${event.session_id}: ${event.result.status} ${event.result.summary}`);
-        } else if (event.type === "self_review") {
-          this.debug?.info("self-review", event.summary, { findings: event.findings, recommendations: event.recommendations });
-        } else if (event.type === "eval_result") {
-          this.debug?.debug("eval", `${event.status} ${event.name}: ${event.message}`);
-        } else if (event.type === "tui_focus") {
-          this.debug?.debug(
-            "tui-focus",
-            `${event.key_event} ${event.detail_reason} ${event.focus_before}->${event.focus_after} detail=${event.detail_before}->${event.detail_after} pane=${event.pane_before}->${event.pane_after} allowed=${event.allowed}`,
-            {
-              route: event.route,
-              session_id: event.session_id,
-              action_id: event.action_id,
-              detail_source: event.detail_source,
-              blocked_reason: event.blocked_reason
-            }
-          );
-        }
-      });
-    }
+    this.unsubscribeRuntimeEventLogger = attachRuntimeDebugEventLogger(this as unknown as RuntimeHost);
 
     if (!provider.enabled) {
       const problems = formatModelReadinessProblems(provider.readiness());
@@ -476,60 +224,7 @@ export class SwarmRuntime {
   }
 
   private registerCoreActors(actors: AgentActorStore, registry: AgentRegistry): void {
-    const cards: AgentCard[] = [
-      {
-        agent_id: "main_swarm",
-        name: "Main Swarm",
-        role: "coordinator",
-        capabilities: ["swarm.coordinate", "agent.delegate", "blackboard.write"],
-        status: "idle",
-        load: { running_tasks: 0, max_tasks: 1 },
-        reliability: { success_rate: 1, avg_latency_ms: 0 },
-        metadata: { kind: "main" }
-      },
-      {
-        agent_id: "router",
-        name: "Envelope Router",
-        role: "router",
-        capabilities: ["envelope.dispatch", "envelope.delivery", "envelope.ack"],
-        status: "idle",
-        load: { running_tasks: 0, max_tasks: 1 },
-        reliability: { success_rate: 1, avg_latency_ms: 0 },
-        metadata: { kind: "router" }
-      },
-      {
-        agent_id: "blackboard",
-        name: "Blackboard",
-        role: "shared_workspace",
-        capabilities: ["blackboard.read", "blackboard.write", "blackboard.lock"],
-        status: "idle",
-        load: { running_tasks: 0, max_tasks: 1 },
-        reliability: { success_rate: 1, avg_latency_ms: 0 },
-        metadata: { kind: "blackboard" }
-      },
-      {
-        agent_id: "symphony.scheduler",
-        name: "Symphony Scheduler",
-        role: "scheduler",
-        capabilities: ["work_item.intake", "task.schedule", "claim.manage"],
-        status: "idle",
-        load: { running_tasks: 0, max_tasks: 1 },
-        reliability: { success_rate: 1, avg_latency_ms: 0 },
-        metadata: { kind: "symphony" }
-      }
-    ];
-    for (const card of cards) {
-      registry.register(card);
-    }
-    for (const card of cards) {
-      const kind = card.metadata?.kind === "main" ||
-        card.metadata?.kind === "router" ||
-        card.metadata?.kind === "blackboard" ||
-        card.metadata?.kind === "symphony"
-        ? card.metadata.kind
-        : "builtin";
-      actors.upsertFromCard(card, { kind });
-    }
+    registerCoreActorsImpl(actors, registry);
   }
 
   getLastCheckpoint(): CheckpointSummary | undefined {
@@ -567,83 +262,20 @@ export class SwarmRuntime {
     return checkpoint;
   }
 
-  async createPlan(objective: string): Promise<PlannedSession> {
-    const planned = await this.orchestrator.createPlan(objective);
-    const lease = this.workspaceLeaseStore.createForLocalSession({
-      session_id: planned.session.session_id,
-      workspace: this.workspace
-    });
-    this.sessionStore.updateMetadata(planned.session.session_id, {
-      source: planned.session.source,
-      workspace_lease_id: lease.lease_id
-    });
-    this.events.emitEvent({
-      type: "session",
-      session_id: planned.session.session_id,
-      status: this.sessionStore.get(planned.session.session_id)?.status ?? planned.session.status,
-      objective: planned.session.objective
-    });
-    return planned;
+  createPlan(objective: string): Promise<PlannedSession> {
+    return createPlanImpl(this as unknown as RuntimeHost, objective);
   }
 
-  async execute(planned: PlannedSession): Promise<ExecutionResult> {
-    const previousActiveSwarmSession = this.activeSwarmSession;
-    this.activeSwarmSession = planned.session;
-    try {
-      const result = await this.orchestrator.execute(planned);
-      return {
-        ...result,
-        result_card: buildResultCard({
-          result,
-          route: "team",
-          snapshot: this.getWorkSnapshot(result.session_id),
-          checkpoint: this.lastCheckpoint,
-          cache: this.latestPromptCache
-        })
-      };
-    } finally {
-      if (this.activeSwarmSession?.session_id === planned.session.session_id) {
-        this.activeSwarmSession = previousActiveSwarmSession;
-      }
-    }
+  execute(planned: PlannedSession): Promise<ExecutionResult> {
+    return executeImpl(this as unknown as RuntimeHost, planned);
   }
 
-  async run(objective: string, options: RunOptions = {}): Promise<ExecutionResult> {
-    const restoreAdditionalReadDirectories = this.applyRuntimeAdditionalReadDirectories(options.additionalReadDirectories);
-    try {
-      this.emitReadRootPreflight(objective, options.sandboxMode);
-      this.systemLoop.wake("before_user_run");
-      const sourceEnvelope = await this.recordSourceUserMessage(objective, {
-        source: "cli",
-        route: "runtime.run",
-        mode: options.mode ?? "auto",
-        sourceId: "headless"
-      });
-      const result = await this.controller.run(objective, options);
-      if (sourceEnvelope && result.session_id !== sourceEnvelope.session_id) {
-        this.events.emitEvent({
-          type: "log",
-          level: "info",
-          message: `Source adapter recorded CLI user.message ${sourceEnvelope.id} before session ${result.session_id} was created.`
-        });
-      }
-      this.systemLoop.wake("after_user_run");
-      return result;
-    } finally {
-      restoreAdditionalReadDirectories();
-    }
+  run(objective: string, options: RunOptions = {}): Promise<ExecutionResult> {
+    return runImpl(this as unknown as RuntimeHost, objective, options);
   }
 
   private emitReadRootPreflight(objective: string, sandboxMode?: RunOptions["sandboxMode"]): void {
-    const report = buildReadRootPreflightReport({
-      objective,
-      permissions: this.settings.permissions,
-      sandboxMode,
-      workspace: this.workspace
-    });
-    if (report) {
-      this.events.emitEvent({ type: "log", level: "warn", message: report.brief });
-    }
+    return emitReadRootPreflightImpl(this as unknown as RuntimeHost, objective, sandboxMode);
   }
 
   async runSystemLoopOnce(reason = "operator"): Promise<RuntimeSystemLoopRunResultLike> {
@@ -651,27 +283,10 @@ export class SwarmRuntime {
   }
 
   ensureTuiChatSession(sessionId: string): void {
-    const row = this.sessionStore.get(sessionId);
-    if (row) {
-      const existingLease = row.workspace_lease_id
-        ? this.workspaceLeaseStore.get(row.workspace_lease_id)
-        : this.workspaceLeaseStore.getBySession(sessionId);
-      if (!existingLease) {
-        const lease = this.workspaceLeaseStore.createForLocalSession({
-          session_id: sessionId,
-          workspace: this.workspace
-        });
-        this.sessionStore.updateMetadata(sessionId, { workspace_lease_id: lease.lease_id });
-      }
-      return;
-    }
-    this.ensureLoopSession(sessionId, "Interactive TUI chat session", undefined, {
-      labels: ["interactive", "tui"],
-      mode: "tui_chat"
-    });
+    return ensureTuiChatSessionImpl(this as unknown as RuntimeHost, sessionId);
   }
 
-  async executeWorkSession(input: {
+  executeWorkSession(input: {
     session_id: string;
     prompt: string;
     workspace_path?: string;
@@ -685,117 +300,11 @@ export class SwarmRuntime {
     appendSystemPrompt?: RunOptions["appendSystemPrompt"];
     skills?: RunOptions["skills"];
   }): Promise<ExecutionResult> {
-    const row = this.sessionStore.get(input.session_id);
-    if (!row) {
-      throw new Error(`Unknown session: ${input.session_id}`);
-    }
-    const workspace = input.workspace_path
-      ?? (row.workspace_lease_id ? this.workspaceLeaseStore.get(row.workspace_lease_id)?.workspace_path : undefined)
-      ?? this.workspaceLeaseStore.getBySession(input.session_id)?.workspace_path
-      ?? this.workspace;
-    const workspaceIndex = await this.getWorkspaceIndex();
-    this.activateRunSkills(input.session_id, input.skills, "headless resume/run skill option");
-    this.sessionStore.setStatus(input.session_id, "running");
-    const loop = new CodingAgentLoop({
-      workspace,
-      settings: this.settings,
-      provider: this.provider,
-      events: this.events,
-      approvalHandler: this.approvalHandler,
-      workerStore: this.workerStateStore,
-      toolReplacementStore: this.toolContentReplacementStore,
-      workspaceIndex,
-      checkpoint: this.lastCheckpoint,
-      invokeAgent: (request) => this.invokeAgent(request),
-      agentControl: this.createRuntimeAgentControlTools(),
-      swarm: this.swarmTools,
-      listModelCapabilities: () => this.listCapabilities({ modelVisible: true }),
-      invokeCapability: (capabilityId, args, sessionId, options) => this.invokeCapability(capabilityId, args, sessionId, options),
-      durableContext: () => this.renderDurableContextForSession(input.session_id),
-      agentMemoryContext: () => this.renderAgentMemoryForActor("main_swarm"),
-      sessionId: input.session_id,
-      maxTurns: input.maxTurns,
-      maxToolCalls: input.maxToolCalls,
-      writePolicy: input.sandboxMode === "read-only" ? "read_only" : undefined,
-      allowedTools: input.allowedTools,
-      disallowedTools: input.disallowedTools,
-      systemPrompt: input.systemPrompt,
-      appendSystemPrompt: input.appendSystemPrompt,
-      onSessionStart: (sessionId, loopObjective) => {
-        this.activeCodingLoopSessionId = sessionId;
-        this.events.emitEvent({ type: "session", session_id: sessionId, status: "running", objective: loopObjective });
-        this.usageStore.append({
-          session_id: sessionId,
-          kind: "wall_time",
-          amount: 0,
-          unit: "ms",
-          metadata: { event: "session_resume", existing_work_session: true }
-        });
-      },
-      onWorkspaceChange: (change) => this.recordWorkspaceChange(change.sessionId ?? input.session_id, change),
-      onFileLock: (event) => this.recordFileLock(event)
-    });
-    this.activeCodingLoop = loop;
-    this.activeCodingLoopSessionId = input.session_id;
-    this.sessionWorkspaceOverrides.set(input.session_id, workspace);
-    const restoreAdditionalReadDirectories = this.applyRuntimeAdditionalReadDirectories(input.additionalReadDirectories);
-    try {
-      const result = await loop.run(input.prompt);
-      if (this.disposed) {
-        return result;
-      }
-      const resultCard = buildResultCard({
-        result,
-        route: "work",
-        snapshot: this.getWorkSnapshot(input.session_id),
-        checkpoint: this.lastCheckpoint,
-        cache: this.latestPromptCache
-      });
-      if (result.status === "stopped") {
-        this.sessionStore.setFinalOutput(input.session_id, result.content, "cancelled");
-        this.sessionStore.setStatus(input.session_id, "cancelled");
-        this.events.emitEvent({ type: "session", session_id: input.session_id, status: "cancelled", objective: row.objective });
-        return {
-          ...result,
-          result_card: resultCard
-        };
-      }
-      const status = sessionStatusFromExecutionStatus(result.status);
-      this.sessionStore.setFinalOutput(input.session_id, result.content, status);
-      this.events.emitEvent({ type: "session", session_id: input.session_id, status, objective: row.objective });
-      return {
-        ...result,
-        result_card: resultCard
-      };
-    } catch (error) {
-      this.sessionStore.setStatus(input.session_id, "failed");
-      this.events.emitEvent({ type: "session", session_id: input.session_id, status: "failed", objective: row.objective });
-      throw error;
-    } finally {
-      if (this.activeCodingLoop === loop) {
-        this.activeCodingLoop = undefined;
-        this.activeCodingLoopSessionId = undefined;
-      }
-      this.sessionWorkspaceOverrides.delete(input.session_id);
-      restoreAdditionalReadDirectories();
-    }
+    return executeWorkSessionImpl(this as unknown as RuntimeHost, input);
   }
 
   buildResumePrompt(sessionId: string, instruction = ""): string {
-    const snapshot = this.getWorkSnapshot(sessionId);
-    return buildResumePromptReport({
-      sessionId,
-      snapshot,
-      instruction,
-      freshness: this.renderWorkspaceFreshnessContract({
-        sessionId,
-        fileScope: snapshot.changed_files,
-        reason: "resuming a previous WorkSession"
-      }),
-      liveControlDirectives: this.liveControlDirectives(sessionId),
-      memory: this.sessionContextStore.renderForSession(sessionId),
-      replay: this.replaySession(sessionId)
-    });
+    return buildResumePromptImpl(this as unknown as RuntimeHost, sessionId, instruction);
   }
 
   renderResumePreflight(input: {
@@ -805,278 +314,22 @@ export class SwarmRuntime {
     command?: "resume" | "continue";
     route?: "stored_plan" | "coding_loop";
   }): string {
-    const snapshot = this.getWorkSnapshot(input.sessionId);
-    const row = this.sessionStore.get(input.sessionId);
-    return renderResumePreflightReport({
-      sessionId: input.sessionId,
-      snapshot,
-      instruction: input.instruction,
-      sandboxMode: input.sandboxMode,
-      command: input.command,
-      route: input.route,
-      hasStoredPlan: Boolean(row?.plan_json),
-      finalOutput: row?.final_output ?? undefined,
-      freshness: this.renderWorkspaceFreshnessContract({
-        sessionId: input.sessionId,
-        fileScope: snapshot.changed_files,
-        reason: "preflighting a session resume"
-      }),
-      liveControlDirectives: this.liveControlDirectives(input.sessionId)
-    });
+    return renderResumePreflightImpl(this as unknown as RuntimeHost, input);
   }
 
   interruptWorkSession(sessionId: string, reason = "Work session cancellation requested. Stop at the next safe boundary."): boolean {
-    if (this.activeCodingLoop && this.activeCodingLoop.isSession(sessionId)) {
-      this.activeCodingLoop.requestStop(reason);
-      this.events.emitEvent({ type: "log", level: "warn", message: `Cancellation requested for active WorkSession ${sessionId}: ${reason}` });
-      return true;
-    }
-    if (this.activeCodingLoopSessionId === sessionId && this.activeCodingLoop) {
-      this.activeCodingLoop.requestStop(reason);
-      this.events.emitEvent({ type: "log", level: "warn", message: `Cancellation requested for active WorkSession ${sessionId}: ${reason}` });
-      return true;
-    }
-    this.events.emitEvent({ type: "log", level: "warn", message: `No active coding loop found for WorkSession ${sessionId} cancellation.` });
-    return false;
+    return interruptWorkSessionImpl(this as unknown as RuntimeHost, sessionId, reason);
   }
 
-  private async executeRoute(
-    objective: string,
-    route: ExecutionRoute,
-    options: RunOptions = {},
-    sessionSource: LoopSessionSourceOptions = {}
-  ): Promise<ExecutionResult> {
-    if (route.mode === "full_swarm" && (
-      hasRunToolPolicy(options) ||
-      hasRunWorkspaceReadPolicy(options) ||
-      hasRunPromptCustomization(options) ||
-      hasRunSkillActivation(options) ||
-      hasRunSandboxPolicy(options)
-    )) {
-      route = {
-        ...route,
-        mode: "coding_loop",
-        reason: `${route.reason}; demoted to coding_loop because per-run tool, read-directory, prompt, skill activation, and read-only sandbox policy is enforced by the coding loop.`
-      };
-    }
-    this.events.emitEvent({
-      type: "log",
-      level: "info",
-      message: `Execution route: ${route.mode} (${Math.round(route.confidence * 100)}%) - ${route.reason}`
-    });
-    if (route.mode === "full_swarm") {
-      this.lastCheckpoint = await this.createCheckpoint(objective, route.reason);
-      const planned = await this.createPlan(objective);
-      try {
-        const result = await this.execute(planned);
-        const resultCard = buildResultCard({
-          result,
-          route: "team",
-          snapshot: this.getWorkSnapshot(result.session_id),
-          checkpoint: this.lastCheckpoint,
-          cache: this.latestPromptCache
-        });
-        this.events.emitEvent({
-          type: "session",
-          session_id: planned.session.session_id,
-          status: this.sessionStore.get(planned.session.session_id)?.status ?? "completed",
-          objective: planned.session.objective
-        });
-        return { ...result, result_card: resultCard };
-      } catch (error) {
-        this.events.emitEvent({
-          type: "session",
-          session_id: planned.session.session_id,
-          status: this.sessionStore.get(planned.session.session_id)?.status ?? "failed",
-          objective: planned.session.objective
-        });
-        throw error;
-      }
-    }
-    if (route.mode === "chat") {
-      const tuiChatSessionId = options.tuiChatSessionId?.trim();
-      const sessionId = tuiChatSessionId || `chat_${randomUUID()}`;
-      if (tuiChatSessionId) {
-        this.ensureTuiChatSession(sessionId);
-      } else {
-        this.ensureLoopSession(sessionId, objective);
-      }
-      const activatedSkills = this.activateRunSkills(sessionId, options.skills, "headless chat skill option");
-      const chatMemory = this.renderTuiChatMemoryForPrompt(sessionId);
-      this.recordSessionContext(sessionId, "user", "user", objective, {
-        source: "runtime.run",
-        route: "chat"
-      });
-      const chatSystemPrompt = [
-        options.systemPrompt !== undefined ? options.systemPrompt : [
-          "You are Swarm, a local coding CLI assistant.",
-          "Answer the user's question directly.",
-          "Do not claim you inspected or modified workspace files unless tool results were provided.",
-          "Keep the answer concise and practical.",
-          renderHostEnvironmentPrompt(this.workspace, this.settings.permissions.additionalDirectories)
-        ].join(" "),
-        options.appendSystemPrompt,
-        activatedSkills.length ? renderActivatedSkillsForPrompt(activatedSkills) : undefined
-      ].filter(Boolean).join("\n\n");
-      const content = await this.provider.generateText({
-        model: this.provider.workerModel,
-        system: [{
-          text: chatSystemPrompt,
-          cache: true
-        }],
-        user: chatPromptWithMemory(objective, chatMemory),
-        usage: { sessionId, taskId: `${sessionId}_chat`, purpose: "chat" },
-        maxOutputTokens: CHAT_MAX_OUTPUT_TOKENS
-      });
-      const result: ExecutionResult = {
-        session_id: sessionId,
-        content,
-        outcome: {
-          changed_files: [],
-          intermediate_artifacts: [],
-          tests_run: [],
-          final_summary: content.split(/\r?\n/).find((line) => line.trim())?.trim().slice(0, 180) ?? "Completed"
-        }
-      };
-      result.result_card = buildResultCard({
-        result,
-        route: "ask",
-        snapshot: this.getWorkSnapshot(sessionId),
-        cache: this.latestPromptCache
-      });
-      this.sessionStore.setFinalOutput(sessionId, content, "completed");
-      this.events.emitEvent({ type: "session", session_id: sessionId, status: "completed", objective });
-      this.events.emitEvent({ type: "final", session_id: result.session_id, content, outcome: result.outcome, status: "completed", checkpoint: this.lastCheckpoint });
-      return result;
-    }
-    this.lastCheckpoint = await this.createCheckpoint(objective, route.reason);
-    const workspaceIndex = await this.getWorkspaceIndex();
-    const loop = new CodingAgentLoop({
-      workspace: this.workspace,
-      settings: this.settings,
-      provider: this.provider,
-      events: this.events,
-      approvalHandler: this.approvalHandler,
-      workerStore: this.workerStateStore,
-      toolReplacementStore: this.toolContentReplacementStore,
-      workspaceIndex,
-      checkpoint: this.lastCheckpoint,
-      invokeAgent: (request) => this.invokeAgent(request),
-      agentControl: this.createRuntimeAgentControlTools(),
-      swarm: this.swarmTools,
-      listModelCapabilities: () => this.listCapabilities({ modelVisible: true }),
-      invokeCapability: (capabilityId, args, sessionId, options) => this.invokeCapability(capabilityId, args, sessionId, options),
-      durableContext: (sessionId) => this.renderDurableContextForSession(sessionId),
-      agentMemoryContext: () => this.renderAgentMemoryForActor("main_swarm"),
-      maxTurns: options.maxTurns,
-      maxToolCalls: options.maxToolCalls,
-      expectedSideEffects: route.expected_side_effects,
-      writePolicy: options.sandboxMode === "read-only" ? "read_only" : undefined,
-      allowedTools: options.allowedTools,
-      disallowedTools: options.disallowedTools,
-      systemPrompt: options.systemPrompt,
-      appendSystemPrompt: options.appendSystemPrompt,
-      onSessionStart: (sessionId, loopObjective) => {
-        this.activeCodingLoopSessionId = sessionId;
-        this.ensureLoopSession(sessionId, loopObjective, undefined, {
-          ...sessionSource,
-          sourceId: sessionSource.sourceId ?? (sessionSource.source === "self" ? sessionId : undefined)
-        });
-        this.activateRunSkills(sessionId, options.skills, "headless run skill option");
-      },
-      onWorkspaceChange: (change) => this.recordWorkspaceChange(change.sessionId ?? "unknown", change),
-      onFileLock: (event) => this.recordFileLock(event)
-    });
-    this.activeCodingLoop = loop;
-    this.activeCodingLoopSessionId = undefined;
-    try {
-      const result = await loop.run(objective);
-      if (this.disposed) {
-        return result;
-      }
-      const resultStatus = sessionStatusFromExecutionStatus(result.status);
-      this.sessionStore.setFinalOutput(result.session_id, result.content, resultStatus);
-      const resultCard = buildResultCard({
-        result,
-        route: "work",
-        snapshot: this.getWorkSnapshot(result.session_id),
-        checkpoint: this.lastCheckpoint,
-        cache: this.latestPromptCache
-      });
-      if (resultStatus !== "completed") {
-        this.mirrorResultToTuiChatMemory(options.tuiChatSessionId, objective, result, resultStatus);
-        this.events.emitEvent({ type: "session", session_id: result.session_id, status: resultStatus, objective });
-        return { ...result, result_card: resultCard };
-      }
-      const postCheck = await this.runPostChangeChecks(result.session_id, objective, result.outcome);
-      if (!postCheck) {
-        this.mirrorResultToTuiChatMemory(options.tuiChatSessionId, objective, result, "completed");
-        this.events.emitEvent({ type: "session", session_id: result.session_id, status: "completed", objective });
-        return { ...result, result_card: resultCard };
-      }
-      const content = [
-        result.content,
-        "",
-        "Swarm Review",
-        postCheck.review.summary,
-        "",
-        "Swarm Verification",
-        postCheck.verification.summary
-      ].join("\n");
-      const postStatus = postChangeExecutionStatus(postCheck);
-      const postSessionStatus = sessionStatusFromExecutionStatus(postStatus);
-      const baseOutcome = result.outcome ?? { changed_files: [], intermediate_artifacts: [], tests_run: [], final_summary: firstLine(content) };
-      const outcome = {
-        ...baseOutcome,
-        tests_run: [...new Set([...baseOutcome.tests_run, postCheck.verification.summary])]
-      };
-      this.events.emitEvent({ type: "final", session_id: result.session_id, content, outcome, status: postStatus, checkpoint: this.lastCheckpoint });
-      this.sessionStore.setFinalOutput(result.session_id, content, postSessionStatus);
-      this.mirrorResultToTuiChatMemory(options.tuiChatSessionId, objective, {
-        ...result,
-        status: postStatus,
-        content,
-        outcome
-      }, postSessionStatus);
-      this.events.emitEvent({ type: "session", session_id: result.session_id, status: postSessionStatus, objective });
-      return {
-        ...result,
-        status: postStatus,
-        content,
-        outcome,
-        result_card: buildResultCard({
-          result: { ...result, status: postStatus, content, outcome },
-          route: "work",
-          snapshot: this.getWorkSnapshot(result.session_id),
-          checkpoint: this.lastCheckpoint,
-          cache: this.latestPromptCache
-        })
-      };
-    } finally {
-      if (this.activeCodingLoop === loop) {
-        this.activeCodingLoop = undefined;
-        this.activeCodingLoopSessionId = undefined;
-      }
-    }
+  private executeRoute(objective: string, route: ExecutionRoute, options: RunOptions = {}, sessionSource: LoopSessionSourceOptions = {}): Promise<ExecutionResult> {
+    return executeRouteImpl(this as unknown as RuntimeHost, objective, route, options, sessionSource);
   }
 
   getActiveLiveTarget(): ActiveLiveTarget | undefined {
-    if (this.activeCodingLoop && this.activeCodingLoopSessionId) {
-      return {
-        route: "coding_loop",
-        session_id: this.activeCodingLoopSessionId
-      };
-    }
-    if (this.activeSwarmSession?.session_id) {
-      return {
-        route: "full_swarm",
-        session_id: this.activeSwarmSession.session_id
-      };
-    }
-    return undefined;
+    return getActiveLiveTargetImpl(this as unknown as RuntimeHost);
   }
 
-  async sendUserMessage(content: string, options: {
+  sendUserMessage(content: string, options: {
     sessionId?: string;
     requestId?: string;
     source?: string;
@@ -1086,35 +339,10 @@ export class SwarmRuntime {
     sourceMetadata?: Record<string, unknown>;
     correlationId?: string;
   } = {}): Promise<ActiveLiveControlResult> {
-    const requestId = normalizeLiveControlRequestId(options.requestId);
-    const cached = requestId ? this.liveControlResults.get(requestId) : undefined;
-    if (cached) {
-      return { ...cached, duplicate: true };
-    }
-    const target = this.requireActiveLiveTarget(options.sessionId);
-    await this.recordSourceUserMessage(content, {
-      source: options.source ?? "runtime",
-      route: options.sourceRoute ?? "runtime.live.message",
-      mode: options.sourceMode ?? target.route,
-      sessionId: target.session_id,
-      requestId,
-      correlationId: options.correlationId,
-      sourceId: options.sourceId ?? "runtime.live",
-      metadata: options.sourceMetadata
-    });
-    const control = await this.controller.submitUserMessage(content, "next", requestId);
-    const result: ActiveLiveControlResult = {
-      ...target,
-      request_id: requestId,
-      control
-    };
-    this.rememberLiveControlResult(requestId, result);
-    return result;
+    return sendUserMessageImpl(this as unknown as RuntimeHost, content, options);
   }
 
-  requestInterrupt(
-    content = "User requested an interrupt. Reassess the current work before continuing.",
-    options: {
+  requestInterrupt(content = "User requested an interrupt. Reassess the current work before continuing.", options: {
       sessionId?: string;
       requestId?: string;
       source?: string;
@@ -1123,125 +351,27 @@ export class SwarmRuntime {
       sourceMode?: string;
       sourceMetadata?: Record<string, unknown>;
       correlationId?: string;
-    } = {}
-  ): ActiveLiveControlResult {
-    const requestId = normalizeLiveControlRequestId(options.requestId);
-    const cached = requestId ? this.liveControlResults.get(requestId) : undefined;
-    if (cached) {
-      return { ...cached, duplicate: true };
-    }
-    const target = this.requireInterruptTarget(options.sessionId);
-    void this.recordSourceUserMessage(content, {
-      source: options.source ?? "runtime",
-      route: options.sourceRoute ?? "runtime.live.interrupt",
-      mode: options.sourceMode ?? target.route,
-      sessionId: target.session_id,
-      requestId,
-      correlationId: options.correlationId,
-      sourceId: options.sourceId ?? "runtime.live",
-      metadata: options.sourceMetadata
-    });
-    if (target.route === "coding_loop") {
-      const control = this.activeCodingLoop?.requestInterrupt(content, { requestId });
-      const result: ActiveLiveControlResult = {
-        ...target,
-        request_id: requestId,
-        control
-      };
-      this.rememberLiveControlResult(requestId, result);
-      return result;
-    }
-    if (this.activeSwarmSession) {
-      const control = this.recordFullSwarmLiveControl(this.activeSwarmSession, content, {
-        action: "interrupt_and_redirect",
-        reason: "Explicit user interrupt.",
-        instruction: content
-      }, requestId);
-      this.orchestrator.requestStop(this.activeSwarmSession.session_id, content);
-      this.takeBackActiveHandoffs(this.activeSwarmSession.session_id);
-      const result: ActiveLiveControlResult = {
-        ...target,
-        request_id: requestId,
-        control
-      };
-      this.rememberLiveControlResult(requestId, result);
-      return result;
-    }
-    const result: ActiveLiveControlResult = { ...target, request_id: requestId };
-    this.rememberLiveControlResult(requestId, result);
-    return result;
+    } = {}): ActiveLiveControlResult {
+    return requestInterruptImpl(this as unknown as RuntimeHost, content, options);
   }
 
-  private async handleLiveUserMessage(content: string, requestId?: string): Promise<ControllerLiveDecision | undefined> {
-    const target = this.requireActiveLiveTarget();
-    if (target.route === "coding_loop" && this.activeCodingLoop) {
-      return this.activeCodingLoop.submitUserMessage(content, { requestId });
-    }
-    if (target.route === "full_swarm" && this.activeSwarmSession) {
-      const id = this.emitFullSwarmLiveMessage(this.activeSwarmSession.session_id, content, requestId);
-      const decision = await this.decideLiveControl(content, this.activeSwarmSession);
-      const control = this.recordFullSwarmLiveControl(this.activeSwarmSession, content, decision, id);
-      if (decision.action === "interrupt_and_redirect") {
-        this.orchestrator.requestStop(this.activeSwarmSession.session_id, decision.instruction || content);
-        this.takeBackActiveHandoffs(this.activeSwarmSession.session_id);
-      }
-      return control;
-    }
-    throw new Error(NO_ACTIVE_LIVE_REPLY_MESSAGE);
+  private handleLiveUserMessage(content: string, requestId?: string): Promise<ControllerLiveDecision | undefined> {
+    return handleLiveUserMessageImpl(this as unknown as RuntimeHost, content, requestId);
   }
 
   private emitFullSwarmLiveMessage(sessionId: string, content: string, requestId?: string): string {
-    const id = requestId ?? `live_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    this.events.emitEvent({ type: "live_message", id, session_id: sessionId, content, status: "received" });
-    this.events.emitEvent({ type: "live_message", id, session_id: sessionId, content, status: "processing" });
-    return id;
+    return emitFullSwarmLiveMessageImpl(this as unknown as RuntimeHost, sessionId, content, requestId);
   }
 
-  private recordFullSwarmLiveControl(
-    session: SwarmSession,
-    content: string,
-    decision: Omit<ControllerLiveDecision, "message_id"> | ControllerLiveDecision,
-    existingMessageId?: string
-  ): ControllerLiveDecision {
-    const messageId = existingMessageId ?? this.emitFullSwarmLiveMessage(session.session_id, content);
-    const control: ControllerLiveDecision = {
-      message_id: messageId,
-      action: decision.action,
-      reason: decision.reason,
-      instruction: decision.instruction
-    };
-    this.events.emitEvent({ type: "control", ...control });
-    try {
-      this.orchestrator.recordLiveMessage(session, {
-        message_id: messageId,
-        content,
-        decision: control
-      });
-    } catch (error) {
-      this.events.emitEvent({
-        type: "log",
-        level: "warn",
-        message: `Failed to persist full_swarm live control directive: ${error instanceof Error ? error.message : String(error)}`
-      });
-    }
-    this.events.emitEvent({ type: "live_message", id: messageId, session_id: session.session_id, content, status: "applied" });
-    return control;
+  private recordFullSwarmLiveControl(session: SwarmSession, content: string, decision: Omit<ControllerLiveDecision, "message_id"> | ControllerLiveDecision, existingMessageId?: string): ControllerLiveDecision {
+    return recordFullSwarmLiveControlImpl(this as unknown as RuntimeHost, session, content, decision, existingMessageId);
   }
 
   private rememberLiveControlResult(requestId: string | undefined, result: ActiveLiveControlResult): void {
-    if (!requestId) {
-      return;
-    }
-    this.liveControlResults.set(requestId, result);
-    if (this.liveControlResults.size > 200) {
-      const first = this.liveControlResults.keys().next().value as string | undefined;
-      if (first) {
-        this.liveControlResults.delete(first);
-      }
-    }
+    return rememberLiveControlResultImpl(this as unknown as RuntimeHost, requestId, result);
   }
 
-  private async recordSourceUserMessage(content: string, input: {
+  private recordSourceUserMessage(content: string, input: {
     source: "cli" | "gateway" | string;
     route: string;
     mode?: string;
@@ -1252,127 +382,31 @@ export class SwarmRuntime {
     correlationId?: string;
     metadata?: Record<string, unknown>;
   }): Promise<SwarmEnvelope<Record<string, unknown>> | undefined> {
-    const sessionId = input.sessionId ?? `source_${input.source}_${randomUUID()}`;
-    const session = this.sessionStore.get(sessionId);
-    const envelope = createSourceUserMessageEnvelope({
-      source: input.source,
-      sourceId: input.sourceId,
-      trustLevel: input.trustLevel ?? (input.source === "gateway" ? "trusted" : "local"),
-      content,
-      swarmId: session?.swarm_id ?? `swarm_${sessionId}`,
-      sessionId,
-      route: input.route,
-      mode: input.mode,
-      requestId: input.requestId,
-      correlationId: input.correlationId,
-      metadata: input.metadata
-    });
-    try {
-      await this.router.dispatch(envelope);
-      this.agentActorStore.registerSystemActor({
-        actor_id: envelope.from.agent_id ?? `source.${input.source}`,
-        kind: "source_adapter",
-        name: `${input.source} Source Adapter`,
-        role: envelope.from.role ?? "source_adapter",
-        capabilities: ["source.normalize", "envelope.emit"],
-        status: "idle",
-        metadata: {
-          source: input.source,
-          source_id: input.sourceId,
-          trust_level: input.trustLevel ?? (input.source === "gateway" ? "trusted" : "local"),
-          last_envelope_id: envelope.id,
-          last_correlation_id: envelope.correlation_id
-        }
-      });
-      return envelope;
-    } catch (error) {
-      this.events.emitEvent({
-        type: "log",
-        level: "warn",
-        message: `Source adapter failed to record ${input.source} user.message: ${error instanceof Error ? error.message : String(error)}`
-      });
-      return undefined;
-    }
+    return recordSourceUserMessageImpl(this as unknown as RuntimeHost, content, input);
   }
 
   interrupt(content = "User requested an interrupt. Reassess the current work before continuing."): void {
-    try {
-      this.requestInterrupt(content);
-    } catch (error) {
-      this.events.emitEvent({
-        type: "log",
-        level: "warn",
-        message: error instanceof Error ? error.message : String(error)
-      });
-    }
+    return interruptImpl(this as unknown as RuntimeHost, content);
   }
 
   requestStopActiveWork(reason = "Stop requested. Finish the current safe boundary and return a stopped result."): boolean {
-    if (this.activeCodingLoop) {
-      this.activeCodingLoop.requestStop(reason);
-      this.events.emitEvent({ type: "log", level: "warn", message: `Stop requested for active coding loop: ${reason}` });
-      return true;
-    }
-    if (this.activeSwarmSession) {
-      this.orchestrator.requestStop(this.activeSwarmSession.session_id, reason);
-      this.takeBackActiveHandoffs(this.activeSwarmSession.session_id);
-      this.events.emitEvent({
-        type: "log",
-        level: "warn",
-        message: `Stop requested for active full_swarm session ${this.activeSwarmSession.session_id}: ${reason}`
-      });
-      return true;
-    }
-    this.events.emitEvent({ type: "log", level: "warn", message: "No active work is available to stop." });
-    return false;
+    return requestStopActiveWorkImpl(this as unknown as RuntimeHost, reason);
   }
 
   private requireActiveLiveTarget(expectedSessionId?: string): ActiveLiveTarget {
-    const target = this.getActiveLiveTarget();
-    if (!target) {
-      throw new Error(NO_ACTIVE_LIVE_REPLY_MESSAGE);
-    }
-    if (expectedSessionId && expectedSessionId !== target.session_id) {
-      throw new Error(`Active live target is ${target.session_id} (${target.route}), not ${expectedSessionId}. Resume or start that session before sending a live reply.`);
-    }
-    return target;
+    return requireActiveLiveTargetImpl(this as unknown as RuntimeHost, expectedSessionId);
   }
 
   private requireInterruptTarget(expectedSessionId?: string): ActiveLiveTarget {
-    const target = this.getActiveLiveTarget();
-    if (!target) {
-      throw new Error(NO_ACTIVE_INTERRUPT_MESSAGE);
-    }
-    if (expectedSessionId && expectedSessionId !== target.session_id) {
-      throw new Error(`Active live target is ${target.session_id} (${target.route}), not ${expectedSessionId}. Resume or start that session before requesting an interrupt.`);
-    }
-    if (target.route === "coding_loop" && !this.activeCodingLoop) {
-      throw new Error(NO_ACTIVE_INTERRUPT_MESSAGE);
-    }
-    return target;
+    return requireInterruptTargetImpl(this as unknown as RuntimeHost, expectedSessionId);
   }
 
   private takeBackActiveHandoffs(sessionId: string): void {
-    for (const handoff of this.handoffStore.listRecent(20).filter((item) => item.parent_session_id === sessionId && item.status === "active")) {
-      this.takeBackHandoff(handoff.handoff_id);
-    }
+    return takeBackActiveHandoffsImpl(this as unknown as RuntimeHost, sessionId);
   }
 
   stopWorker(workerId: string): void {
-    const existing = this.workerStateStore.get(workerId);
-    const worker = this.workerStateStore.requestStop(workerId);
-    if (existing?.status === "pending") {
-      this.events.emitEvent({
-        type: "queue",
-        queue: "worker_slots",
-        operation: "dequeue",
-        id: workerId,
-        size: this.listActiveWorkers(worker.parent_session_id).filter((item) => item.status === "pending").length,
-        session_id: worker.parent_session_id,
-        message: "Worker removed from the pending queue."
-      });
-    }
-    this.events.emitEvent({ type: "worker", worker, status: worker.status, message: "Stop requested." });
+    return stopWorkerImpl(this as unknown as RuntimeHost, workerId);
   }
 
   listAgentSpecs(): AgentSpec[] {
@@ -1423,64 +457,15 @@ export class SwarmRuntime {
   }
 
   sessionFamilyRootSessionId(sessionId: string): string {
-    let current = sessionId.trim();
-    if (!current) {
-      return sessionId;
-    }
-    const seen = new Set<string>();
-    while (current && !seen.has(current)) {
-      seen.add(current);
-      const parent = this.sessionStore.get(current)?.parent_session_id?.trim();
-      if (!parent) {
-        return current;
-      }
-      current = parent;
-    }
-    return current || sessionId;
+    return sessionFamilyRootSessionIdImpl(this as unknown as RuntimeHost, sessionId);
   }
 
   listSessionFamilySessionIds(sessionId: string, limit = 500): string[] {
-    const normalized = sessionId.trim();
-    if (!normalized) {
-      return [];
-    }
-    const root = this.sessionFamilyRootSessionId(normalized);
-    const seen = new Set<string>();
-    const queue = [root];
-    const resolvedLimit = Math.max(1, limit);
-    while (queue.length > 0 && seen.size < resolvedLimit) {
-      const current = queue.shift();
-      if (!current || seen.has(current)) {
-        continue;
-      }
-      seen.add(current);
-      for (const child of this.sessionStore.listByParentSession(current, Math.max(resolvedLimit * 2, resolvedLimit))) {
-        if (!seen.has(child.session_id)) {
-          queue.push(child.session_id);
-        }
-      }
-    }
-    return [...seen];
+    return listSessionFamilySessionIdsImpl(this as unknown as RuntimeHost, sessionId, limit);
   }
 
   listApprovalsForSessionFamily(sessionId: string, limit = 100): ApprovalRecord[] {
-    const sessionIds = this.listSessionFamilySessionIds(sessionId, Math.max(limit * 4, limit));
-    const rows = sessionIds
-      .flatMap((id) => this.approvalStore.list(id, Math.max(limit * 2, limit)))
-      .sort((left, right) => right.updated_at.localeCompare(left.updated_at) || right.approval_id.localeCompare(left.approval_id));
-    const deduped: ApprovalRecord[] = [];
-    const seen = new Set<string>();
-    for (const row of rows) {
-      if (seen.has(row.approval_id)) {
-        continue;
-      }
-      seen.add(row.approval_id);
-      deduped.push(row);
-      if (deduped.length >= limit) {
-        break;
-      }
-    }
-    return deduped;
+    return listApprovalsForSessionFamilyImpl(this as unknown as RuntimeHost, sessionId, limit);
   }
 
   listRecentWorkersForWorkspace(limit = 20, workspace = this.workspace): WorkerRecord[] {
@@ -1546,17 +531,7 @@ export class SwarmRuntime {
   }
 
   private applyRuntimeAdditionalReadDirectories(paths: string[] | undefined): () => void {
-    if (!paths?.length) {
-      return () => undefined;
-    }
-    const previous = [...this.settings.permissions.additionalDirectories];
-    this.settings.permissions.additionalDirectories = addUniqueResolvedPaths(
-      this.settings.permissions.additionalDirectories,
-      paths
-    );
-    return () => {
-      this.settings.permissions.additionalDirectories = previous;
-    };
+    return applyRuntimeAdditionalReadDirectoriesImpl(this as unknown as RuntimeHost, paths);
   }
 
   listSkills(): SkillRecord[] {
@@ -1564,75 +539,11 @@ export class SwarmRuntime {
   }
 
   activateSkill(name: string, sessionId?: string, reason?: string): ActivatedSkill {
-    const skill = this.capabilityPlane.activateSkill(name);
-    if (sessionId) {
-      this.writeBlackboardEvidence(sessionId, {
-        key: `skill.${skill.name}`,
-        type: "evidence",
-        value: {
-          name: skill.name,
-          title: skill.displayName,
-          description: skill.description,
-          path: skill.path,
-          directory: skill.directory,
-          allowed_tools: skill.allowedTools,
-          resource_paths: skill.resourcePaths,
-          content: skill.content,
-          activated_at: skill.activatedAt,
-          reason
-        },
-      tags: ["skill", "skill-activation", skill.name],
-      created_by: { agent_id: "main_swarm", role: "controller" }
-      });
-      this.writeBlackboardEvidence(sessionId, {
-        key: `durable_context.skill.${skill.name}`,
-        type: "evidence",
-        value: {
-          kind: "skill",
-          name: skill.name,
-          title: skill.displayName,
-          description: skill.description,
-          content: skill.content,
-          path: skill.path,
-          directory: skill.directory,
-          allowed_tools: skill.allowedTools,
-          resource_paths: skill.resourcePaths,
-          activated_at: skill.activatedAt,
-          reason,
-          durable: true,
-          compaction_policy: "preserve_full_content"
-        },
-        tags: ["skill", "durable-context", "preserve-compaction", skill.name],
-        created_by: { agent_id: "main_swarm", role: "controller" }
-      });
-    }
-    return skill;
+    return activateSkillImpl(this as unknown as RuntimeHost, name, sessionId, reason);
   }
 
   private activateRunSkills(sessionId: string, skills: string[] | undefined, reason: string): ActivatedSkill[] {
-    if (!skills?.length) {
-      return [];
-    }
-    const activated: ActivatedSkill[] = [];
-    for (const name of skills) {
-      const skill = this.activateSkill(name, sessionId, reason);
-      activated.push(skill);
-      this.events.emitEvent({
-        type: "controller",
-        id: `skill_${skill.name}_${randomUUID()}`,
-        action: "skill_activated",
-        reason,
-        instruction: skill.name,
-        details: {
-          session_id: sessionId,
-          skill: skill.name,
-          path: skill.path,
-          allowed_tools: skill.allowedTools,
-          resource_paths: skill.resourcePaths
-        }
-      });
-    }
-    return activated;
+    return activateRunSkillsImpl(this as unknown as RuntimeHost, sessionId, skills, reason);
   }
 
   listPlugins(): PluginRecord[] {
@@ -1664,47 +575,17 @@ export class SwarmRuntime {
     return this.capabilityBroker.invoke(capabilityId, args, sessionId, options);
   }
 
-  private async runSlashCommandObjective(
-    objective: string,
-    input: {
+  private runSlashCommandObjective(objective: string, input: {
       capability: CapabilityDescriptor;
       args: Record<string, unknown>;
       sessionId?: string;
       taskId: string;
-    }
-  ): Promise<ToolResult> {
-    const result = await this.run(objective, {
-      mode: slashCommandRunMode(input.args),
-      sandboxMode: slashCommandSandboxMode(input.args),
-      maxTurns: positiveRunIntegerArg(input.args.maxTurns ?? input.args.max_turns),
-      maxToolCalls: positiveRunIntegerArg(input.args.maxToolCalls ?? input.args.max_tool_calls)
-    });
-    return {
-      action: input.capability.name,
-      status: toolStatusFromExecutionStatus(result.status),
-      summary: result.outcome?.final_summary ?? (firstLine(result.content) || `Slash command completed: ${input.capability.name}`),
-      content: result.content,
-      data: {
-        session_id: result.session_id,
-        outcome: result.outcome,
-        result_card: result.result_card
-      },
-      metadata: {
-        child_session_id: result.session_id,
-        status: result.status ?? "completed",
-        invoked_from_session_id: input.sessionId,
-        task_id: input.taskId
-      }
-    };
+    }): Promise<ToolResult> {
+    return runSlashCommandObjectiveImpl(this as unknown as RuntimeHost, objective, input);
   }
 
   createRuntimeBlackboardTools(): NonNullable<LocalToolContext["blackboard"]> {
-    return {
-      write: (action, context) => this.writeBlackboardViaEnvelope(action, context),
-      read: (action, context) => this.readBlackboardViaEnvelope(action, context),
-      search: (action, context) => this.searchBlackboardViaEnvelope(action, context),
-      list: (action, context) => this.listBlackboardViaEnvelope(action, context)
-    };
+    return createRuntimeBlackboardToolsImpl(this as unknown as RuntimeHost);
   }
 
   /**
@@ -1713,105 +594,11 @@ export class SwarmRuntime {
    * strict MCP config, or `borrowMesh: false`) has no lender to follow.
    */
   private createSwarmTools(): CodingLoopSwarm {
-    let tools: CodingLoopSwarm | undefined;
-    const load = (): CodingLoopSwarm | undefined => {
-      if (tools) return tools;
-      const factory = getSessionSwarmToolsFactory();
-      if (!factory) {
-        return undefined;
-      }
-      tools = factory({
-        mcp: () => this.capabilityPlane.listMcpServers(),
-        ...(this.capabilityPlane.mcp.borrowsMesh ? { refreshMcp: () => this.capabilityPlane.refreshBorrowedMcp() } : {})
-      });
-      return tools;
-    };
-    const unavailable = (action: string): ToolResult => ({
-      action,
-      status: "failed",
-      summary: "Session swarm tools are not registered in this process.",
-      content: "Session swarm tools are not registered in this process.",
-      errorCode: "SWARM_TOOLS_UNAVAILABLE",
-      retryable: false,
-      recoverable: false
-    });
-    return {
-      summary: async () => load()?.summary() ?? "",
-      directory: async (action) => load()?.directory(action) ?? unavailable(action.type),
-      read: async (action) => load()?.read(action) ?? unavailable(action.type),
-      dispatch: async (action) => load()?.dispatch(action) ?? unavailable(action.type)
-    };
+    return createSwarmToolsImpl(this as unknown as RuntimeHost);
   }
 
   createRuntimeAgentControlTools(): NonNullable<LocalToolContext["agentControl"]> {
-    return {
-      list: (action, context) => {
-        const limit = positiveLimit(action.limit, 30);
-        const parentSessionId = action.parent_session_id ?? context.sessionId;
-        const workers = (parentSessionId
-          ? this.workerStateStore.listByParent(parentSessionId)
-          : this.listRecentWorkersForWorkspace(limit))
-          .filter((worker) => !action.status || worker.status === action.status)
-          .slice(0, limit);
-        return {
-          action: action.type,
-          status: "success",
-          summary: `agent.list returned ${workers.length} worker${workers.length === 1 ? "" : "s"}`,
-          content: renderWorkerList(workers),
-          data: {
-            workers: workers.map(compactWorkerRecord),
-            parent_session_id: parentSessionId,
-            status: action.status
-          }
-        };
-      },
-      status: (action) => {
-        const worker = this.workerStateStore.get(action.worker_id);
-        if (!worker) {
-          return {
-            action: action.type,
-            status: "failed",
-            summary: `Unknown worker: ${action.worker_id}`,
-            errorCode: "WORKER_NOT_FOUND",
-            recoverable: true,
-            recoverySuggestion: "Call agent.list to find current worker ids, then retry with a valid worker_id."
-          };
-        }
-        return {
-          action: action.type,
-          status: "success",
-          summary: `${worker.worker_id} is ${worker.status}`,
-          content: renderWorkerDetailForTool(worker),
-          data: {
-            worker: compactWorkerRecord(worker),
-            worker_contract: this.getWorkerContract(worker.worker_id)
-          }
-        };
-      },
-      stop: (action) => {
-        const worker = this.workerStateStore.get(action.worker_id);
-        if (!worker) {
-          return {
-            action: action.type,
-            status: "failed",
-            summary: `Unknown worker: ${action.worker_id}`,
-            errorCode: "WORKER_NOT_FOUND",
-            recoverable: true,
-            recoverySuggestion: "Call agent.list to find current worker ids, then retry with a valid worker_id."
-          };
-        }
-        this.stopWorker(action.worker_id);
-        const stopped = this.workerStateStore.get(action.worker_id) ?? worker;
-        return {
-          action: action.type,
-          status: "success",
-          summary: `Stop requested for ${action.worker_id}`,
-          content: renderWorkerDetailForTool(stopped),
-          data: { worker: compactWorkerRecord(stopped) }
-        };
-      },
-      continue: (action) => this.continueAgent(action.worker_id, action.message, { runInBackground: action.run_in_background })
-    };
+    return createRuntimeAgentControlToolsImpl(this as unknown as RuntimeHost);
   }
 
   listMcpResources(serverId: string) {
@@ -1822,54 +609,16 @@ export class SwarmRuntime {
     return this.capabilityPlane.listMcpPrompts(serverId);
   }
 
-  async readMcpResource(serverId: string, uri: string, sessionId?: string): Promise<McpResourceReadResult> {
-    const capability = await this.findMcpMaterialCapability("mcp_resource", serverId, uri);
-    if (!capability) {
-      throw new Error(`Unknown MCP resource capability: ${serverId}:${uri}`);
-    }
-    const result = await this.invokeCapability(capability.id, { uri }, sessionId, {
-      taskId: `mcp.resource.${sanitizeKey(serverId)}.${sanitizeKey(uri).slice(0, 80)}`,
-      title: `Read MCP resource ${serverId}:${uri}`,
-      source: "runtime"
-    });
-    if (result.status === "failed") {
-      throw new Error(result.summary);
-    }
-    return (result.data ?? result.metadata ?? {}) as McpResourceReadResult;
+  readMcpResource(serverId: string, uri: string, sessionId?: string): Promise<McpResourceReadResult> {
+    return readMcpResourceImpl(this as unknown as RuntimeHost, serverId, uri, sessionId);
   }
 
-  async getMcpPrompt(serverId: string, name: string, args?: Record<string, string>, sessionId?: string): Promise<McpPromptGetResult> {
-    const capability = await this.findMcpMaterialCapability("mcp_prompt", serverId, name);
-    if (!capability) {
-      throw new Error(`Unknown MCP prompt capability: ${serverId}:${name}`);
-    }
-    const result = await this.invokeCapability(capability.id, { name, arguments: args }, sessionId, {
-      taskId: `mcp.prompt.${sanitizeKey(serverId)}.${sanitizeKey(name).slice(0, 80)}`,
-      title: `Get MCP prompt ${serverId}:${name}`,
-      source: "runtime"
-    });
-    if (result.status === "failed") {
-      throw new Error(result.summary);
-    }
-    return (result.data ?? result.metadata ?? {}) as McpPromptGetResult;
+  getMcpPrompt(serverId: string, name: string, args?: Record<string, string>, sessionId?: string): Promise<McpPromptGetResult> {
+    return getMcpPromptImpl(this as unknown as RuntimeHost, serverId, name, args, sessionId);
   }
 
-  private async findMcpMaterialCapability(
-    kind: "mcp_resource" | "mcp_prompt",
-    serverId: string,
-    nameOrUri: string
-  ): Promise<CapabilityDescriptor | undefined> {
-    const metadataKey = kind === "mcp_resource" ? "uri" : "prompt_name";
-    const capabilities = await this.listCapabilities({
-      kind,
-      providerId: `mcp:${serverId}`,
-      includeDisabled: true
-    });
-    return capabilities.find((capability) =>
-      capability.kind === kind &&
-      capability.metadata?.server_id === serverId &&
-      capability.metadata?.[metadataKey] === nameOrUri
-    );
+  private findMcpMaterialCapability(kind: "mcp_resource" | "mcp_prompt", serverId: string, nameOrUri: string): Promise<CapabilityDescriptor | undefined> {
+    return findMcpMaterialCapabilityImpl(this as unknown as RuntimeHost, kind, serverId, nameOrUri);
   }
 
   listHandoffs(limit = 20): HandoffSessionRecord[] {
@@ -1885,140 +634,19 @@ export class SwarmRuntime {
   }
 
   takeBackHandoff(handoffId: string): HandoffSessionRecord {
-    const existing = this.handoffStore.get(handoffId);
-    if (!existing) {
-      throw new Error(`Unknown handoff: ${handoffId}`);
-    }
-    if (existing.status !== "active") {
-      return existing;
-    }
-    const previousOwner = existing.owner_agent_id ?? `worker:${existing.worker_id}`;
-    const session = this.sessionStore.get(existing.parent_session_id);
-    const takeBackEnvelope = createEnvelope({
-      swarm_id: session?.swarm_id ?? `swarm_${existing.parent_session_id}`,
-      session_id: existing.parent_session_id,
-      task_id: existing.handoff_id,
-      from: { agent_id: "main_swarm", role: "controller" },
-      to: { agent_id: previousOwner, role: "worker" },
-      type: "handoff.take_back",
-      intent: "handoff.ownership.take_back",
-      payload: {
-        handoff_id: existing.handoff_id,
-        worker_id: existing.worker_id,
-        requester_agent_id: "main_swarm",
-        reason: "Taken back by main Swarm.",
-        previous_owner: previousOwner,
-        resulting_owner: "main_swarm",
-        owner_agent_id: previousOwner,
-        target_agent_spec_id: existing.target_agent_spec_id,
-        protocol: "local_handoff_ownership_protocol"
-      },
-      correlation_id: existing.request_envelope_id ?? existing.accept_envelope_id ?? existing.handoff_id,
-      reply_to: existing.accept_envelope_id ?? existing.request_envelope_id,
-      trace: {
-        trace_id: existing.parent_session_id,
-        span_id: `span_handoff_take_back_${randomUUID()}`
-      }
-    });
-    this.router.receive(takeBackEnvelope);
-    const handoff = this.handoffStore.takeBack(handoffId, {
-      requester_agent_id: "main_swarm",
-      reason: "Taken back by main Swarm.",
-      envelope_id: takeBackEnvelope.id
-    });
-    const worker = this.workerStateStore.requestStop(handoff.worker_id);
-    this.events.emitEvent({ type: "worker", worker, status: worker.status, message: "Handoff taken back by main Swarm." });
-    this.events.emitEvent({ type: "handoff_taken_back", handoff });
-    return handoff;
+    return takeBackHandoffImpl(this as unknown as RuntimeHost, handoffId);
   }
 
-  async continueAgent(workerId: string, message: string, options: { runInBackground?: boolean } = {}): Promise<ToolResult> {
-    const worker = this.workerStateStore.get(workerId);
-    if (!worker) {
-      throw new Error(`Unknown worker: ${workerId}`);
-    }
-    if (worker.status === "running" || worker.status === "pending") {
-      throw new Error(`Worker is still active: ${workerId}. Wait for it to finish or stop it before starting a continuation.`);
-    }
-    this.events.emitEvent({
-      type: "controller",
-      id: `worker_continue_${randomUUID()}`,
-      action: "worker_continuation",
-      reason: `Continuation requested for ${worker.worker_id}`,
-      instruction: message,
-      details: {
-        worker_id: worker.worker_id,
-        worker_status: worker.status,
-        worker_session_id: worker.worker_session_id,
-        handoff_id: worker.handoff_id
-      }
-    });
-    if (worker.handoff_id) {
-      this.events.emitEvent({
-        type: "handoff_message",
-        session_id: worker.parent_session_id,
-        handoff_id: worker.handoff_id,
-        worker_id: worker.worker_id,
-        message
-      });
-    }
-    const workspaceFreshness = this.renderWorkspaceFreshnessContract({
-      sessionId: worker.parent_session_id,
-      fileScope: worker.file_scope,
-      reason: "continuing a previous worker"
-    });
-    return this.invokeAgent({
-      parent_session_id: worker.parent_session_id,
-      requested_by: "main_swarm",
-      capability: worker.capability,
-      task: message,
-      context: [
-        workspaceFreshness,
-        `Continuation of worker ${worker.worker_id}.`,
-        worker.agent_spec_id ? `Previous agent spec: ${worker.agent_spec_id}.` : undefined,
-        worker.invocation_mode ? `Previous invocation mode: ${worker.invocation_mode}.` : undefined,
-        worker.handoff_id ? `Previous handoff: ${worker.handoff_id}.` : undefined,
-        worker.worker_session_id ? `Previous worker session: ${worker.worker_session_id}. Reuse its transcript as historical context, but refresh workspace facts before relying on it.` : undefined,
-        worker.task_packet ? `Previous task packet:\n${JSON.stringify(worker.task_packet, null, 2)}` : undefined,
-        worker.last_result ? `Previous result:\n${worker.last_result}` : undefined
-      ].filter(Boolean).join("\n\n"),
-      preferred_agent_spec_id: worker.agent_spec_id,
-      preferred_mode: options.runInBackground ? "parallel" : worker.invocation_mode === "handoff" ? "handoff" : "call_subagent",
-      file_scope: worker.file_scope,
-      prior_worker_session_id: worker.worker_session_id,
-      permission_snapshot: worker.task_packet?.permission_context,
-      spawn_reason: `Continuation requested for ${worker.worker_id}`
-    });
+  continueAgent(workerId: string, message: string, options: { runInBackground?: boolean } = {}): Promise<ToolResult> {
+    return continueAgentImpl(this as unknown as RuntimeHost, workerId, message, options);
   }
 
-  async selfReview(): Promise<SelfReviewResult> {
-    const result = await createSelfReview({
-      paths: getSwarmPaths(),
-      sessions: this.sessionStore.listRecent(20)
-    });
-    this.events.emitEvent({ type: "self_review", ...result });
-    return result;
+  selfReview(): Promise<SelfReviewResult> {
+    return selfReviewImpl(this as unknown as RuntimeHost);
   }
 
-  async improveSelf(): Promise<ExecutionResult> {
-    const review = await this.selfReview();
-    const objective = [
-      "Improve Swarm itself based on the following self-review evidence.",
-      "Keep changes focused, verify with npm run check, npm run build, and npm run evals when feasible.",
-      "Do not modify Swarm.md unless the user explicitly asks.",
-      "",
-      JSON.stringify(review, null, 2)
-    ].join("\n");
-    return this.executeRoute(
-      objective,
-      { mode: "coding_loop", confidence: 1, reason: "self-improvement command" },
-      {},
-      {
-        labels: ["self-improvement", "review"],
-        mode: "self_improvement",
-        source: "self"
-      }
-    );
+  improveSelf(): Promise<ExecutionResult> {
+    return improveSelfImpl(this as unknown as RuntimeHost);
   }
 
   listBlackboardEntries(sessionId?: string, query: { type?: BlackboardEntry["type"]; tag?: string; keyPrefix?: string; taskId?: string; agentId?: string } = {}): BlackboardEntry[] {
@@ -2054,1439 +682,42 @@ export class SwarmRuntime {
     audit: ReturnType<AuditStore["list"]>;
     usage: ReturnType<UsageStore["list"]>;
   } {
-    return {
-      task: this.taskGraphStore.get(sessionId).tasks.find((task) => task.task_id === taskId),
-      task_contract: this.getTaskContract(sessionId, taskId),
-      attempts: this.runAttemptStore.listByTask(sessionId, taskId),
-      blackboard: this.blackboardStore.query(sessionId, { taskId }),
-      trace: this.traceStore.list(sessionId).filter((envelope) => envelope.task_id === taskId),
-      audit: this.auditStore.list(sessionId, 200).filter((record) => record.task_id === taskId),
-      usage: this.usageStore.list(sessionId, 200).filter((record) => record.task_id === taskId)
-    };
+    return getTaskDetailImpl(this as unknown as RuntimeHost, sessionId, taskId);
   }
 
   getWorkSnapshot(sessionId: string): WorkSnapshot {
-    const row = this.sessionStore.get(sessionId);
-    if (!row) {
-      throw new Error(`Unknown session: ${sessionId}`);
-    }
-    const graph = this.getTaskGraph(sessionId);
-    const blackboard = this.blackboardStore.list(sessionId);
-    const attempts = this.runAttemptStore.list(sessionId);
-    const workspace = row.workspace_lease_id
-      ? this.workspaceLeaseStore.get(row.workspace_lease_id)
-      : this.workspaceLeaseStore.getBySession(sessionId);
-    const workers = this.workerStateStore.listByParent(sessionId);
-    const handoffs = this.handoffStore.listByParent(sessionId);
-    const finalOutcome = row.final_outcome_json
-      ? JSON.parse(row.final_outcome_json) as WorkSnapshot["final_outcome"]
-      : undefined;
-    const reviewEntry = [...blackboard].reverse().find((entry) => entry.type === "critique" && (entry.tags ?? []).includes("review"));
-    const verificationEntry = [...blackboard].reverse().find((entry) => entry.type === "evidence" && (entry.tags ?? []).includes("verify"));
-    const contextEntries = this.sessionContextStore.list(sessionId, 10_000);
-    const compactions = this.sessionContextStore.listCompactions(sessionId, 100);
-    const latestCompaction = compactions[0];
-    const lastContextEntry = contextEntries.at(-1);
-    const changedFiles = finalOutcome?.changed_files ?? uniqueStrings(
-      blackboard
-        .filter((entry) => (entry.tags ?? []).includes("workspace-change"))
-        .map((entry) => isRecord(entry.value) && typeof entry.value.path === "string" ? entry.value.path : undefined)
-    );
-    const checks = finalOutcome?.tests_run ?? uniqueStrings([
-      ...attempts
-        .filter((attempt) => attempt.kind === "verification" || attempt.kind === "tool_call")
-        .map((attempt) => typeof attempt.metadata.summary === "string" ? attempt.metadata.summary : undefined),
-      ...blackboard
-        .filter((entry) => (entry.tags ?? []).some((tag) => ["verify", "code.test", "code.lint", "git.diff"].includes(tag)))
-        .map((entry) => isRecord(entry.value) && typeof entry.value.summary === "string" ? entry.value.summary : undefined)
-    ]);
-    const counts: Record<string, number> = {};
-    for (const entry of blackboard) {
-      counts[entry.type] = (counts[entry.type] ?? 0) + 1;
-    }
-    return {
-      session: {
-        session_id: row.session_id,
-        swarm_id: row.swarm_id,
-        objective: row.objective,
-        status: row.status,
-        source: row.source_json ? JSON.parse(row.source_json) as WorkItem : undefined,
-        parent_session_id: row.parent_session_id ?? undefined,
-        workspace_lease_id: row.workspace_lease_id ?? workspace?.lease_id,
-        created_at: row.created_at,
-        updated_at: row.updated_at
-      },
-      workspace,
-      attempts,
-      workers,
-      graph,
-      blackboard_counts: counts,
-      changed_files: changedFiles,
-      checks,
-      review: reviewEntry?.value as ReviewResult | undefined,
-      verification: verificationEntry?.value,
-      usage_summary: this.usageStore.summarize(sessionId),
-      task_contracts: buildTaskContractSnapshot(graph.tasks),
-      work_contracts: buildWorkContractSnapshot({ workers, handoffs }),
-      context_summary: {
-        entries: contextEntries.length,
-        compactions: compactions.length,
-        health: contextEntries.length === 0 ? "empty" : compactions.length > 0 ? "compacted" : "active",
-        last_learned: lastContextEntry
-          ? {
-              entry_id: lastContextEntry.entry_id,
-              kind: lastContextEntry.kind,
-              role: lastContextEntry.role,
-              created_at: lastContextEntry.created_at
-            }
-          : undefined,
-        last_compacted_at: latestCompaction?.created_at,
-        latest_compaction: latestCompaction
-          ? {
-              compaction_id: latestCompaction.compaction_id,
-              pre_tokens: latestCompaction.pre_tokens,
-              post_tokens: latestCompaction.post_tokens,
-              strategy: latestCompaction.strategy,
-              created_at: latestCompaction.created_at
-            }
-          : undefined
-      },
-      final_outcome: finalOutcome
-    };
+    return getWorkSnapshotImpl(this as unknown as RuntimeHost, sessionId);
   }
 
   private liveControlDirectives(sessionId: string, limit = 8): string[] {
-    const entries = this.blackboardStore.list(sessionId)
-      .filter(isLiveControlDirectiveEntry)
-      .slice(-limit);
-    return entries.length ? entries.map(formatLiveControlDirective) : ["(none)"];
+    return liveControlDirectivesImpl(this as unknown as RuntimeHost, sessionId, limit);
   }
 
   private replayProtocolSection(sessionId: string): string[] {
-    const actors = this.agentActorStore
-      .list()
-      .filter((actor) => actorBelongsToReplaySession(this.agentActorStore, actor, sessionId));
-    const recentMessages = actors.flatMap((actor) => [
-      ...this.agentActorStore.listMailboxMessages(actor.actor_id, "inbox", { limit: 10 }),
-      ...this.agentActorStore.listMailboxMessages(actor.actor_id, "outbox", { limit: 10 })
-    ])
-      .filter((message) => message.session_id === sessionId)
-      .sort((left, right) => left.queued_at.localeCompare(right.queued_at))
-      .slice(-20);
-    const audit = auditLegacyDirectPaths();
-    return [
-      `Swarm Protocol Actors: ${actors.length}`,
-      ...(actors.length ? actors.map((actor) => formatReplayProtocolActor(actor, this.agentActorStore.mailbox(actor.actor_id))) : ["(none)"]),
-      "",
-      `Swarm Protocol Mailbox Messages: ${recentMessages.length}`,
-      ...(recentMessages.length ? recentMessages.map(formatReplayProtocolMailboxMessage) : ["(none)"]),
-      "",
-      `Swarm Protocol Legacy Audit: ${audit.status} exceptions=${audit.summary.exceptions} adapters=${audit.summary.adapters} warnings=${audit.summary.warnings}`,
-      ...(audit.exceptions.length ? audit.exceptions.map((entry) => `${entry.id} [${entry.status}] ${entry.area} -> ${entry.migration_task}`) : ["(none)"])
-    ];
+    return replayProtocolSectionImpl(this as unknown as RuntimeHost, sessionId);
   }
 
   replaySession(sessionId: string): string {
-    const snapshot = this.getWorkSnapshot(sessionId);
-    const approvals = this.listApprovalsForSessionFamily(sessionId, 100);
-    const audit = this.auditStore.list(sessionId, 100);
-    const trace = this.traceStore.list(sessionId);
-    const resumeHealth = buildResumeHealth(snapshot.attempts);
-    const workerContracts = [...snapshot.work_contracts.active_workers, ...snapshot.work_contracts.resumable_workers];
-    const handoffContracts = snapshot.work_contracts.active_handoffs;
-    const liveControlDirectives = this.liveControlDirectives(sessionId);
-    return [
-      `Source: ${snapshot.session.source?.source ?? "user"}${snapshot.session.source?.human_id ? ` ${snapshot.session.source.human_id}` : ""}`,
-      `${snapshot.session.session_id} [${snapshot.session.status}]`,
-      snapshot.session.objective,
-      "",
-      "Resume Health",
-      ...formatResumeHealth(resumeHealth),
-      "",
-      "Resume Work Contracts",
-      ...formatResumeWorkContracts(snapshot.work_contracts),
-      "",
-      "Live Control Directives",
-      ...liveControlDirectives,
-      "",
-      ...this.replayProtocolSection(sessionId),
-      "",
-      "Workspace",
-      snapshot.workspace ? `${snapshot.workspace.workspace_path} boundary=${snapshot.workspace.write_boundary}` : "(none)",
-      "",
-      `Attempts: ${snapshot.attempts.length}`,
-      ...snapshot.attempts.map((attempt) => `${attempt.started_at} ${attempt.kind} ${attempt.task_id ?? attempt.runner_id ?? "-"} [${attempt.status}] #${attempt.attempt} ${attempt.title ?? ""}${attempt.terminal_reason ? ` - ${attempt.terminal_reason}` : ""}`),
-      "",
-      `Tasks: ${snapshot.graph.tasks.length}`,
-      ...snapshot.graph.tasks.map((task) => `${task.task_id} [${task.status}] #${task.attempt} ${task.title}`),
-      "",
-      `Workers: ${workerContracts.length}`,
-      ...(workerContracts.length ? workerContracts.map(formatResumeWorkerContract) : ["(none)"]),
-      "",
-      `Handoffs: ${handoffContracts.length}`,
-      ...(handoffContracts.length ? handoffContracts.map(formatResumeHandoffContract) : ["(none)"]),
-      "",
-      `Changes: ${snapshot.changed_files.length}`,
-      ...(snapshot.changed_files.length ? snapshot.changed_files : ["(none)"]),
-      "",
-      `Verification: ${snapshot.checks.length}`,
-      ...(snapshot.checks.length ? snapshot.checks : ["(none)"]),
-      "",
-      `Review: ${snapshot.review ? `${snapshot.review.verdict} ${snapshot.review.score} - ${snapshot.review.summary}` : "(none)"}`,
-      "",
-      `Approvals: ${approvals.length}`,
-      ...approvals.slice(0, 20).map((approval) => `${approval.approval_id} [${approval.status}/${approval.risk_class}] ${approval.summary}`),
-      "",
-      `Audit: ${audit.length}`,
-      ...audit.slice(0, 30).map((record) => `${record.created_at} ${record.decision} ${record.action} ${record.task_id ?? ""}`),
-      "",
-      `Trace envelopes: ${trace.length}`,
-      ...trace.slice(-30).map((env) => `${env.created_at} ${env.type} ${env.task_id ?? ""} ${env.intent}`),
-      "",
-      "Context memory",
-      snapshot.context_summary
-        ? `entries=${snapshot.context_summary.entries} compactions=${snapshot.context_summary.compactions}${snapshot.context_summary.latest_compaction ? ` latest=${snapshot.context_summary.latest_compaction.compaction_id} ${snapshot.context_summary.latest_compaction.pre_tokens}->${snapshot.context_summary.latest_compaction.post_tokens}` : ""}`
-        : "(none)",
-      "",
-      `Usage: ${JSON.stringify(snapshot.usage_summary)}`,
-      "",
-      `Final: ${snapshot.final_outcome?.final_summary ?? "(none)"}`
-    ].join("\n");
+    return replaySessionImpl(this as unknown as RuntimeHost, sessionId);
   }
 
-  async forkSession(sessionId: string, message?: string): Promise<PlannedSession> {
-    const row = this.sessionStore.get(sessionId);
-    if (!row) {
-      throw new Error(`Unknown session: ${sessionId}`);
-    }
-    const objective = [
-      `Fork of ${sessionId}: ${row.objective}`,
-      message ? `New instruction: ${message}` : undefined,
-      "",
-      "Use the previous session as context, but create a fresh plan and do not assume previous side effects should be repeated."
-    ].filter(Boolean).join("\n");
-    const planned = await this.createPlan(objective);
-    this.writeBlackboardEvidence(planned.session.session_id, {
-      key: `fork.source.${sessionId}`,
-      type: "decision",
-      value: {
-        source_session_id: sessionId,
-        source_status: row.status,
-        message,
-        source_final_output: row.final_output?.slice(0, 4000)
-      },
-      tags: ["fork", sessionId],
-      created_by: { agent_id: "main_swarm", role: "controller" }
-    });
-    return planned;
+  forkSession(sessionId: string, message?: string): Promise<PlannedSession> {
+    return forkSessionImpl(this as unknown as RuntimeHost, sessionId, message);
   }
 
   private recordRuntimeEvent(event: Parameters<RuntimeEvents["emitEvent"]>[0]): void {
-    if (this.disposed) {
-      return;
-    }
-    try {
-      if (event.type === "plan") {
-        this.taskGraphStore.storePlan(event.session_id, event.plan);
-        return;
-      }
-      if (event.type === "approval") {
-        this.approvalStore.upsert(event.request, event.status);
-        const approvalEnvelope = approvalEnvelopeForRequest(event.request, event.status, {
-          actor_id: event.status === "pending" ? "policy_engine" : "local_user",
-          actor_role: event.status === "pending" ? "policy" : "operator",
-          decision_source: event.status === "pending" ? "runtime.approval.request" : "runtime.approval.decision",
-          swarm_id: event.request.session_id ? this.sessionStore.get(event.request.session_id)?.swarm_id : undefined
-        });
-        if (approvalEnvelope) {
-          this.router.receive(approvalEnvelope);
-        }
-        this.usageStore.append({
-          session_id: event.request.session_id,
-          task_id: event.request.task_id,
-          kind: "approval",
-          amount: 1,
-          unit: "count",
-          metadata: {
-            status: event.status,
-            action: event.request.action,
-            risk_class: event.request.risk_class,
-            governance: event.request.governance,
-            approval_envelope_id: approvalEnvelope?.id
-          }
-        });
-        this.auditStore.append({
-          session_id: event.request.session_id,
-          task_id: event.request.task_id,
-          actor_type: event.status === "pending" ? "policy" : "user",
-          actor_id: event.status === "pending" ? "policy_engine" : "local_user",
-          action: event.request.action,
-          resource: event.request,
-          risk_class: event.request.risk_class,
-          decision: event.status === "pending" ? "requested" : event.status,
-          reason: event.request.why_now
-        });
-        return;
-      }
-      if (event.type === "governance") {
-        const governanceEnvelope = event.envelope ?? approvalEnvelopeForGovernance(event.governance);
-        if (governanceEnvelope) {
-          this.router.receive(governanceEnvelope);
-        }
-        this.auditStore.append({
-          session_id: event.governance.actor_binding.session_id,
-          task_id: event.governance.actor_binding.task_id,
-          actor_type: "policy",
-          actor_id: event.governance.actor_id,
-          action: event.governance.action,
-          resource: { governance: event.governance, envelope_id: governanceEnvelope?.id },
-          risk_class: event.governance.risk_class,
-          decision: governanceAuditDecision(event.governance.status),
-          reason: event.governance.policy_evidence.join("; ")
-        });
-        return;
-      }
-      if (event.type === "session") {
-        if (event.parent_session_id) {
-          this.sessionStore.updateMetadata(event.session_id, { parent_session_id: event.parent_session_id });
-        }
-        if (event.objective) {
-          this.recordSessionContext(event.session_id, "objective", "user", event.objective, {
-            status: event.status,
-            parent_session_id: event.parent_session_id
-          });
-        }
-        return;
-      }
-      if (event.type === "queue" && event.session_id) {
-        this.recordSessionContext(event.session_id, "loop_activity", "system", `${event.queue} queue ${event.operation}: ${event.message ?? event.id ?? `size=${event.size}`}`, {
-          queue: event.queue,
-          operation: event.operation,
-          id: event.id,
-          size: event.size,
-          priority: event.priority
-        });
-        return;
-      }
-      if (event.type === "task_attempt" && event.session_id) {
-        this.recordSessionContext(event.session_id, "loop_activity", "system", `${event.status}: ${event.title}`, {
-          task_id: event.task_id,
-          attempt: event.attempt
-        });
-        this.runAttemptStore.upsert({
-          session_id: event.session_id,
-          task_id: event.task_id,
-          runner_id: event.task_id.startsWith("worker_loop_") ? "worker" : event.task_id.startsWith("coding_turn") ? "main_swarm" : undefined,
-          kind: event.task_id.startsWith("coding_turn") || event.task_id.includes("_turn_") ? "coding_turn" : "swarm_task",
-          status: normalizeAttemptStatus(event.status),
-          attempt: event.attempt,
-          title: event.title,
-          terminal_reason: event.status === "failed" ? event.title : undefined,
-          workspace_path: this.workspaceForSession(event.session_id)
-        });
-        return;
-      }
-      if (event.type === "tool_result") {
-        if (event.session_id) {
-          this.recordSessionContext(event.session_id, "tool_result", "tool", [
-            `${event.action}: ${event.summary}`,
-            event.content
-          ].filter(Boolean).join("\n"), {
-            task_id: event.task_id,
-            status: event.status ?? "success",
-            outputRef: event.outputRef,
-            errorCode: event.errorCode,
-            recoverySuggestion: event.recoverySuggestion,
-            recovery: event.recovery
-          });
-          const row = this.sessionStore.get(event.session_id);
-          this.taskGraphStore.upsertSyntheticTool({
-            session_id: event.session_id,
-            swarm_id: row?.swarm_id ?? `swarm_${event.session_id}`,
-            task_id: event.task_id,
-            title: event.title,
-            action: event.action,
-            status: event.status === "failed" ? "failed" : "completed",
-            attempt: event.attempt,
-            write_policy: event.write_policy,
-            file_scope: event.file_scope
-          });
-          this.usageStore.append({
-            session_id: event.session_id,
-            task_id: event.task_id,
-            kind: "tool_call",
-            amount: 1,
-            unit: "count",
-            metadata: {
-              action: event.action,
-              status: event.status ?? "success",
-              summary: event.summary,
-              capability_id: event.capability?.id,
-              provider_id: event.capability?.providerId,
-              permission: event.capability?.permissionName
-            }
-          });
-          this.auditStore.append({
-            session_id: event.session_id,
-            task_id: event.task_id,
-            trace_id: event.session_id,
-            actor_type: "tool",
-            actor_id: event.action,
-            action: event.action,
-            resource: {
-              capability_id: event.capability?.id,
-              provider_id: event.capability?.providerId,
-              permission: event.capability?.permissionName,
-              summary: event.summary,
-              outputRef: event.outputRef,
-              errorCode: event.errorCode,
-              recoverySuggestion: event.recoverySuggestion,
-              recovery: event.recovery
-            },
-            risk_class: event.capability?.riskClass ?? riskClassForActionName(event.action),
-            decision: event.status === "failed" ? "failed" : "executed",
-            reason: event.summary
-          });
-          this.runAttemptStore.upsert({
-            session_id: event.session_id,
-            task_id: event.task_id,
-            runner_id: event.action,
-            kind: "tool_call",
-            status: event.status === "failed" ? "failed" : "completed",
-            attempt: event.attempt ?? 0,
-            title: event.title,
-            terminal_reason: event.summary,
-            workspace_path: this.workspaceForSession(event.session_id),
-            error_code: event.errorCode,
-            recovery_suggestion: event.recoverySuggestion,
-            metadata: {
-              ...(event.metadata ?? {}),
-              action: event.action,
-              summary: event.summary,
-              capability_id: event.capability?.id,
-              provider_id: event.capability?.providerId,
-              permission: event.capability?.permissionName,
-              outputRef: event.outputRef,
-              recoverySuggestion: event.recoverySuggestion,
-              recovery: event.recovery,
-              status: event.status ?? "success"
-            }
-          });
-        } else {
-          this.usageStore.append({
-            task_id: event.task_id,
-            kind: "tool_call",
-            amount: 1,
-            unit: "count",
-            metadata: {
-              action: event.action,
-              status: event.status ?? "success",
-              summary: event.summary,
-              capability_id: event.capability?.id,
-              provider_id: event.capability?.providerId,
-              permission: event.capability?.permissionName
-            }
-          });
-          this.auditStore.append({
-            task_id: event.task_id,
-            actor_type: "tool",
-            actor_id: event.action,
-            action: event.action,
-            resource: {
-              capability_id: event.capability?.id,
-              provider_id: event.capability?.providerId,
-              permission: event.capability?.permissionName,
-              summary: event.summary,
-              outputRef: event.outputRef,
-              errorCode: event.errorCode,
-              recoverySuggestion: event.recoverySuggestion,
-              recovery: event.recovery
-            },
-            risk_class: event.capability?.riskClass ?? riskClassForActionName(event.action),
-            decision: event.status === "failed" ? "failed" : "executed",
-            reason: event.summary
-          });
-        }
-        return;
-      }
-      if (event.type === "provider_usage") {
-        this.recordProviderUsage(event.usage);
-        return;
-      }
-      if (event.type === "workspace_change") {
-        this.recordSessionContext(event.session_id, "workspace_change", "tool", `${event.change.operation} ${event.change.path}`, {
-          task_id: event.change.taskId,
-          beforeHash: event.change.beforeHash,
-          afterHash: event.change.afterHash
-        });
-        this.auditStore.append({
-          session_id: event.session_id,
-          task_id: event.change.taskId,
-          trace_id: event.session_id,
-          actor_type: "tool",
-          actor_id: "tool.file",
-          action: `file.${event.change.operation}`,
-          resource: event.change,
-          risk_class: "r1",
-          decision: "executed",
-          reason: `${event.change.operation} ${event.change.path}`
-        });
-        return;
-      }
-      if (event.type === "live_message" && event.session_id && event.status === "received") {
-        this.recordSessionContext(event.session_id, "user", "user", event.content, {
-          message_id: event.id
-        });
-        return;
-      }
-      if (event.type === "control") {
-        const sessionId = this.activeCodingLoopSessionId ?? this.activeSwarmSession?.session_id;
-        if (sessionId) {
-          this.recordSessionContext(sessionId, "loop_activity", "system", `${event.action}: ${event.instruction}`, {
-            message_id: event.message_id,
-            reason: event.reason
-          });
-        }
-        return;
-      }
-      if (event.type === "loop_activity") {
-        this.recordSessionContext(event.session_id, "loop_activity", "system", event.message, {
-          phase: event.phase,
-          turn: event.turn,
-          tool: event.tool,
-          task_id: event.task_id,
-          status: event.status,
-          summary: event.summary,
-          errorCode: event.errorCode,
-          recoverySuggestion: event.recoverySuggestion
-        });
-        return;
-      }
-      if (event.type === "agent_run_started") {
-        this.recordSessionContext(event.worker.parent_session_id, "worker", "worker", `Started ${event.worker.worker_id}: ${event.worker.objective}`, {
-          worker_id: event.worker.worker_id,
-          agent_spec_id: event.worker.agent_spec_id,
-          invocation_mode: event.worker.invocation_mode
-        });
-        this.runAttemptStore.upsert({
-          session_id: event.worker.parent_session_id,
-          task_id: event.worker.worker_id,
-          runner_id: event.worker.agent_spec_id ?? event.worker.capability,
-          kind: "worker_run",
-          status: "started",
-          attempt: 1,
-          title: event.worker.objective,
-          workspace_path: this.workspaceForSession(event.worker.parent_session_id),
-          metadata: {
-            worker_id: event.worker.worker_id,
-            agent_spec_id: event.worker.agent_spec_id,
-            invocation_mode: event.worker.invocation_mode,
-            task_packet: stripEphemeralAgentPersona(event.task_packet)
-          }
-        });
-        this.usageStore.append({
-          session_id: event.worker.parent_session_id,
-          task_id: event.worker.worker_id,
-          kind: "worker_spawn",
-          amount: 1,
-          unit: "count",
-          metadata: { agent_spec_id: event.worker.agent_spec_id, capability: event.worker.capability }
-        });
-        this.auditStore.append({
-          session_id: event.worker.parent_session_id,
-          task_id: event.worker.worker_id,
-          trace_id: event.worker.parent_session_id,
-          actor_type: "runtime",
-          actor_id: "main_swarm",
-          action: "agent.spawn",
-          resource: { worker_id: event.worker.worker_id, task_packet: stripEphemeralAgentPersona(event.task_packet) },
-          risk_class: "r1",
-          decision: "executed",
-          reason: event.worker.spawn_reason
-        });
-        return;
-      }
-      if (event.type === "agent_run_completed") {
-        this.recordSessionContext(event.worker.parent_session_id, "worker", "worker", `Completed ${event.worker.worker_id}: ${event.result}`, {
-          worker_id: event.worker.worker_id,
-          status: event.worker.status
-        });
-        this.runAttemptStore.upsert({
-          session_id: event.worker.parent_session_id,
-          task_id: event.worker.worker_id,
-          runner_id: event.worker.agent_spec_id ?? event.worker.capability,
-          kind: "worker_run",
-          status: event.worker.status === "failed" ? "failed" : event.worker.status === "stopped" ? "stopped" : "completed",
-          attempt: 1,
-          title: event.worker.objective,
-          terminal_reason: firstLine(event.result),
-          workspace_path: this.workspaceForSession(event.worker.parent_session_id),
-          metadata: {
-            result: event.result,
-            outcome: event.worker.outcome
-          }
-        });
-        return;
-      }
-      if (event.type === "review_started" || event.type === "verification_started") {
-        this.runAttemptStore.upsert({
-          session_id: event.session_id,
-          task_id: event.type === "review_started" ? "review.coding_loop" : "verification.coding_loop",
-          runner_id: event.type === "review_started" ? "reviewer" : "verifier",
-          kind: event.type === "review_started" ? "review" : "verification",
-          status: "started",
-          attempt: 1,
-          title: event.objective,
-          workspace_path: this.workspaceForSession(event.session_id)
-        });
-        return;
-      }
-      if (event.type === "review_completed") {
-        this.recordSessionContext(event.session_id, "summary", "system", `Review: ${event.result.verdict} ${event.result.score} - ${event.result.summary}`, {
-          target_task_id: event.result.target_task_id
-        });
-        this.runAttemptStore.upsert({
-          session_id: event.session_id,
-          task_id: "review.coding_loop",
-          runner_id: "reviewer",
-          kind: "review",
-          status: event.result.verdict === "reject" ? "failed" : "completed",
-          attempt: 1,
-          title: "Post-change review",
-          terminal_reason: event.result.summary,
-          workspace_path: this.workspaceForSession(event.session_id),
-          metadata: { result: event.result }
-        });
-        return;
-      }
-      if (event.type === "verification_completed") {
-        this.recordSessionContext(event.session_id, "summary", "system", `Verification: ${event.result.status} - ${event.result.summary}`);
-        this.runAttemptStore.upsert({
-          session_id: event.session_id,
-          task_id: "verification.coding_loop",
-          runner_id: "verifier",
-          kind: "verification",
-          status: event.result.status === "failed" ? "failed" : "completed",
-          attempt: 1,
-          title: "Post-change verification",
-          terminal_reason: event.result.summary,
-          workspace_path: this.workspaceForSession(event.session_id),
-          metadata: { result: event.result }
-        });
-        return;
-      }
-      if (event.type === "final") {
-        this.recordSessionContext(event.session_id, "final", "assistant", event.content, {
-          status: event.status ?? "completed",
-          artifact_path: event.artifact_path,
-          outcome: event.outcome
-        });
-        if (event.outcome) {
-          this.sessionStore.setFinalOutcome(event.session_id, event.outcome);
-        }
-        this.runAttemptStore.upsert({
-          session_id: event.session_id,
-          task_id: "final",
-          runner_id: "main_swarm",
-          kind: event.session_id.startsWith("chat_") ? "chat_response" : "coding_turn",
-          status: finalAttemptStatus(event.status),
-          attempt: 0,
-          title: "Final response",
-          terminal_reason: event.outcome?.final_summary ?? firstLine(event.content),
-          workspace_path: this.workspaceForSession(event.session_id),
-          metadata: {
-            artifact_path: event.artifact_path,
-            outcome: event.outcome
-          }
-        });
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.debug?.warn("runtime", `failed to persist runtime event ${event.type}: ${message}`);
-      // this.debug is null without SWARM_DEBUG, so the warn above is a no-op in
-      // production. Emit a visible log event so a dropped persistence (e.g. a
-      // final outcome lost to SQLITE_BUSY) is observable in the TUI/gateway.
-      this.events.emitEvent({
-        type: "log",
-        level: "warn",
-        message: `failed to persist runtime event ${event.type}: ${message}`
-      });
-    }
+    return recordRuntimeEventImpl(this as unknown as RuntimeHost, event);
   }
 
   private recordProviderUsage(usage: ProviderUsageReport): void {
-    if (this.disposed) {
-      return;
-    }
-    this.promptCacheUsageHistory.push(usage);
-    if (this.promptCacheUsageHistory.length > 200) {
-      this.promptCacheUsageHistory.splice(0, this.promptCacheUsageHistory.length - 200);
-    }
-    this.latestPromptCache = promptCacheStatusFromUsage(usage);
-    this.usageStore.append({
-      session_id: usage.sessionId,
-      task_id: usage.taskId,
-      kind: "llm_call",
-      amount: 1,
-      unit: "count",
-      metadata: usage
-    });
-    for (const [name, amount] of [
-      ["input", usage.inputTokens],
-      ["output", usage.outputTokens],
-      ["cached_input", usage.cachedInputTokens],
-      ["cache_creation_input", usage.cacheCreationInputTokens],
-      ["uncached_input", usage.uncachedInputTokens],
-      ["total_input_with_cache", usage.totalInputWithCacheTokens],
-      ["cacheable_prefix_estimate", usage.cacheablePrefixTokensEstimate]
-    ] as const) {
-      if (typeof amount !== "number" || amount <= 0) {
-        continue;
-      }
-      this.usageStore.append({
-        session_id: usage.sessionId,
-        task_id: usage.taskId,
-        kind: "llm_call",
-        amount,
-        unit: "tokens",
-        metadata: {
-          ...usage,
-          token_type: name
-        }
-      });
-    }
-    if (usage.promptCacheDiagnostics?.status === "changed" || usage.promptCacheDiagnostics?.status === "cache_miss") {
-      this.usageStore.append({
-        session_id: usage.sessionId,
-        task_id: usage.taskId,
-        kind: "llm_call",
-        amount: 1,
-        unit: "count",
-        metadata: {
-          ...usage,
-          event: "prompt_cache_diagnostic",
-          diagnostic_status: usage.promptCacheDiagnostics.status,
-          changed: usage.promptCacheDiagnostics.changed,
-          changed_sections: usage.promptCacheDiagnostics.changedSections,
-          miss_reason: usage.promptCacheDiagnostics.missReason,
-          scope: usage.promptCacheDiagnostics.scope
-        }
-      });
-    }
+    return recordProviderUsageImpl(this as unknown as RuntimeHost, usage);
   }
 
-  private async invokeAgent(request: AgentInvocationRequest): Promise<ToolResult> {
-    const roiDecision = evaluateDelegationRoi(request);
-    if (!roiDecision.allow) {
-      this.events.emitEvent({
-        type: "controller",
-        id: `delegate_roi_${randomUUID()}`,
-        action: "delegate_roi_gate",
-        reason: roiDecision.reason,
-        instruction: request.task
-      });
-      return {
-        action: "agent.delegate",
-        status: "failed",
-        summary: `Delegation skipped by ROI gate: ${roiDecision.reason}`,
-        content: roiDecision.reason,
-        errorCode: "DELEGATION_ROI_GATE",
-        retryable: false,
-        recoverable: true,
-        recoverySuggestion: "Keep this work in the main coding loop or provide a broader file scope / explicit parallel workstream.",
-        metadata: {
-          roi_gate: roiDecision,
-          request: {
-            capability: request.capability,
-            file_scope: request.file_scope ?? [],
-            preferred_agent_spec_id: request.preferred_agent_spec_id,
-            preferred_mode: request.preferred_mode
-          }
-        }
-      };
-    }
-    this.checkWorkerBudget(request.parent_session_id);
-    const workerLimits = this.workerLimits(request.parent_session_id);
-    const maxParallelTasks = Math.max(1, Math.min(workerLimits.maxAgents, workerLimits.maxParallelTasks));
-    const permissionSnapshot = request.permission_snapshot ?? snapshotAgentPermissionContext(this.settings);
-    const workerId = `worker_${randomUUID()}`;
-    const decision = await this.decideAgentSpawn(request);
-    const spec = this.getAgentSpec(decision.agent_spec_id) ?? this.getAgentSpec("researcher");
-    if (!spec) {
-      throw new Error("No agent specs are available.");
-    }
-    const workerDecision = withWorkerIdentityFallback(decision, workerId, request, spec);
-    const taskPacket = buildAgentTaskPacket(request, spec, workerDecision, permissionSnapshot);
-    taskPacket.relevant_context = [
-      this.renderWorkspaceFreshnessContract({
-        sessionId: request.parent_session_id,
-        fileScope: taskPacket.file_scope,
-        reason: "starting an internal worker from parent session context"
-      }),
-      taskPacket.relevant_context
-    ].filter(Boolean).join("\n\n");
-    const durableTaskPacket = stripEphemeralAgentPersona(taskPacket);
-    const durableDecision = stripEphemeralAgentDecision(workerDecision);
-    const handoffId = workerDecision.invocation_mode === "handoff" ? `handoff_${randomUUID()}` : undefined;
-    const activeWorkers = this.listActiveWorkers(request.parent_session_id);
-    const runningWorkers = activeWorkers.filter((item) => item.status === "running").length;
-    const pendingWorkers = activeWorkers.filter((item) => item.status === "pending").length;
-    const queuedForSlot = pendingWorkers > 0 || runningWorkers >= maxParallelTasks;
-    const initialBlockedReason = queuedForSlot
-      ? this.workerSlotBlockedReason(runningWorkers, maxParallelTasks, pendingWorkers + 1)
-      : undefined;
-    const worker = this.workerStateStore.create({
-      worker_id: workerId,
-      display_name: workerDecision.display_name,
-      role_title: workerDecision.role_title,
-      parent_session_id: request.parent_session_id,
-      capability: request.capability,
-      objective: request.task,
-      status: queuedForSlot ? "pending" : "running",
-      agent_spec_id: spec.id,
-      invocation_mode: workerDecision.invocation_mode,
-      handoff_id: handoffId,
-      file_scope: taskPacket.file_scope,
-      tool_budget: taskPacket.budget,
-      persona_snapshot: durableTaskPacket.persona_snapshot,
-      task_packet: durableTaskPacket,
-      output_contract: taskPacket.expected_output,
-      spawn_reason: workerDecision.reason || request.spawn_reason,
-      requested_by: request.requested_by,
-      blocked_reason: initialBlockedReason
-    });
-    this.events.emitEvent({
-      type: "agent_spawn_decision",
-      worker_id: workerId,
-      parent_session_id: request.parent_session_id,
-      decision: durableDecision,
-      task_packet: durableTaskPacket
-    });
-    this.writeBlackboardEvidence(request.parent_session_id, {
-      key: `decision.spawn.${workerId}`,
-      type: "decision",
-      value: { worker_id: workerId, decision: durableDecision, task_packet: durableTaskPacket },
-      tags: ["decision", "spawn", spec.id, workerDecision.invocation_mode],
-      created_by: { agent_id: "main_swarm", role: "controller" }
-    });
-    const ownership = await this.dispatchWorkerOwnershipAssignment({
-      worker,
-      spec,
-      request,
-      decision: durableDecision,
-      taskPacket: durableTaskPacket,
-      handoffId
-    });
-    if (!ownership.assignment_delivered) {
-      const message = `Worker assignment was not delivered to ${ownership.worker_actor_id}.`;
-      const failedWorker = this.workerStateStore.setResult({
-        worker_id: workerId,
-        status: "failed",
-        last_result: message
-      });
-      this.emitWorkerProtocolEnvelope(ownership, "task.reject", "worker.assignment.rejected", {
-        status: "rejected",
-        worker_status: failedWorker.status,
-        message,
-        reason: "assignment_not_delivered",
-        recoverable: true
-      });
-      this.events.emitEvent({ type: "worker", worker: failedWorker, status: failedWorker.status, message });
-      return {
-        action: "agent.delegate",
-        status: "failed",
-        summary: `${spec.name} rejected assignment: ${message}`,
-        content: message,
-        errorCode: "TASK_OWNERSHIP_REJECTED",
-        recoverable: true,
-        recoverySuggestion: "Retry the delegation after the worker actor mailbox is available.",
-        data: {
-          worker_id: workerId,
-          agent_spec_id: spec.id,
-          invocation_mode: workerDecision.invocation_mode,
-          handoff_id: handoffId,
-          capability: request.capability,
-          worker_status: failedWorker.status,
-          assignment_envelope_id: ownership.assignment.id
-        }
-      };
-    }
-    const runInBackground = workerDecision.invocation_mode === "parallel";
-    emitLegacyDirectInvokeAdapterTelemetry(this.events, {
-      worker_id: workerId,
-      worker_actor_id: ownership.worker_actor_id,
-      parent_session_id: request.parent_session_id,
-      agent_spec_id: spec.id,
-      invocation_mode: workerDecision.invocation_mode,
-      assignment_envelope_id: ownership.assignment.id
-    });
-    const executeWorker = async (): Promise<ToolResult> => {
-      let handoff: HandoffSessionRecord | undefined;
-      if (handoffId) {
-        const requestEnvelope = await this.dispatchHandoffProtocolEnvelope(
-          ownership,
-          "handoff.request",
-          "handoff.ownership.requested",
-          {
-            status: "requested",
-            requester_agent_id: request.requested_by,
-            requested_by: request.requested_by,
-            source_agent: request.requested_by,
-            target_agent_id: ownership.worker_actor_id,
-            scope: durableTaskPacket.file_scope,
-            lease_ttl_ms: HANDOFF_LEASE_TTL_MS,
-            lease_expires_at: new Date(Date.now() + HANDOFF_LEASE_TTL_MS).toISOString(),
-            reason: workerDecision.reason,
-            objective: request.task,
-            task_packet: durableTaskPacket
-          },
-          {
-            idempotencyKey: `${ownership.assignment.swarm_id}:${request.parent_session_id}:${handoffId}:handoff.request`
-          }
-        );
-        handoff = this.handoffStore.create({
-          handoff_id: handoffId,
-          worker_id: workerId,
-          parent_session_id: request.parent_session_id,
-          source_agent: request.requested_by,
-          target_agent_spec_id: spec.id,
-          reason: workerDecision.reason,
-          task_packet: durableTaskPacket,
-          requester_agent_id: request.requested_by,
-          scope: durableTaskPacket.file_scope,
-          lease_ttl_ms: HANDOFF_LEASE_TTL_MS,
-          request_envelope_id: requestEnvelope.id
-        });
-        this.events.emitEvent({ type: "handoff_started", handoff });
-      }
-      this.emitWorkerProtocolEnvelope(ownership, "task.accept", "worker.assignment.accepted", {
-        status: "accepted",
-        summary: `${spec.name} accepted ${workerDecision.invocation_mode} assignment.`,
-        worker_status: worker.status
-      });
-      if (handoff) {
-        const acceptEnvelope = this.receiveHandoffProtocolEnvelope(
-          ownership,
-          "handoff.accept",
-          "handoff.ownership.accepted",
-          {
-            status: "accepted",
-            summary: `${spec.name} accepted handoff ownership.`,
-            owner_agent_id: ownership.worker_actor_id,
-            requester_agent_id: handoff.requester_agent_id,
-            lease_ttl_ms: HANDOFF_LEASE_TTL_MS
-          },
-          {
-            replyTo: handoff.request_envelope_id
-          }
-        );
-        handoff = this.handoffStore.markAccepted({
-          handoff_id: handoff.handoff_id,
-          owner_agent_id: ownership.worker_actor_id,
-          envelope_id: acceptEnvelope.id,
-          lease_ttl_ms: HANDOFF_LEASE_TTL_MS
-        });
-      }
-      let runningWorker = worker;
-      if (queuedForSlot) {
-        this.emitWorkerProtocolEnvelope(ownership, "task.progress", "worker.assignment.queued", {
-          status: "pending",
-          summary: initialBlockedReason ?? "Worker is waiting for a worker slot.",
-          worker_status: "pending"
-        });
-        this.events.emitEvent({
-          type: "queue",
-          queue: "worker_slots",
-          operation: "enqueue",
-          id: workerId,
-          size: pendingWorkers + 1,
-          session_id: request.parent_session_id,
-          message: initialBlockedReason
-        });
-        this.events.emitEvent({
-          type: "worker",
-          worker,
-          status: worker.status,
-          message: worker.blocked_reason ?? `${spec.id}/${workerDecision.invocation_mode}: waiting for a worker slot`
-        });
-        const admittedWorker = await this.waitForWorkerSlot(request.parent_session_id, workerId, maxParallelTasks);
-        if (!admittedWorker || admittedWorker.status !== "running") {
-          const latestWorker = admittedWorker ?? this.workerStateStore.get(workerId) ?? worker;
-          const stopMessage = latestWorker.last_result
-            ?? latestWorker.blocked_reason
-            ?? "Worker stopped before it could start.";
-          this.emitWorkerProtocolEnvelope(
-            ownership,
-            latestWorker.status === "failed" ? "task.fail" : "task.cancel",
-            latestWorker.status === "failed" ? "worker.assignment.failed_before_start" : "worker.assignment.cancelled_before_start",
-            {
-              status: latestWorker.status,
-              summary: stopMessage,
-              message: stopMessage,
-              worker_status: latestWorker.status,
-              recoverable: latestWorker.status !== "failed"
-            }
-          );
-          const latestHandoff = handoff ? this.handoffStore.get(handoff.handoff_id) : undefined;
-          if (handoff && latestHandoff?.status !== "taken_back") {
-            const returnContract = {
-              output_contract: durableTaskPacket.expected_output,
-              checkpoint: latestHandoff?.last_checkpoint,
-              result: {
-                status: latestWorker.status,
-                summary: stopMessage,
-                content: stopMessage
-              },
-              worker_session_id: latestWorker.worker_session_id,
-              worker_status: latestWorker.status
-            };
-            const returnEnvelope = this.receiveHandoffProtocolEnvelope(
-              ownership,
-              "handoff.return",
-              "handoff.ownership.returned_before_start",
-              {
-                status: "failed",
-                summary: stopMessage,
-                result: stopMessage,
-                return_contract: returnContract,
-                checkpoint: returnContract.checkpoint,
-                worker_status: latestWorker.status,
-                worker_session_id: latestWorker.worker_session_id,
-                recoverable: latestWorker.status !== "failed"
-              },
-              {
-                replyTo: latestHandoff?.request_envelope_id
-              }
-            );
-            const failedHandoff = this.handoffStore.finish({
-              handoff_id: handoff.handoff_id,
-              status: "failed",
-              result: stopMessage,
-              envelope_id: returnEnvelope.id,
-              return_contract: returnContract
-            });
-            this.events.emitEvent({ type: "handoff_returned", handoff: failedHandoff, result: stopMessage });
-          }
-          return {
-            action: "agent.delegate",
-            status: latestWorker.status === "failed" ? "failed" : "partial",
-            summary: `${spec.name} ${latestWorker.status}: ${stopMessage}`,
-            content: stopMessage,
-            errorCode: latestWorker.status === "failed" ? "AGENT_RUN_FAILED" : "AGENT_RUN_STOPPED",
-            recoverable: latestWorker.status !== "failed",
-            data: {
-              worker_id: workerId,
-              agent_spec_id: spec.id,
-              invocation_mode: workerDecision.invocation_mode,
-              handoff_id: handoffId,
-              capability: request.capability,
-              worker_status: latestWorker.status
-            }
-          };
-        }
-        runningWorker = admittedWorker;
-      }
-
-      this.emitWorkerProtocolEnvelope(ownership, "task.start", "worker.execution.started", {
-        status: "running",
-        summary: `${spec.name} started ${workerDecision.invocation_mode} worker execution.`,
-        worker_status: runningWorker.status
-      });
-      this.events.emitEvent({ type: "agent_run_started", worker: runningWorker, task_packet: durableTaskPacket });
-      this.events.emitEvent({
-        type: "worker",
-        worker: runningWorker,
-        status: runningWorker.status,
-        message: `${spec.id}/${workerDecision.invocation_mode}: ${request.task}`
-      });
-
-      const workerSettings = settingsForAgentTask(this.settings, taskPacket);
-      const loopOptions: ConstructorParameters<typeof CodingAgentLoop>[0] = {
-        workspace: this.workspaceForSession(request.parent_session_id),
-        settings: workerSettings,
-        provider: this.provider,
-        events: this.events,
-        approvalHandler: this.approvalHandler,
-        role: "worker",
-        parentSessionId: request.parent_session_id,
-        workerId,
-      workerStore: this.workerStateStore,
-      toolReplacementStore: this.toolContentReplacementStore,
-      delegateDepth: 0,
-        maxTurns: taskPacket.budget.max_turns,
-        maxToolCalls: taskPacket.budget.max_tool_calls,
-        sessionObjective: request.task,
-      emitFinal: false,
-      emitProgress: false,
-      listModelCapabilities: () => this.listCapabilities({ modelVisible: true }),
-      invokeCapability: (capabilityId, args, sessionId, options) => this.invokeCapability(capabilityId, args, sessionId, options),
-      agentControl: this.createRuntimeAgentControlTools(),
-      durableContext: () => this.renderAgentDurableContext(request.parent_session_id, request.prior_worker_session_id),
-      agentMemoryContext: () => this.renderAgentMemoryForActor(ownership.worker_actor_id),
-        agentInstructions: renderAgentRuntimeInstructions(spec, workerDecision, taskPacket),
-        allowedTools: taskPacket.allowed_tools,
-        writePolicy: taskPacket.write_policy,
-        fileScope: taskPacket.file_scope,
-        onSessionStart: (sessionId, loopObjective) => {
-          if (!runInBackground) {
-            this.activeCodingLoopSessionId = sessionId;
-          }
-          this.ensureLoopSession(sessionId, loopObjective, request.parent_session_id);
-          const sessionLinkedWorker = this.workerStateStore.setResult({
-            worker_id: workerId,
-            status: "running",
-            worker_session_id: sessionId
-          });
-          this.events.emitEvent({
-            type: "worker",
-            worker: sessionLinkedWorker,
-            status: sessionLinkedWorker.status,
-            message: `Worker session ${sessionId} started.`
-          });
-          this.emitWorkerProtocolEnvelope(ownership, "task.checkpoint", "worker.session.started", {
-            kind: "checkpoint",
-            checkpoint: true,
-            status: "running",
-            summary: `Worker session ${sessionId} started.`,
-            worker_status: sessionLinkedWorker.status,
-            worker_session_id: sessionId
-          });
-          if (handoff) {
-            const checkpoint = {
-              kind: "worker_session_started",
-              summary: `Worker session ${sessionId} started.`,
-              worker_session_id: sessionId,
-              worker_status: sessionLinkedWorker.status
-            };
-            const checkpointEnvelope = this.receiveHandoffProtocolEnvelope(
-              ownership,
-              "handoff.checkpoint",
-              "handoff.ownership.checkpointed",
-              {
-                status: "running",
-                checkpoint,
-                summary: checkpoint.summary,
-                worker_session_id: sessionId,
-                worker_status: sessionLinkedWorker.status,
-                lease_ttl_ms: HANDOFF_LEASE_TTL_MS
-              },
-              {
-                replyTo: handoff.accept_envelope_id ?? handoff.request_envelope_id
-              }
-            );
-            handoff = this.handoffStore.checkpoint({
-              handoff_id: handoff.handoff_id,
-              checkpoint,
-              owner_agent_id: ownership.worker_actor_id,
-              envelope_id: checkpointEnvelope.id,
-              lease_ttl_ms: HANDOFF_LEASE_TTL_MS
-            });
-          }
-        },
-        onWorkspaceChange: (change) => this.recordWorkspaceChange(change.sessionId ?? request.parent_session_id, change),
-        onFileLock: (event) => this.recordFileLock(event)
-      };
-      // A spec or the delegating call can name an agent harness, which then runs the worker instead of Swarm's coding loop.
-      const harnessId = request.harness ?? spec.harness;
-      const workerLoop = harnessId ? harnessWorker({
-        harness: harnessId,
-        workspace: loopOptions.workspace,
-        spec,
-        instructions: renderAgentRuntimeInstructions(spec, workerDecision, taskPacket),
-        objective: request.task,
-        fileScope: taskPacket.file_scope,
-        budget: taskPacket.budget,
-        permissionMode: workerSettings.permissions.defaultMode,
-        approve: async (approval) => {
-          this.events.emitEvent({ type: "approval", request: approval, status: "pending" });
-          const approved = this.approvalHandler ? await this.approvalHandler(approval) : false;
-          this.events.emitEvent({ type: "approval", request: approval, status: approved ? "approved" : "denied" });
-          return approved;
-        },
-        stopped: () => this.workerStateStore.get(workerId)?.status === "stopped",
-        onSessionStart: loopOptions.onSessionStart!,
-        recordUsage: (sessionId, rows) => {
-          for (const row of rows) this.usageStore.append({ session_id: sessionId, task_id: workerId, ...row });
-        }
-      }) : new CodingAgentLoop(loopOptions);
-
-      try {
-        const result = await workerLoop.run(renderAgentTaskPrompt(taskPacket, workerDecision));
-        const latestWorker = this.workerStateStore.get(workerId);
-        const latestHandoff = handoff ? this.handoffStore.get(handoff.handoff_id) : undefined;
-        const stopped = latestWorker?.status === "stopped" || latestHandoff?.status === "taken_back";
-        const status = workerStatusFromExecutionStatus(result.status, stopped);
-
-        const compactedResult = await this.compactWorkerResultForParent({
-          parentSessionId: request.parent_session_id,
-          workerId,
-          workerSessionId: result.session_id,
-          specId: spec.id,
-          status,
-          content: result.content,
-          outcome: result.outcome
-        });
-        let finalHandoff = latestHandoff;
-        if (handoff && latestHandoff?.status !== "taken_back") {
-          const returnContract = {
-            output_contract: durableTaskPacket.expected_output,
-            checkpoint: latestHandoff?.last_checkpoint,
-            result: {
-              status,
-              summary: compactedResult.summary,
-              content: result.content,
-              output_ref: compactedResult.outputRef,
-              outcome: result.outcome
-            },
-            worker_session_id: result.session_id,
-            worker_status: status
-          };
-          const returnEnvelope = this.receiveHandoffProtocolEnvelope(
-            ownership,
-            "handoff.return",
-            status === "failed" ? "handoff.ownership.failed" : "handoff.ownership.returned",
-            {
-              status: status === "failed" ? "failed" : "returned",
-              summary: compactedResult.summary,
-              result: result.content,
-              content: result.content,
-              outputRef: compactedResult.outputRef,
-              return_contract: returnContract,
-              checkpoint: returnContract.checkpoint,
-              worker_session_id: result.session_id,
-              worker_status: status,
-              outcome: result.outcome,
-              recoverable: status !== "failed"
-            },
-            {
-              replyTo: latestHandoff?.accept_envelope_id ?? latestHandoff?.request_envelope_id
-            }
-          );
-          finalHandoff = this.handoffStore.finish({
-            handoff_id: handoff.handoff_id,
-            status: status === "failed" ? "failed" : "returned",
-            result: result.content,
-            envelope_id: returnEnvelope.id,
-            return_contract: returnContract
-          });
-          this.events.emitEvent({ type: "handoff_returned", handoff: finalHandoff, result: result.content });
-        }
-        const finalEnvelopeType = status === "failed" ? "task.fail" : status === "stopped" ? "task.cancel" : "task.result";
-        const finalEnvelope = this.emitWorkerProtocolEnvelope(
-          ownership,
-          finalEnvelopeType,
-          finalEnvelopeType === "task.result"
-            ? "worker.execution.completed"
-            : finalEnvelopeType === "task.cancel"
-              ? "worker.execution.cancelled"
-              : "worker.execution.failed",
-          {
-            status: status === "completed" ? "completed" : status,
-            summary: compactedResult.summary,
-            content: result.content,
-            outputRef: compactedResult.outputRef,
-            worker_session_id: result.session_id,
-            worker_status: status,
-            outcome: result.outcome,
-            recoverable: status !== "failed"
-          }
-        );
-        this.recordAgentMemoryFromWorkerResult({
-          actorId: ownership.worker_actor_id,
-          sessionId: result.session_id,
-          parentSessionId: request.parent_session_id,
-          taskId: workerId,
-          sourceEnvelopeId: finalEnvelope.id,
-          correlationId: finalEnvelope.correlation_id,
-          status,
-          summary: compactedResult.summary,
-          content: result.content,
-          capability: request.capability,
-          specId: spec.id,
-          outcome: result.outcome
-        });
-        const finalRecord = this.workerStateStore.setResult({
-          worker_id: workerId,
-          status,
-          worker_session_id: result.session_id,
-          last_result: result.content,
-          outcome: result.outcome
-        });
-        this.events.emitEvent({ type: "worker", worker: finalRecord, status: finalRecord.status, message: firstLine(result.content) });
-        this.events.emitEvent({ type: "agent_run_completed", worker: finalRecord, result: result.content });
-        return {
-          action: "agent.delegate",
-          status: delegatedToolStatus(status),
-          summary: `${spec.name} ${status}: ${compactedResult.summary}`,
-          content: compactedResult.content,
-          outputRef: compactedResult.outputRef,
-          data: {
-            worker_id: workerId,
-            worker_session_id: result.session_id,
-            agent_spec_id: spec.id,
-            invocation_mode: workerDecision.invocation_mode,
-            handoff_id: finalHandoff?.handoff_id,
-            capability: request.capability,
-            outcome: result.outcome,
-            worker_status: status,
-            result_ref: compactedResult.outputRef
-          }
-        };
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        const failedRecord = this.workerStateStore.setResult({
-          worker_id: workerId,
-          status: "failed",
-          last_result: message
-        });
-        this.events.emitEvent({ type: "worker", worker: failedRecord, status: failedRecord.status, message });
-        if (handoff) {
-          const latestHandoff = this.handoffStore.get(handoff.handoff_id);
-          const returnContract = {
-            output_contract: durableTaskPacket.expected_output,
-            checkpoint: latestHandoff?.last_checkpoint,
-            result: {
-              status: "failed",
-              summary: message,
-              content: message
-            },
-            worker_session_id: failedRecord.worker_session_id,
-            worker_status: failedRecord.status
-          };
-          const returnEnvelope = this.receiveHandoffProtocolEnvelope(
-            ownership,
-            "handoff.return",
-            "handoff.ownership.failed",
-            {
-              status: "failed",
-              summary: message,
-              result: message,
-              error: message,
-              return_contract: returnContract,
-              checkpoint: returnContract.checkpoint,
-              worker_session_id: failedRecord.worker_session_id,
-              worker_status: failedRecord.status,
-              recoverable: true
-            },
-            {
-              replyTo: latestHandoff?.accept_envelope_id ?? latestHandoff?.request_envelope_id
-            }
-          );
-          const failedHandoff = this.handoffStore.finish({
-            handoff_id: handoff.handoff_id,
-            status: "failed",
-            result: message,
-            envelope_id: returnEnvelope.id,
-            return_contract: returnContract
-          });
-          this.events.emitEvent({ type: "handoff_returned", handoff: failedHandoff, result: message });
-        }
-        const failureEnvelope = this.emitWorkerProtocolEnvelope(ownership, "task.fail", "worker.execution.failed", {
-          status: "failed",
-          summary: message,
-          message,
-          error: message,
-          worker_status: failedRecord.status,
-          recoverable: true
-        });
-        this.recordAgentMemoryFromWorkerResult({
-          actorId: ownership.worker_actor_id,
-          sessionId: failedRecord.worker_session_id ?? request.parent_session_id,
-          parentSessionId: request.parent_session_id,
-          taskId: workerId,
-          sourceEnvelopeId: failureEnvelope.id,
-          correlationId: failureEnvelope.correlation_id,
-          status: "failed",
-          summary: message,
-          content: message,
-          capability: request.capability,
-          specId: spec.id
-        });
-        return {
-          action: "agent.delegate",
-          status: "failed",
-          summary: `${spec.name} failed: ${message}`,
-          content: message,
-          errorCode: "AGENT_RUN_FAILED",
-          recoverable: true,
-          data: {
-            worker_id: workerId,
-            agent_spec_id: spec.id,
-            invocation_mode: workerDecision.invocation_mode,
-            handoff_id: handoff?.handoff_id,
-            capability: request.capability
-          }
-        };
-      }
-    };
-
-    if (runInBackground) {
-      void executeWorker().catch((error) => {
-        const message = error instanceof Error ? error.message : String(error);
-        const existing = this.workerStateStore.get(workerId);
-        if (!existing) {
-          this.events.emitEvent({ type: "log", level: "error", message: `Background worker ${workerId} failed before registration: ${message}` });
-          return;
-        }
-        const failedRecord = this.workerStateStore.setResult({
-          worker_id: workerId,
-          status: "failed",
-          last_result: message
-        });
-        const failureEnvelope = this.emitWorkerProtocolEnvelope(ownership, "task.fail", "worker.execution.failed", {
-          status: "failed",
-          summary: message,
-          message,
-          error: message,
-          worker_status: failedRecord.status,
-          recoverable: true
-        });
-        this.recordAgentMemoryFromWorkerResult({
-          actorId: ownership.worker_actor_id,
-          sessionId: failedRecord.worker_session_id ?? request.parent_session_id,
-          parentSessionId: request.parent_session_id,
-          taskId: workerId,
-          sourceEnvelopeId: failureEnvelope.id,
-          correlationId: failureEnvelope.correlation_id,
-          status: "failed",
-          summary: message,
-          content: message,
-          capability: request.capability,
-          specId: spec.id
-        });
-        this.events.emitEvent({ type: "worker", worker: failedRecord, status: failedRecord.status, message });
-        this.events.emitEvent({ type: "agent_run_completed", worker: failedRecord, result: message });
-      });
-      const currentWorker = this.workerStateStore.get(workerId) ?? worker;
-      const stateLine = currentWorker.status === "pending" && currentWorker.blocked_reason
-        ? `Current state: pending (${currentWorker.blocked_reason})`
-        : `Current state: ${currentWorker.status}`;
-      return {
-        action: "agent.delegate",
-        status: "partial",
-        summary: `${spec.name} launched in background: ${workerId}`,
-        content: [
-          `Background worker launched: ${workerId}`,
-          `Agent: ${currentWorker.display_name} (${spec.id}/${workerDecision.invocation_mode})`,
-          stateLine,
-          "The main agent can continue. Completion will be recorded in worker state, session memory, and runtime events."
-        ].join("\n"),
-        data: {
-          worker_id: workerId,
-          agent_spec_id: spec.id,
-          invocation_mode: workerDecision.invocation_mode,
-          handoff_id: handoffId,
-          capability: request.capability,
-          worker_status: currentWorker.status,
-          background: true
-        }
-      };
-    }
-
-    return executeWorker();
+  private invokeAgent(request: AgentInvocationRequest): Promise<ToolResult> {
+    return invokeAgentImpl(this as unknown as RuntimeHost, request);
   }
 
-  private async dispatchWorkerOwnershipAssignment(input: {
+  private dispatchWorkerOwnershipAssignment(input: {
     worker: WorkerRecord;
     spec: AgentSpec;
     request: AgentInvocationRequest;
@@ -3494,220 +725,23 @@ export class SwarmRuntime {
     taskPacket: AgentTaskPacket;
     handoffId?: string;
   }): Promise<WorkerOwnershipProtocol> {
-    const workerActorId = `worker:${input.worker.worker_id}`;
-    const session = this.sessionStore.get(input.request.parent_session_id);
-    const swarmId = session?.swarm_id ?? `swarm_${input.request.parent_session_id}`;
-    this.registry.register({
-      agent_id: workerActorId,
-      name: input.worker.display_name,
-      role: input.worker.role_title ?? input.spec.role,
-      capabilities: uniqueStrings([input.request.capability, input.spec.id, ...input.spec.capabilities]),
-      status: "idle",
-      load: {
-        running_tasks: 0,
-        max_tasks: 1
-      },
-      reliability: {
-        success_rate: 1,
-        avg_latency_ms: 0
-      },
-      metadata: {
-        kind: "local_worker_adapter",
-        worker_id: input.worker.worker_id,
-        parent_session_id: input.request.parent_session_id,
-        agent_spec_id: input.spec.id,
-        invocation_mode: input.decision.invocation_mode,
-        handoff_id: input.handoffId,
-        write_policy: input.taskPacket.write_policy,
-        file_scope: input.taskPacket.file_scope
-      }
-    });
-
-    const assignment = createEnvelope({
-      swarm_id: swarmId,
-      session_id: input.request.parent_session_id,
-      task_id: input.worker.worker_id,
-      from: { agent_id: "main_swarm", role: "controller" },
-      to: { agent_id: workerActorId, role: input.spec.role, capability: input.request.capability },
-      type: "task.assign",
-      intent: "worker.assignment",
-      idempotency_key: `${swarmId}:${input.request.parent_session_id}:${input.worker.worker_id}:task.assign`,
-      payload: {
-        worker_id: input.worker.worker_id,
-        owner_agent_id: workerActorId,
-        parent_session_id: input.request.parent_session_id,
-        capability: input.request.capability,
-        objective: input.request.task,
-        agent_spec_id: input.spec.id,
-        invocation_mode: input.decision.invocation_mode,
-        handoff_id: input.handoffId,
-        decision: input.decision,
-        task_packet: input.taskPacket,
-        file_scope: input.taskPacket.file_scope,
-        write_policy: input.taskPacket.write_policy,
-        requested_by: input.request.requested_by,
-        spawn_reason: input.request.spawn_reason,
-        protocol: "local_worker_actor_adapter"
-      },
-      routing: { mode: "direct" },
-      trace: {
-        trace_id: input.request.parent_session_id,
-        span_id: `span_worker_assign_${input.worker.worker_id}`
-      }
-    });
-
-    try {
-      await this.router.dispatch(assignment);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.events.emitEvent({ type: "log", level: "warn", message: `Worker assignment dispatch failed for ${input.worker.worker_id}: ${message}` });
-    }
-
-    const assignmentDelivered = this.agentActorStore
-      .listMailboxMessages(workerActorId, "inbox", { limit: 50 })
-      .some((message) =>
-        message.envelope_id === assignment.id &&
-        (message.status === "delivered" || message.status === "acked")
-      );
-
-    return {
-      worker_id: input.worker.worker_id,
-      worker_actor_id: workerActorId,
-      assignment,
-      assignment_delivered: assignmentDelivered,
-      capability: input.request.capability,
-      agent_spec_id: input.spec.id,
-      invocation_mode: input.decision.invocation_mode,
-      handoff_id: input.handoffId
-    };
+    return dispatchWorkerOwnershipAssignmentImpl(this as unknown as RuntimeHost, input);
   }
 
-  private emitWorkerProtocolEnvelope(
-    ownership: WorkerOwnershipProtocol,
-    type: SwarmEnvelope["type"],
-    intent: string,
-    payload: Record<string, unknown>
-  ): SwarmEnvelope {
-    const envelope = createEnvelope({
-      swarm_id: ownership.assignment.swarm_id,
-      session_id: ownership.assignment.session_id,
-      task_id: ownership.assignment.task_id,
-      from: { agent_id: ownership.worker_actor_id, role: "worker", capability: ownership.capability },
-      to: { agent_id: "main_swarm", role: "controller" },
-      type,
-      intent,
-      payload: {
-        worker_id: ownership.worker_id,
-        owner_agent_id: ownership.worker_actor_id,
-        agent_spec_id: ownership.agent_spec_id,
-        invocation_mode: ownership.invocation_mode,
-        handoff_id: ownership.handoff_id,
-        assignment_envelope_id: ownership.assignment.id,
-        protocol: "local_worker_actor_adapter",
-        ...payload
-      },
-      correlation_id: ownership.assignment.correlation_id ?? ownership.assignment.id,
-      reply_to: ownership.assignment.id,
-      trace: {
-        trace_id: ownership.assignment.trace?.trace_id ?? ownership.assignment.session_id,
-        span_id: `span_worker_${type.replace(/[^a-z0-9]+/gi, "_")}_${randomUUID()}`,
-        parent_span_id: ownership.assignment.trace?.span_id
-      }
-    });
-    this.router.receive(envelope);
-    return envelope;
+  private emitWorkerProtocolEnvelope(ownership: WorkerOwnershipProtocol, type: SwarmEnvelope["type"], intent: string, payload: Record<string, unknown>): SwarmEnvelope {
+    return emitWorkerProtocolEnvelopeImpl(this as unknown as RuntimeHost, ownership, type, intent, payload);
   }
 
-  private async dispatchHandoffProtocolEnvelope(
-    ownership: WorkerOwnershipProtocol,
-    type: SwarmEnvelope["type"],
-    intent: string,
-    payload: Record<string, unknown>,
-    options: { replyTo?: string; correlationId?: string; idempotencyKey?: string } = {}
-  ): Promise<SwarmEnvelope> {
-    const envelope = this.createHandoffProtocolEnvelope(
-      ownership,
-      type,
-      intent,
-      payload,
-      "main_to_worker",
-      options
-    );
-    try {
-      await this.router.dispatch(envelope);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.events.emitEvent({ type: "log", level: "warn", message: `Handoff protocol dispatch failed for ${ownership.handoff_id ?? ownership.worker_id}: ${message}` });
-    }
-    return envelope;
+  private dispatchHandoffProtocolEnvelope(ownership: WorkerOwnershipProtocol, type: SwarmEnvelope["type"], intent: string, payload: Record<string, unknown>, options: { replyTo?: string; correlationId?: string; idempotencyKey?: string } = {}): Promise<SwarmEnvelope> {
+    return dispatchHandoffProtocolEnvelopeImpl(this as unknown as RuntimeHost, ownership, type, intent, payload, options);
   }
 
-  private receiveHandoffProtocolEnvelope(
-    ownership: WorkerOwnershipProtocol,
-    type: SwarmEnvelope["type"],
-    intent: string,
-    payload: Record<string, unknown>,
-    options: { replyTo?: string; correlationId?: string; idempotencyKey?: string } = {}
-  ): SwarmEnvelope {
-    const envelope = this.createHandoffProtocolEnvelope(
-      ownership,
-      type,
-      intent,
-      payload,
-      "worker_to_main",
-      options
-    );
-    this.router.receive(envelope);
-    return envelope;
+  private receiveHandoffProtocolEnvelope(ownership: WorkerOwnershipProtocol, type: SwarmEnvelope["type"], intent: string, payload: Record<string, unknown>, options: { replyTo?: string; correlationId?: string; idempotencyKey?: string } = {}): SwarmEnvelope {
+    return receiveHandoffProtocolEnvelopeImpl(this as unknown as RuntimeHost, ownership, type, intent, payload, options);
   }
 
-  private createHandoffProtocolEnvelope(
-    ownership: WorkerOwnershipProtocol,
-    type: SwarmEnvelope["type"],
-    intent: string,
-    payload: Record<string, unknown>,
-    direction: HandoffEnvelopeDirection,
-    options: { replyTo?: string; correlationId?: string; idempotencyKey?: string } = {}
-  ): SwarmEnvelope {
-    const handoffId = ownership.handoff_id;
-    if (!handoffId) {
-      throw new Error(`Cannot emit ${type} without a handoff id.`);
-    }
-    const from = direction === "main_to_worker"
-      ? { agent_id: "main_swarm", role: "controller" }
-      : { agent_id: ownership.worker_actor_id, role: "worker", capability: ownership.capability };
-    const to = direction === "main_to_worker"
-      ? { agent_id: ownership.worker_actor_id, role: "worker", capability: ownership.capability }
-      : { agent_id: "main_swarm", role: "controller" };
-    return createEnvelope({
-      swarm_id: ownership.assignment.swarm_id,
-      session_id: ownership.assignment.session_id,
-      task_id: handoffId,
-      from,
-      to,
-      type,
-      intent,
-      payload: {
-        handoff_id: handoffId,
-        worker_id: ownership.worker_id,
-        target_agent_id: ownership.worker_actor_id,
-        agent_spec_id: ownership.agent_spec_id,
-        target_agent_spec_id: ownership.agent_spec_id,
-        invocation_mode: ownership.invocation_mode,
-        assignment_envelope_id: ownership.assignment.id,
-        protocol: "local_handoff_ownership_protocol",
-        ...payload
-      },
-      correlation_id: options.correlationId ?? options.replyTo ?? ownership.assignment.id,
-      reply_to: options.replyTo,
-      idempotency_key: options.idempotencyKey,
-      routing: direction === "main_to_worker" ? { mode: "direct" } : undefined,
-      trace: {
-        trace_id: ownership.assignment.trace?.trace_id ?? ownership.assignment.session_id,
-        span_id: `span_handoff_${type.replace(/[^a-z0-9]+/gi, "_")}_${randomUUID()}`,
-        parent_span_id: ownership.assignment.trace?.span_id
-      }
-    });
+  private createHandoffProtocolEnvelope(ownership: WorkerOwnershipProtocol, type: SwarmEnvelope["type"], intent: string, payload: Record<string, unknown>, direction: HandoffEnvelopeDirection, options: { replyTo?: string; correlationId?: string; idempotencyKey?: string } = {}): SwarmEnvelope {
+    return createHandoffProtocolEnvelopeImpl(this as unknown as RuntimeHost, ownership, type, intent, payload, direction, options);
   }
 
   private workspaceForSession(sessionId: string): string {
@@ -3722,7 +756,7 @@ export class SwarmRuntime {
     return lease?.workspace_path ?? this.workspace;
   }
 
-  private async compactWorkerResultForParent(input: {
+  private compactWorkerResultForParent(input: {
     parentSessionId: string;
     workerId: string;
     workerSessionId: string;
@@ -3731,34 +765,7 @@ export class SwarmRuntime {
     content: string;
     outcome?: SessionOutcome;
   }): Promise<{ summary: string; content: string; outputRef: string }> {
-    const ref = await writeTaskOutput({
-      sessionId: input.parentSessionId,
-      taskId: `${input.workerId}.result`,
-      attempt: 0,
-      content: input.content
-    });
-    const outcome = input.outcome;
-    const changed = outcome?.changed_files?.length
-      ? `Changed files: ${outcome.changed_files.slice(0, 12).join(", ")}${outcome.changed_files.length > 12 ? `, +${outcome.changed_files.length - 12}` : ""}`
-      : undefined;
-    const tests = outcome?.tests_run?.length
-      ? `Tests run: ${outcome.tests_run.slice(0, 8).join("; ")}${outcome.tests_run.length > 8 ? `; +${outcome.tests_run.length - 8}` : ""}`
-      : undefined;
-    const artifacts = outcome?.intermediate_artifacts?.length
-      ? `Artifacts: ${outcome.intermediate_artifacts.slice(0, 8).join(", ")}${outcome.intermediate_artifacts.length > 8 ? `, +${outcome.intermediate_artifacts.length - 8}` : ""}`
-      : undefined;
-    const summary = firstLine(outcome?.final_summary ?? input.content) || `${input.specId} ${input.status}`;
-    const question = outcome?.human_action ? `Needs the user's decision: ${outcome.human_action}` : undefined;
-    const content = [
-      `Worker ${input.workerId} (${input.specId}) ${input.status}: ${summary}`,
-      question,
-      `Worker session: ${input.workerSessionId}`,
-      changed,
-      tests,
-      artifacts,
-      `Full worker result: ${ref.path}`
-    ].filter(Boolean).join("\n");
-    return { summary, content, outputRef: ref.path };
+    return compactWorkerResultForParentImpl(this as unknown as RuntimeHost, input);
   }
 
   private workspaceForRecordSession(sessionId: string | undefined, persistedWorkspace?: string): string {
@@ -3769,33 +776,11 @@ export class SwarmRuntime {
   }
 
   private renderDurableContextForSession(sessionId: string, budget: Partial<SessionContextBudget> = {}): string {
-    const sessionMemory = this.sessionContextStore.renderForSession(sessionId, budget);
-    const entries = this.blackboardStore.query(sessionId, { tag: "durable-context" });
-    const durableEntries = entries
-      .filter((entry) => entry.key.startsWith("durable_context."))
-      .slice(-8)
-      .map((entry) => {
-        const value = isRecord(entry.value) ? entry.value : {};
-        if (value.kind === "skill") {
-          return [
-            `Active skill: ${String(value.title ?? value.name ?? entry.key)}`,
-            typeof value.description === "string" ? value.description : undefined,
-            typeof value.content === "string" ? value.content : undefined
-          ].filter(Boolean).join("\n");
-        }
-        return JSON.stringify(entry.value, null, 2);
-      });
-    if (!sessionMemory && durableEntries.length === 0) {
-      return "";
-    }
-    return [
-      sessionMemory ? `WorkSession context memory:\n${sessionMemory}` : undefined,
-      durableEntries.length ? `Pinned durable context:\n${durableEntries.join("\n\n")}` : undefined
-    ].filter(Boolean).join("\n\n");
+    return renderDurableContextForSessionImpl(this as unknown as RuntimeHost, sessionId, budget);
   }
 
   private renderAgentMemoryForActor(actorId: string): string {
-    return this.agentMemoryStore.renderForPrompt(actorId);
+    return renderAgentMemoryForActorImpl(this as unknown as RuntimeHost, actorId);
   }
 
   getAgentMemoryProjection(actorId: string): ReturnType<AgentMemoryStore["project"]> {
@@ -3833,92 +818,23 @@ export class SwarmRuntime {
     specId: string;
     outcome?: SessionOutcome;
   }): void {
-    try {
-      this.agentMemoryStore.append({
-        actor_id: input.actorId,
-        session_id: input.sessionId,
-        task_id: input.taskId,
-        kind: input.status === "failed" ? "failure_pattern" : "task_experience",
-        content: input.content,
-        summary: `${input.status}: ${input.summary}`,
-        tags: ["worker", input.status, input.capability, input.specId],
-        trusted_tools: input.outcome?.tests_run?.length ? ["code.test"] : [],
-        source_envelope_id: input.sourceEnvelopeId,
-        correlation_id: input.correlationId,
-        retention_policy: "long_term",
-        metadata: {
-          parent_session_id: input.parentSessionId,
-          worker_session_id: input.sessionId,
-          capability: input.capability,
-          agent_spec_id: input.specId,
-          changed_files: input.outcome?.changed_files,
-          tests_run: input.outcome?.tests_run,
-          final_summary: input.outcome?.final_summary
-        }
-      });
-    } catch (error) {
-      this.events.emitEvent({
-        type: "log",
-        level: "warn",
-        message: `Agent memory write skipped for ${input.actorId}: ${error instanceof Error ? error.message : String(error)}`
-      });
-    }
+    return recordAgentMemoryFromWorkerResultImpl(this as unknown as RuntimeHost, input);
   }
 
   private renderTuiChatMemoryForPrompt(sessionId: string): string {
-    return this.sessionContextStore.renderForSession(sessionId, TUI_CHAT_CONTEXT_BUDGET);
+    return renderTuiChatMemoryForPromptImpl(this as unknown as RuntimeHost, sessionId);
   }
 
-  private mirrorResultToTuiChatMemory(
-    tuiChatSessionId: string | undefined,
-    objective: string,
-    result: ExecutionResult,
-    status: SwarmSession["status"]
-  ): void {
-    const sessionId = tuiChatSessionId?.trim();
-    if (!sessionId || sessionId === result.session_id) {
-      return;
-    }
-    this.ensureTuiChatSession(sessionId);
-    this.recordSessionContext(sessionId, "user", "user", objective, {
-      source: "runtime.run",
-      route: "coding_loop",
-      child_session_id: result.session_id
-    });
-    this.recordSessionContext(sessionId, "final", "assistant", result.content, {
-      source: "runtime.run",
-      route: "coding_loop",
-      child_session_id: result.session_id,
-      status,
-      outcome: result.outcome
-    });
+  private mirrorResultToTuiChatMemory(tuiChatSessionId: string | undefined, objective: string, result: ExecutionResult, status: SwarmSession["status"]): void {
+    return mirrorResultToTuiChatMemoryImpl(this as unknown as RuntimeHost, tuiChatSessionId, objective, result, status);
   }
 
   private renderAgentDurableContext(parentSessionId: string, priorWorkerSessionId?: string): string {
-    const sections = [this.renderDurableContextForSession(parentSessionId)];
-    const priorWorkerContext = this.renderPriorWorkerSessionContext(priorWorkerSessionId);
-    if (priorWorkerContext) {
-      sections.push(priorWorkerContext);
-    }
-    return sections.filter(Boolean).join("\n\n");
+    return renderAgentDurableContextImpl(this as unknown as RuntimeHost, parentSessionId, priorWorkerSessionId);
   }
 
   private renderPriorWorkerSessionContext(workerSessionId?: string): string {
-    if (!workerSessionId) {
-      return "";
-    }
-    const workerMemory = this.renderDurableContextForSession(workerSessionId, {
-      maxTokens: 4_500,
-      keepRecentEntries: 8,
-      summaryMaxTokens: 900
-    });
-    const row = this.sessionStore.get(workerSessionId);
-    return [
-      `Previous worker session transcript (${workerSessionId}).`,
-      row?.objective ? `Objective: ${row.objective}` : undefined,
-      "Treat this as internal historical context from the prior worker run. Refresh current workspace facts before relying on it.",
-      workerMemory || undefined
-    ].filter(Boolean).join("\n");
+    return renderPriorWorkerSessionContextImpl(this as unknown as RuntimeHost, workerSessionId);
   }
 
   renderWorkspaceFreshnessContract(input: {
@@ -3926,26 +842,10 @@ export class SwarmRuntime {
     fileScope?: string[];
     reason?: string;
   }): string {
-    const workspace = this.workspaceForSession(input.sessionId);
-    const changes = this.listWorkspaceChanges(input.sessionId).slice(-12).map((entry) => entry.value);
-    const scopedFiles = uniqueStrings(input.fileScope ?? []);
-    return [
-      "Workspace freshness contract:",
-      `- Reason: ${input.reason ?? "continuing from prior session memory"}.`,
-      `- Workspace: ${workspace}.`,
-      scopedFiles.length
-        ? `- File scope to refresh before relying on memory: ${scopedFiles.join(", ")}.`
-        : "- No fixed file scope is known; discover and read the relevant current files before acting.",
-      changes.length
-        ? `- Recorded changes in this session: ${changes.slice(-6).map(formatWorkspaceChangeForFreshness).join("; ")}.`
-        : "- No recorded workspace changes are available for this session; inspect current files instead of assuming they are unchanged.",
-      "- Treat previous task packets, compacted memory, and worker results as historical clues, not current facts.",
-      "- Before editing or giving a code-state conclusion, refresh the current workspace with Read/Grep/Glob/git.status/git.diff or an equivalent tool for the relevant files.",
-      "- If refreshed facts differ from memory, follow the current workspace state and mention the stale assumption briefly."
-    ].join("\n");
+    return renderWorkspaceFreshnessContractImpl(this as unknown as RuntimeHost, input);
   }
 
-  private async recordMcpMaterial<T>(input: {
+  private recordMcpMaterial<T>(input: {
     kind: "resource" | "prompt";
     serverId: string;
     nameOrUri: string;
@@ -3953,416 +853,66 @@ export class SwarmRuntime {
     sessionId?: string;
     args?: Record<string, string>;
   }): Promise<T & { _swarm_artifact?: { path: string; bytes: number; lines: number } }> {
-    const sessionId = input.sessionId ?? `mcp_${sanitizeKey(input.serverId)}`;
-    this.ensureMcpSession(sessionId, input);
-    const taskId = `mcp.${input.kind}.${sanitizeKey(input.serverId)}.${sanitizeKey(input.nameOrUri).slice(0, 80)}`;
-    const content = JSON.stringify(input.result, null, 2);
-    const { writeTaskOutput } = await import("@swarm/storage");
-    const artifact = await writeTaskOutput({
-      sessionId,
-      taskId,
-      attempt: 0,
-      content
-    });
-    const policy = mcpMaterialPolicy(input.kind, artifact);
-    this.artifactStore.create({
-      session_id: sessionId,
-      path: artifact.path,
-      type: `mcp.${input.kind}`,
-      summary: `${input.serverId}:${input.nameOrUri} ${policy.cache_policy.cachePolicy} ttl=${policy.cache_policy.ttlSeconds}s`
-    });
-    this.writeBlackboardEvidence(sessionId, {
-      key: `mcp.${input.kind}.${sanitizeKey(input.serverId)}.${sanitizeKey(input.nameOrUri)}`,
-      type: "evidence",
-      value: {
-        source: "mcp",
-        server_id: input.serverId,
-        kind: input.kind,
-        name_or_uri: input.nameOrUri,
-        args: input.args,
-        artifact,
-        bytes: artifact.bytes,
-        read_only: policy.read_only,
-        risk_class: policy.risk_class,
-        cache_policy: policy.cache_policy,
-        context_impact: policy.context_impact,
-        activation_reason: policy.activation_reason
-      },
-      tags: ["mcp", input.kind, "artifact", "work-kernel"],
-      created_by: { agent_id: "main_swarm", role: "controller" },
-      task_id: taskId
-    });
-    this.auditStore.append({
-      session_id: sessionId,
-      task_id: taskId,
-      actor_type: "tool",
-      actor_id: `mcp.${input.serverId}`,
-      action: `mcp.${input.kind}`,
-      resource: {
-        source: "mcp",
-        server_id: input.serverId,
-        kind: input.kind,
-        name_or_uri: input.nameOrUri,
-        args: input.args,
-        artifact,
-        read_only: policy.read_only,
-        cache_policy: policy.cache_policy,
-        context_impact: policy.context_impact
-      },
-      risk_class: policy.risk_class,
-      decision: "executed",
-      reason: policy.activation_reason
-    });
-    if (!input.sessionId) {
-      this.sessionStore.setFinalOutput(sessionId, `MCP ${input.kind} materialized: ${input.serverId}:${input.nameOrUri}`, "completed");
-      this.events.emitEvent({
-        type: "session",
-        session_id: sessionId,
-        status: "completed",
-        objective: `MCP ${input.kind}: ${input.serverId}:${input.nameOrUri}`
-      });
-    }
-    return {
-      ...(isRecord(input.result) ? input.result : { value: input.result }),
-      _swarm_artifact: {
-        ...artifact,
-        source: "mcp",
-        server_id: input.serverId,
-        kind: input.kind,
-        name_or_uri: input.nameOrUri,
-        read_only: policy.read_only,
-        risk_class: policy.risk_class,
-        cache_policy: policy.cache_policy,
-        context_impact: policy.context_impact,
-        activation_reason: policy.activation_reason
-      }
-    } as T & { _swarm_artifact?: { path: string; bytes: number; lines: number } };
+    return recordMcpMaterialImpl(this as unknown as RuntimeHost, input);
   }
 
   private ensureMcpSession(sessionId: string, input: { kind: string; serverId: string; nameOrUri: string }): void {
-    if (this.sessionStore.get(sessionId)) {
-      return;
-    }
-    this.ensureLoopSession(sessionId, `MCP ${input.kind}: ${input.serverId}:${input.nameOrUri}`, undefined, {
-      labels: ["mcp", input.kind],
-      mode: "mcp_material",
-      source: "mcp"
-    });
+    return ensureMcpSessionImpl(this as unknown as RuntimeHost, sessionId, input);
   }
 
-  private ensureLoopSession(
-    sessionId: string,
-    objective: string,
-    parentSessionId?: string,
-    options: LoopSessionSourceOptions = {}
-  ): void {
-    const timestamp = new Date().toISOString();
-    const policy = createLocalPolicy(this.settings);
-    const source: WorkItem = {
-      source: options.source ?? (parentSessionId ? "worker" : sessionId.startsWith("chat_") ? "user" : "user"),
-      source_id: options.sourceId ?? parentSessionId,
-      human_id: sessionId,
-      title: firstLine(objective) || objective.slice(0, 120),
-      description: objective,
-      labels: options.labels ?? (parentSessionId ? ["worker"] : ["interactive"]),
-      state: "active",
-      metadata: {
-        parent_session_id: parentSessionId,
-        mode: options.mode ?? (sessionId.startsWith("chat_") || sessionId.startsWith("chat-")
-          ? "chat"
-          : sessionId.startsWith("worker_loop_")
-            ? "worker_loop"
-            : "coding_loop")
-      }
-    };
-    const lease = this.workspaceLeaseStore.createForLocalSession({
-      session_id: sessionId,
-      workspace: parentSessionId ? this.workspaceForSession(parentSessionId) : this.workspace,
-      parent_session_id: parentSessionId
-    });
-    const session: SwarmSession = {
-      swarm_id: parentSessionId ? `swarm_${parentSessionId}` : `swarm_${sessionId}`,
-      session_id: sessionId,
-      user_request_id: parentSessionId ?? `user_req_${randomUUID()}`,
-      source,
-      parent_session_id: parentSessionId,
-      workspace_lease_id: lease.lease_id,
-      objective,
-      status: "running",
-      coordinator: { agent_id: "main_swarm", role: parentSessionId ? "worker-controller" : "controller" },
-      participants: [],
-      created_at: timestamp,
-      updated_at: timestamp,
-      policy
-    };
-    this.sessionStore.createIfMissing(session);
-    this.ownedSessionIds.add(sessionId);
-    this.sessionStore.updateMetadata(sessionId, { source, parent_session_id: parentSessionId, workspace_lease_id: lease.lease_id });
-    this.events.emitEvent({ type: "session", session_id: sessionId, status: "running", objective, parent_session_id: parentSessionId });
-    this.usageStore.append({
-      session_id: sessionId,
-      kind: "wall_time",
-      amount: 0,
-      unit: "ms",
-      metadata: { event: "session_start", parent_session_id: parentSessionId }
-    });
+  private ensureLoopSession(sessionId: string, objective: string, parentSessionId?: string, options: LoopSessionSourceOptions = {}): void {
+    return ensureLoopSessionImpl(this as unknown as RuntimeHost, sessionId, objective, parentSessionId, options);
   }
 
   private checkWorkerBudget(parentSessionId: string): void {
-    const { maxAgents } = this.workerLimits(parentSessionId);
-    const activeWorkers = this.listActiveWorkers(parentSessionId);
-    const active = activeWorkers.length;
-    const running = activeWorkers.filter((worker) => worker.status === "running").length;
-    const pending = activeWorkers.filter((worker) => worker.status === "pending").length;
-    if (active >= maxAgents) {
-      this.auditStore.append({
-        session_id: parentSessionId,
-        actor_type: "policy",
-        actor_id: "resource_manager",
-        action: "agent.spawn",
-        resource: { active, running, pending, max_agents: maxAgents },
-        risk_class: "r1",
-        decision: "blocked",
-        reason: `Worker budget exceeded: ${active}/${maxAgents}`
-      });
-      throw new Error(`Worker budget exceeded for ${parentSessionId}: ${active}/${maxAgents}`);
-    }
+    return checkWorkerBudgetImpl(this as unknown as RuntimeHost, parentSessionId);
   }
 
   private workerLimits(parentSessionId: string): { maxAgents: number; maxParallelTasks: number } {
-    const row = this.sessionStore.get(parentSessionId);
-    const policy = row ? JSON.parse(row.policy_json) as SwarmPolicy : createLocalPolicy(this.settings);
-    return {
-      maxAgents: policy.budget?.max_agents ?? policy.max_agents ?? this.settings.runtime.maxAgents,
-      maxParallelTasks: policy.max_parallel_tasks ?? policy.max_concurrency ?? this.settings.runtime.maxParallelTasks
-    };
+    return workerLimitsImpl(this as unknown as RuntimeHost, parentSessionId);
   }
 
   private listActiveWorkers(parentSessionId: string): WorkerRecord[] {
-    return this.workerStateStore
-      .listByParent(parentSessionId)
-      .filter((worker) => worker.status === "pending" || worker.status === "running")
-      .sort((left, right) => left.created_at.localeCompare(right.created_at) || left.worker_id.localeCompare(right.worker_id));
+    return listActiveWorkersImpl(this as unknown as RuntimeHost, parentSessionId);
   }
 
   private workerSlotBlockedReason(running: number, maxParallelTasks: number, queued: number): string {
-    return `Waiting for a worker slot: running ${running}/${maxParallelTasks}, queued ${queued}`;
+    return workerSlotBlockedReasonImpl(this as unknown as RuntimeHost, running, maxParallelTasks, queued);
   }
 
-  private async waitForWorkerSlot(parentSessionId: string, workerId: string, maxParallelTasks: number): Promise<WorkerRecord | undefined> {
-    while (!this.disposed) {
-      const worker = this.workerStateStore.get(workerId);
-      if (!worker) {
-        return undefined;
-      }
-      if (worker.status === "running") {
-        return worker;
-      }
-      if (worker.status !== "pending") {
-        return worker;
-      }
-      const activeWorkers = this.listActiveWorkers(parentSessionId);
-      const running = activeWorkers.filter((item) => item.status === "running").length;
-      const pendingWorkers = activeWorkers.filter((item) => item.status === "pending");
-      const queueIndex = pendingWorkers.findIndex((item) => item.worker_id === workerId);
-      if (queueIndex === -1) {
-        return this.workerStateStore.get(workerId);
-      }
-      const blockedReason = this.workerSlotBlockedReason(running, maxParallelTasks, pendingWorkers.length);
-      if (worker.blocked_reason !== blockedReason) {
-        const updated = this.workerStateStore.setResult({
-          worker_id: workerId,
-          status: "pending",
-          blocked_reason: blockedReason
-        });
-        this.events.emitEvent({ type: "worker", worker: updated, status: updated.status, message: blockedReason });
-      }
-      if (running < maxParallelTasks && queueIndex === 0) {
-        const admitted = this.workerStateStore.setResult({
-          worker_id: workerId,
-          status: "running",
-          blocked_reason: null
-        });
-        this.events.emitEvent({
-          type: "queue",
-          queue: "worker_slots",
-          operation: "dequeue",
-          id: workerId,
-          size: Math.max(0, pendingWorkers.length - 1),
-          session_id: parentSessionId,
-          message: `Worker slot granted: running ${running + 1}/${maxParallelTasks}`
-        });
-        return admitted;
-      }
-      await delay(WORKER_SLOT_POLL_MS);
-    }
-    return this.workerStateStore.setResult({
-      worker_id: workerId,
-      status: "stopped",
-      last_result: "Runtime disposed before the worker could start."
-    });
+  private waitForWorkerSlot(parentSessionId: string, workerId: string, maxParallelTasks: number): Promise<WorkerRecord | undefined> {
+    return waitForWorkerSlotImpl(this as unknown as RuntimeHost, parentSessionId, workerId, maxParallelTasks);
   }
 
-  private recordSessionContext(
-    sessionId: string | undefined,
-    kind: Parameters<SessionContextStore["append"]>[0]["kind"],
-    role: Parameters<SessionContextStore["append"]>[0]["role"],
-    content: string | undefined,
-    metadata: Record<string, unknown> = {}
-  ): void {
-    const normalizedSessionId = sessionId?.trim();
-    const normalizedContent = content?.trim();
-    if (!normalizedSessionId || !normalizedContent) {
-      return;
-    }
-    this.sessionContextStore.append({
-      session_id: normalizedSessionId,
-      kind,
-      role,
-      content: normalizedContent,
-      metadata
-    });
-    this.sessionContextStore.compact(normalizedSessionId);
+  private recordSessionContext(sessionId: string | undefined, kind: Parameters<SessionContextStore["append"]>[0]["kind"], role: Parameters<SessionContextStore["append"]>[0]["role"], content: string | undefined, metadata: Record<string, unknown> = {}): void {
+    return recordSessionContextImpl(this as unknown as RuntimeHost, sessionId, kind, role, content, metadata);
   }
 
   private recordWorkspaceChange(sessionId: string, change: WorkspaceChangeMetadata): void {
-    const normalizedSessionId = sessionId || change.sessionId || "unknown";
-    this.events.emitEvent({ type: "workspace_change", session_id: normalizedSessionId, change });
-    this.writeBlackboardEvidence(normalizedSessionId, {
-      key: `change.${sanitizeKey(change.path)}.${change.taskId ?? "tool"}`,
-      type: "evidence",
-      value: change,
-      tags: ["workspace-change", change.operation, change.path],
-      created_by: { agent_id: "tool.file", role: "tool" }
-    });
+    return recordWorkspaceChangeImpl(this as unknown as RuntimeHost, sessionId, change);
   }
 
   private recordFileLock(event: FileLockEvent): void {
-    this.events.emitEvent({ type: "file_lock", event });
-    if (!event.sessionId) {
-      return;
-    }
-    this.writeBlackboardEvidence(event.sessionId, {
-      key: `lock.${sanitizeKey(event.path)}.${event.status}.${event.taskId ?? "tool"}`,
-      type: "decision",
-      value: event,
-      tags: ["file-lock", event.status, event.path],
-      created_by: { agent_id: "tool.file", role: "tool" }
-    });
+    return recordFileLockImpl(this as unknown as RuntimeHost, event);
   }
 
-  private async runPostChangeChecks(
-    sessionId: string,
-    objective: string,
-    outcome?: { changed_files: string[]; tests_run: string[]; intermediate_artifacts: string[] }
-  ): Promise<{ review: ReviewResult; verification: { status: "success" | "partial" | "failed"; summary: string; content?: string; worker_id?: string } } | undefined> {
-    if (!outcome?.changed_files.length) {
-      return undefined;
-    }
-    const context = JSON.stringify({
-      objective,
-      changed_files: outcome.changed_files,
-      tests_run: outcome.tests_run,
-      intermediate_artifacts: outcome.intermediate_artifacts,
-      recent_changes: this.listWorkspaceChanges(sessionId).slice(-20).map((entry) => entry.value)
-    }, null, 2);
-
-    this.events.emitEvent({ type: "review_started", session_id: sessionId, objective });
-    const reviewTool = await this.invokeAgent({
-      parent_session_id: sessionId,
-      requested_by: "main_swarm",
-      capability: "code.review",
-      task: "Review the current workspace changes for correctness, regressions, missing tests, and user-goal fit. Prioritize findings; do not rubber-stamp. If you find any bug, regression, unsupported claim, or verification gap, report it clearly with severity and evidence.",
-      context,
-      preferred_agent_spec_id: "reviewer",
-      preferred_mode: "call_subagent",
-      spawn_reason: "automatic post-change review"
-    });
-    const review = await this.normalizeReviewResult(reviewTool, sessionId);
-    this.events.emitEvent({ type: "review_completed", session_id: sessionId, result: review });
-    this.writeBlackboardEvidence(sessionId, {
-      key: `review.coding_loop.${Date.now()}`,
-      type: "critique",
-      value: review,
-      tags: ["review", review.verdict],
-      created_by: { agent_id: "reviewer", role: "reviewer" }
-    });
-
-    this.events.emitEvent({ type: "verification_started", session_id: sessionId, objective });
-    const verificationTool = await this.invokeAgent({
-      parent_session_id: sessionId,
-      requested_by: "main_swarm",
-      capability: "verify",
-      task: "Verify the workspace changes by proving they work, not by confirming files exist. Prefer code.test/code.lint for commands in read-only verification. If no command is suitable, use read-only inspection and state the verification gap. Treat not-a-git-repository as a skipped git check, not a failure.",
-      context: [
-        context,
-        "",
-        "Review result:",
-        JSON.stringify(review, null, 2)
-      ].join("\n"),
-      preferred_agent_spec_id: "verifier",
-      preferred_mode: "call_subagent",
-      spawn_reason: "automatic post-change verification"
-    });
-    const verification = await normalizeVerificationToolResult(verificationTool);
-    this.events.emitEvent({ type: "verification_completed", session_id: sessionId, result: verification });
-    this.writeBlackboardEvidence(sessionId, {
-      key: `verify.coding_loop.${Date.now()}`,
-      type: "evidence",
-      value: verification,
-      tags: ["verify", verification.status],
-      created_by: { agent_id: "verifier", role: "verifier" }
-    });
-    return { review, verification };
+  private runPostChangeChecks(sessionId: string, objective: string, outcome?: { changed_files: string[]; tests_run: string[]; intermediate_artifacts: string[] }): Promise<{ review: ReviewResult; verification: { status: "success" | "partial" | "failed"; summary: string; content?: string; worker_id?: string } } | undefined> {
+    return runPostChangeChecksImpl(this as unknown as RuntimeHost, sessionId, objective, outcome);
   }
 
-  private async normalizeReviewResult(tool: ToolResult, sessionId: string): Promise<ReviewResult> {
-    const hydratedTool = await hydrateToolResultForReport(tool);
-    try {
-      const response = await this.provider.generateText({
-        model: this.provider.workerModel,
-        system: [{
-          text: [
-            "Convert an internal Swarm review-agent result into exactly one JSON object.",
-            "Keys: target_task_id, reviewer, verdict, score, issues, summary.",
-            "verdict must be approve, reject, or needs_revision.",
-            "score must be a number from 0 to 100.",
-            "issues must be an array of {severity, message, evidence, suggested_fix}.",
-            "Do not include Markdown fences or prose outside JSON."
-          ].join(" "),
-          cache: true
-        }],
-        user: JSON.stringify({ session_id: sessionId, tool: hydratedTool }, null, 2),
-        usage: { sessionId, purpose: "review_normalization" },
-        responseFormat: "json_object",
-        maxOutputTokens: CONTROL_PLANE_MAX_OUTPUT_TOKENS
-      });
-      const parsed = parseJsonObject(response);
-      return guardReviewResult(normalizeReviewJson(parsed, sessionId), hydratedTool, sessionId);
-    } catch {
-      return guardReviewResult({
-        target_task_id: "coding_loop",
-        reviewer: { agent_id: "reviewer", role: "reviewer" },
-        verdict: hydratedTool.status === "failed" ? "reject" : "needs_revision",
-        score: hydratedTool.status === "failed" ? 0 : 70,
-        issues: hydratedTool.status === "failed" ? [{ severity: "high", message: hydratedTool.summary }] : undefined,
-        summary: hydratedTool.summary
-      }, hydratedTool, sessionId);
-    }
+  private normalizeReviewResult(tool: ToolResult, sessionId: string): Promise<ReviewResult> {
+    return normalizeReviewResultImpl(this as unknown as RuntimeHost, tool, sessionId);
   }
 
-  private writeBlackboardEvidence(
-    sessionId: string,
-    input: {
+  private writeBlackboardEvidence(sessionId: string, input: {
       key: string;
       type: BlackboardEntry["type"];
       value: unknown;
       tags: string[];
       created_by: BlackboardEntry["created_by"];
       task_id?: string;
-    }
-  ): BlackboardEntry {
-    return writeBlackboardEvidenceImpl(this, sessionId, input);
+    }): BlackboardEntry {
+    return writeBlackboardEvidenceImpl(this as unknown as RuntimeHost, sessionId, input);
   }
 
   private async writeBlackboardViaEnvelope(action: BlackboardWriteAction, context: BlackboardToolContext): Promise<BlackboardEntry> {
@@ -4381,91 +931,12 @@ export class SwarmRuntime {
     return listBlackboardViaEnvelopeImpl(this, action, context);
   }
 
-  private async decideAgentSpawn(request: AgentInvocationRequest): Promise<AgentSpawnDecision> {
-    try {
-      const response = await this.provider.generateText({
-        model: this.provider.workerModel,
-        system: [{
-          text: [
-            "You are the main Swarm controller deciding how to dispatch an internal agent request.",
-            "The user only talks to the main Swarm. Subagents and handoffs are internal implementation details.",
-            "Choose the best fixed agent_spec_id and invocation mode using the available specs.",
-            "agent_spec_id controls the tool surface, write policy, and budget. It must be one of the available specs.",
-            "Generate a fresh worker identity for this task without changing the selected fixed spec.",
-            "Return exactly one JSON object with keys: agent_spec_id, invocation_mode, reason, confidence, display_name, role_title, persona_brief.",
-            "invocation_mode must be one of: call_subagent, handoff, parallel.",
-            "display_name must be a short human name in ASCII, using English or romanized Japanese, 2-16 characters.",
-            "role_title must be a concrete task-specific role title in ASCII, 2-32 characters, such as Diff Investigator or Cache Analyst.",
-            "persona_brief must be one concise sentence describing this worker's operating style for only the current task; do not mention persistence, memory, or future recall.",
-            "Use handoff only when a focused specialist should own a segment across multiple tool turns.",
-            "Use call_subagent for bounded research, review, implementation, or verification whose result returns to main Swarm.",
-            "Use parallel only when the request describes independent side work that can run in the background while the main agent continues.",
-            "Prefer read_only agents for exploration, review, critique, and verification.",
-            "Choose scoped_write or workspace_write agents only when the task genuinely requires edits and the request includes an appropriate file_scope or the task is explicitly self-improvement.",
-            "Do not escalate a read-only request to a writer agent just because the target capability is vague.",
-            "Respect preferred_agent_spec_id or preferred_mode when it is appropriate, but explain the choice.",
-            "Do not include Markdown fences or prose outside JSON."
-          ].join(" "),
-          cache: true
-        }],
-        user: [
-          {
-            text: JSON.stringify({
-              available_agent_specs: this.listAgentSpecs().map((spec) => ({
-                id: spec.id,
-                role: spec.role,
-                description: spec.description,
-                when_to_use: spec.when_to_use,
-                capabilities: spec.capabilities,
-                write_policy: spec.write_policy,
-                budget: spec.default_budget,
-                output_contract: spec.output_contract
-              }))
-            }, null, 2),
-            cache: true
-          },
-          {
-            text: JSON.stringify({ request }, null, 2),
-            cache: false
-          }
-        ],
-        usage: {
-          sessionId: request.parent_session_id,
-          purpose: "agent_spawn_decision"
-        },
-        responseFormat: "json_object",
-        maxOutputTokens: CONTROL_PLANE_MAX_OUTPUT_TOKENS
-      });
-      return normalizeAgentSpawnDecision(parseJsonObject(response), request, this.listAgentSpecs());
-    } catch (error) {
-      const preferred = request.preferred_agent_spec_id && this.getAgentSpec(request.preferred_agent_spec_id)
-        ? request.preferred_agent_spec_id
-        : "researcher";
-      return {
-        agent_spec_id: preferred,
-        invocation_mode: request.preferred_mode ?? "call_subagent",
-        reason: `LLM dispatch decision failed; using fallback spec ${preferred}: ${error instanceof Error ? error.message : String(error)}`,
-        confidence: 0,
-        ...makeWorkerIdentity({
-          worker_id: `fallback:${request.parent_session_id}:${request.task}`,
-          agent_spec_id: preferred,
-          capability: request.capability
-        })
-      };
-    }
+  private decideAgentSpawn(request: AgentInvocationRequest): Promise<AgentSpawnDecision> {
+    return decideAgentSpawnImpl(this as unknown as RuntimeHost, request);
   }
 
   private handleInterrupt(content: string, requestId?: string): ControllerLiveDecision | undefined {
-    try {
-      return this.requestInterrupt(content, { requestId }).control;
-    } catch (error) {
-      this.events.emitEvent({
-        type: "log",
-        level: "warn",
-        message: error instanceof Error ? error.message : String(error)
-      });
-      return undefined;
-    }
+    return handleInterruptImpl(this as unknown as RuntimeHost, content, requestId);
   }
 
   private agentSpecSource(): { settings: SwarmSettings; workspace: string } {
@@ -4476,239 +947,31 @@ export class SwarmRuntime {
     return getAgentSpec(id, this.agentSpecSource());
   }
 
-  private async decideLiveControl(content: string, session: SwarmSession): Promise<{
+  private decideLiveControl(content: string, session: SwarmSession): Promise<{
     action: "continue_current" | "inject_next_turn" | "interrupt_and_redirect" | "ask_clarification";
     reason: string;
     instruction: string;
   }> {
-    const response = await this.provider.generateText({
-      model: this.provider.workerModel,
-      system: [{
-        text: [
-          "You are Swarm's live control plane for a full swarm run.",
-          "The user is always talking to the main Swarm. Decide how the active swarm should incorporate this message.",
-          "Return exactly one JSON object with keys: action, reason, instruction.",
-          "action must be one of: continue_current, inject_next_turn, interrupt_and_redirect, ask_clarification.",
-          "Do not include Markdown fences or prose outside JSON."
-        ].join(" "),
-        cache: true
-      }],
-      user: JSON.stringify({
-        objective: session.objective,
-        session_status: session.status,
-        active_handoffs: this.handoffStore.listRecent(20).filter((item) => item.parent_session_id === session.session_id && item.status === "active"),
-        live_message: content
-      }, null, 2),
-      usage: {
-        sessionId: session.session_id,
-        purpose: "full_swarm_control"
-      },
-      responseFormat: "json_object",
-      maxOutputTokens: CONTROL_PLANE_MAX_OUTPUT_TOKENS
-    });
-    const parsed = parseJsonObject(response);
-    const action = parsed.action === "continue_current" ||
-      parsed.action === "inject_next_turn" ||
-      parsed.action === "interrupt_and_redirect" ||
-      parsed.action === "ask_clarification"
-      ? parsed.action
-      : "inject_next_turn";
-    return {
-      action,
-      reason: typeof parsed.reason === "string" && parsed.reason.trim() ? parsed.reason.trim().slice(0, 500) : "Swarm control decision.",
-      instruction: typeof parsed.instruction === "string" && parsed.instruction.trim() ? parsed.instruction.trim() : content
-    };
+    return decideLiveControlImpl(this as unknown as RuntimeHost, content, session);
   }
 
   dispose(): void {
-    if (this.disposed) {
-      return;
-    }
-    const reason = "Runtime disposed before active work completed.";
-    try {
-      this.activeCodingLoop?.requestStop(reason);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.debug?.warn("runtime", `failed to request active work stop during dispose: ${message}`);
-    }
-    this.systemLoop.stop();
-    this.disposed = true;
-    this.unsubscribeRuntimeEventPersister?.();
-    this.unsubscribeRuntimeEventPersister = undefined;
-    this.unsubscribeRuntimeEventLogger?.();
-    this.unsubscribeRuntimeEventLogger = undefined;
-    this.markActiveWorkStopped(reason);
-    for (const child of this.children) {
-      child.removeAllListeners("message");
-      child.kill();
-    }
-    void this.capabilityPlane.dispose();
-    void disposeGlobalLspManager(this.workspace);
-    this.database.close();
+    return disposeImpl(this as unknown as RuntimeHost);
   }
 
   private spawnBuiltins(workspace: string): void {
-    const childEntryJs = resolve(dirname(fileURLToPath(import.meta.url)), "./agents/child-entry.js");
-    const childEntry = existsSync(childEntryJs) ? childEntryJs : resolve(dirname(fileURLToPath(import.meta.url)), "./agents/child-entry.ts");
-    for (const card of builtinAgents) {
-      this.spawnAgent(card, childEntry, workspace);
-    }
+    return spawnBuiltinsImpl(this as unknown as RuntimeHost, workspace);
   }
 
   private spawnAgent(card: AgentCard, childEntry: string, workspace: string): void {
-    const child = fork(childEntry, [], {
-      execArgv: [],
-      stdio: ["ignore", "ignore", "ignore", "ipc"],
-      env: {
-        ...process.env,
-        SWARM_AGENT_SPEC: JSON.stringify(card),
-        SWARM_WORKSPACE: workspace,
-        SWARM_DEBUG: process.env.SWARM_DEBUG ?? "",
-        SWARM_DEBUG_LEVEL: process.env.SWARM_DEBUG_LEVEL ?? "",
-        SWARM_DEBUG_SESSION_ID: this.debugSessionId ?? ""
-      }
-    });
-
-    child.on("message", (message: unknown) => {
-      handleRuntimeChildTransportMessage({
-        disposed: this.disposed,
-        message,
-        child,
-        router: this.router,
-        events: this.events,
-        forwardToAddressedAgent: (envelope) => this.forwardToAddressedAgent(envelope)
-      });
-    });
-    child.on("exit", (code) => {
-      if (this.disposed) {
-        this.debug?.debug("agent", `${card.agent_id} exited during runtime dispose code=${code ?? "unknown"}`);
-        return;
-      }
-      this.registry.updateStatus(card.agent_id, "offline");
-      this.events.emitEvent({
-        type: "log",
-        level: code === 0 ? "info" : "warn",
-        message: `${card.agent_id} exited with code ${code ?? "unknown"}`
-      });
-    });
-    child.on("error", (error) => {
-      if (this.disposed) {
-        this.debug?.debug("agent", `${card.agent_id} child error during runtime dispose: ${error.message}`);
-        return;
-      }
-      this.registry.updateStatus(card.agent_id, "degraded");
-      this.events.emitEvent({ type: "error", message: `${card.agent_id}: ${error.message}` });
-    });
-
-    this.children.push(child);
-    this.registry.register({ ...card, status: "idle", load: { ...card.load, running_tasks: 0 } }, child);
+    return spawnAgentImpl(this as unknown as RuntimeHost, card, childEntry, workspace);
   }
 
   private forwardToAddressedAgent(envelope: SwarmEnvelope): void {
-    const addresses = Array.isArray(envelope.to) ? envelope.to : [envelope.to];
-    for (const address of addresses) {
-      if (!address.agent_id || address.agent_id === "orchestrator") {
-        continue;
-      }
-      const target = this.registry.get(address.agent_id);
-      target?.process?.send(envelope);
-    }
+    return forwardToAddressedAgentImpl(this as unknown as RuntimeHost, envelope);
   }
 
   private markActiveWorkStopped(reason: string): void {
-    const timestamp = new Date().toISOString();
-    const sessionIds = new Set<string>();
-    if (this.activeCodingLoopSessionId) {
-      sessionIds.add(this.activeCodingLoopSessionId);
-    }
-    if (this.activeSwarmSession?.session_id) {
-      sessionIds.add(this.activeSwarmSession.session_id);
-    }
-    try {
-      for (const sessionId of this.ownedSessionIds) {
-        sessionIds.add(sessionId);
-      }
-      for (const sessionId of sessionIds) {
-        const row = this.sessionStore.get(sessionId);
-        if (row?.status === "running") {
-          this.sessionStore.setFinalOutput(sessionId, reason, "cancelled");
-        }
-      }
-
-      const runningWorkers = this.workerStateStore.listRecent(1000).filter((worker) =>
-        (worker.status === "running" || worker.status === "pending") &&
-        (sessionIds.has(worker.parent_session_id) || (worker.worker_session_id ? sessionIds.has(worker.worker_session_id) : false))
-      );
-      for (const worker of runningWorkers) {
-        const stopped = this.workerStateStore.setResult({
-          worker_id: worker.worker_id,
-          status: "stopped",
-          last_result: reason
-        });
-        this.runAttemptStore.upsert({
-          session_id: stopped.parent_session_id,
-          task_id: stopped.worker_id,
-          runner_id: stopped.agent_spec_id ?? stopped.capability,
-          kind: "worker_run",
-          status: "stopped",
-          attempt: 1,
-          title: stopped.objective,
-          terminal_reason: reason,
-          workspace_path: this.workspaceForSession(stopped.parent_session_id),
-          metadata: { worker_id: stopped.worker_id, dispose_at: timestamp }
-        });
-        if (stopped.worker_session_id) {
-          this.sessionStore.setFinalOutput(stopped.worker_session_id, reason, "cancelled");
-        }
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.debug?.warn("runtime", `failed to mark active work stopped during dispose: ${message}`);
-    }
+    return markActiveWorkStoppedImpl(this as unknown as RuntimeHost, reason);
   }
 }
-
-function actorBelongsToReplaySession(store: AgentActorStore, actor: AgentActorRecord, sessionId: string): boolean {
-  if (["main", "router", "blackboard", "symphony", "gateway"].includes(actor.kind)) {
-    return true;
-  }
-  if (actor.current_session_id === sessionId) {
-    return true;
-  }
-  return store.listMailboxMessages(actor.actor_id, "inbox", { limit: 100 }).some((message) => message.session_id === sessionId) ||
-    store.listMailboxMessages(actor.actor_id, "outbox", { limit: 100 }).some((message) => message.session_id === sessionId);
-}
-
-function formatReplayProtocolActor(actor: AgentActorRecord, mailbox: AgentMailboxProjection): string {
-  const policy = policyFromActor(actor);
-  const leases = policy?.capability_leases ?? [];
-  const activeLeases = leases.filter((lease) => lease.status !== "revoked").length;
-  return [
-    `${actor.actor_id} [${actor.status}/${actor.heartbeat_state}]`,
-    `kind=${actor.kind}`,
-    `role=${actor.role}`,
-    actor.current_session_id ? `session=${actor.current_session_id}` : undefined,
-    actor.current_task_id ? `task=${actor.current_task_id}` : undefined,
-    actor.current_worker_id ? `worker=${actor.current_worker_id}` : undefined,
-    `mailbox=inbox ${mailbox.inbox_pending}/${mailbox.inbox_delivered}/${mailbox.inbox_acked}/${mailbox.inbox_failed} outbox ${mailbox.outbox_pending}/${mailbox.outbox_delivered}/${mailbox.outbox_acked}/${mailbox.outbox_failed}`,
-    policy ? `policy=${policy.level} leases=${activeLeases}/${leases.length}` : "policy=legacy"
-  ].filter(Boolean).join(" ");
-}
-
-function formatReplayProtocolMailboxMessage(message: AgentMailboxMessage): string {
-  const peer = message.direction === "inbox"
-    ? `from=${message.from_agent_id ?? "-"}`
-    : `to=${message.recipient_agent_id ?? "-"}`;
-  return [
-    message.queued_at,
-    message.direction,
-    message.status,
-    message.envelope_id,
-    message.type,
-    message.task_id ?? "",
-    message.intent,
-    peer
-  ].filter((part) => part !== "").join(" ");
-}
-
-

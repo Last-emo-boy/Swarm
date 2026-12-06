@@ -1,25 +1,22 @@
-import { randomUUID } from "node:crypto";
-import { readFile, stat } from "node:fs/promises";
-import { resolve } from "node:path";
-import type { AgentResultPayload, BlackboardEntry, GeneratedPlan, ReviewResult, SwarmError, SwarmPolicy, SwarmSession, SwarmTask } from "@swarm/protocol";
+import type { AgentResultPayload, BlackboardEntry, GeneratedPlan, ReviewResult, SwarmError, SwarmSession, SwarmTask } from "@swarm/protocol";
 import { createEnvelope, nowIso } from "@swarm/protocol";
 import { ArtifactStore } from "@swarm/storage";
 import { BlackboardStore } from "@swarm/storage";
 import { SessionStore } from "@swarm/storage";
 import { TaskStateStore } from "@swarm/storage";
-import { loadSwarmSettings, type SwarmSettings } from "@swarm/config";
+import { type SwarmSettings } from "@swarm/config";
 import { RuntimeEvents } from "./events.js";
 import type { SessionOutcome } from "./events.js";
 import { EnvelopeRouter } from "./router.js";
 import { PlanGenerator } from "./plan-generator.js";
-import { normalizeToolAction } from "@swarm/tooling/tools";
-import { createToolApprovalRequest, decideToolPermission } from "@swarm/tooling/tools";
 import type { ToolAction, ToolApprovalRequest } from "@swarm/protocol";
 import { TaskScheduler } from "./scheduler.js";
 import type { ResultCard } from "./result-card.js";
 import { sandboxDecisionFromUnknown } from "@swarm/tooling/tools";
-import { declaredToolTaskFileScope, declaredToolTaskWritePolicy, sandboxedToolTaskInputs } from "@swarm/tooling/tools";
+import { sandboxedToolTaskInputs } from "@swarm/tooling/tools";
 import type { CheckpointSummary } from "./checkpoints.js";
+import { createSession, isLiveDirectiveEntry, isRecord, isRetryableTaskError, mergeBlackboardEntries, normalizeTaskErrorCode, resolveIssueTaskIds, routeableTaskCapability, taskRuntimeMetadata } from "./orchestrator/helpers.js";
+import { applyOrchestratorReviewGuards, collectOrchestratorSessionOutcome, ensureOrchestratorToolApproval, type OrchestratorGateHost, runOrchestratorAggregate, runOrchestratorReview, tryNormalizeOrchestratorToolAction, writeOrchestratorFinalArtifact } from "./orchestrator/review-gate.js";
 
 export { sandboxedToolTaskInputs } from "@swarm/tooling/tools";
 
@@ -633,524 +630,41 @@ export class Orchestrator {
     });
   }
 
-  private applyReviewGuards(reviewResult: ReviewResult, plan: GeneratedPlan, session: SwarmSession): ReviewResult {
-    const expectsWorkspaceChanges = plan.intent === "modify_workspace" || plan.intent === "create_project";
-    if (!expectsWorkspaceChanges || reviewResult.verdict !== "approve") {
-      return reviewResult;
-    }
-    const outcome = this.collectSessionOutcome(session.session_id, "");
-    if (outcome.changed_files.length > 0) {
-      if (outcome.tests_run.length > 0) {
-        return reviewResult;
-      }
-      return {
-        ...reviewResult,
-        verdict: "needs_revision",
-        score: Math.min(reviewResult.score, 70),
-        summary: "Workspace changes were made, but no verification step was recorded.",
-        issues: [
-          ...(reviewResult.issues ?? []),
-          {
-            severity: "medium",
-            message: "No verification command or git diff was recorded for a modify/create request.",
-            suggested_fix: "Run a focused test, lint, build, or git.diff task after editing files."
-          }
-        ]
-      };
-    }
+  private gateHost(): OrchestratorGateHost {
     return {
-      ...reviewResult,
-      verdict: "needs_revision",
-      score: Math.min(reviewResult.score, 60),
-      summary: "Workspace-change request produced no changed files.",
-      issues: [
-        ...(reviewResult.issues ?? []),
-        {
-          severity: "high",
-          message: "No workspace files were changed for a modify/create request.",
-          suggested_fix: "Add file.write or file.edit tasks that create or update the requested workspace files, then run verification."
-        }
-      ]
+      router: this.router,
+      blackboard: this.blackboard,
+      events: this.events,
+      workspace: this.workspace,
+      approvalHandler: this.approvalHandler
     };
   }
 
-  private async review(session: SwarmSession): Promise<ReviewResult> {
-    const context = this.blackboard.list(session.session_id);
-    const outcome = this.collectSessionOutcome(session.session_id, "");
-    const envelope = createEnvelope({
-      swarm_id: session.swarm_id,
-      session_id: session.session_id,
-      task_id: "task_review_all",
-      from: { agent_id: "orchestrator", role: "coordinator" },
-      to: { capability: "review.general" },
-      type: "review.request",
-      intent: "review.swarm_results",
-      payload: {
-        target_task_id: "all",
-        context,
-        outcome
-      }
-    });
-
-    const response = await this.router.request<ReviewResult>(envelope, {
-      expect: ["review.result", "error"],
-      timeout_ms: session.policy.timeout_ms
-    });
-
-    if (response.type !== "review.result") {
-      throw new Error("Review failed");
-    }
-
-    const reviewResult = response.payload as ReviewResult;
-    const entry = this.blackboard.write({
-      swarm_id: session.swarm_id,
-      session_id: session.session_id,
-      task_id: "task_review_all",
-      key: "review.final",
-      type: "critique",
-      value: reviewResult,
-      created_by: response.from,
-      tags: ["review"]
-    });
-    this.events.emitEvent({ type: "blackboard", entry });
-    this.events.emitEvent({ type: "log", level: "info", message: `Review verdict: ${reviewResult.verdict} (score: ${reviewResult.score})` });
-    return reviewResult;
+  private applyReviewGuards(reviewResult: ReviewResult, plan: GeneratedPlan, session: SwarmSession): ReviewResult {
+    return applyOrchestratorReviewGuards(this.gateHost(), reviewResult, plan, session);
   }
 
-  private async aggregate(session: SwarmSession, objective: string, outcome: SessionOutcome): Promise<string> {
-    const envelope = createEnvelope({
-      swarm_id: session.swarm_id,
-      session_id: session.session_id,
-      task_id: "task_aggregate_final",
-      from: { agent_id: "orchestrator", role: "coordinator" },
-      to: { capability: "aggregation.summarize" },
-      type: "task.assign",
-      intent: "aggregation.summarize",
-      payload: {
-        objective,
-        context: this.blackboard.list(session.session_id),
-        outcome
-      }
-    });
-
-    const response = await this.router.request<AgentResultPayload>(envelope, {
-      expect: ["task.result", "error"],
-      timeout_ms: session.policy.timeout_ms
-    });
-
-    if (response.type !== "task.result" || response.payload.status !== "completed") {
-      throw new Error("Aggregation failed");
-    }
-
-    const content = response.payload.content ?? response.payload.summary;
-    const entry = this.blackboard.write({
-      swarm_id: session.swarm_id,
-      session_id: session.session_id,
-      task_id: "task_aggregate_final",
-      key: "outcome.final_summary",
-      type: "result",
-      value: { content, outcome },
-      created_by: response.from,
-      tags: ["outcome", "final"]
-    });
-    this.events.emitEvent({ type: "blackboard", entry });
-    return content;
+  private review(session: SwarmSession): Promise<ReviewResult> {
+    return runOrchestratorReview(this.gateHost(), session);
   }
 
-  private async writeFinalArtifactIfRequested(session: SwarmSession, plan: GeneratedPlan, content: string, outcome: SessionOutcome): Promise<string | undefined> {
-    const artifactPath = plan.final_artifact?.path;
-    if (!artifactPath) {
-      return undefined;
-    }
-    const toolInputs = sandboxedToolTaskInputs(
-      {
-        action: "file.write",
-        path: artifactPath,
-        content
-      },
-      "tool.file.write"
-    );
-    await this.ensureToolApproval(
-      toolInputs,
-      "tool.file.write",
-      session,
-      "task_write_final_artifact"
-    );
+  private aggregate(session: SwarmSession, objective: string, outcome: SessionOutcome): Promise<string> {
+    return runOrchestratorAggregate(this.gateHost(), session, objective, outcome);
+  }
 
-    const envelope = createEnvelope({
-      swarm_id: session.swarm_id,
-      session_id: session.session_id,
-      task_id: "task_write_final_artifact",
-      from: { agent_id: "orchestrator", role: "coordinator" },
-      to: { capability: "tool.file.write" },
-      type: "task.assign",
-      intent: "tool.file.write",
-      payload: {
-        inputs: toolInputs
-      }
-    });
-
-    const response = await this.router.request<AgentResultPayload>(envelope, {
-      expect: ["task.result", "error"],
-      timeout_ms: session.policy.timeout_ms
-    });
-
-    if (response.type === "task.result") {
-      if (!isSwarmInternalPath(artifactPath) && !outcome.changed_files.includes(artifactPath)) {
-        outcome.changed_files.push(artifactPath);
-      }
-      return artifactPath;
-    }
-    return undefined;
+  private writeFinalArtifactIfRequested(session: SwarmSession, plan: GeneratedPlan, content: string, outcome: SessionOutcome): Promise<string | undefined> {
+    return writeOrchestratorFinalArtifact(this.gateHost(), session, plan, content, outcome);
   }
 
   private collectSessionOutcome(sessionId: string, finalSummary: string): SessionOutcome {
-    const changedFiles = new Set<string>();
-    const intermediateArtifacts = new Set<string>();
-    const testsRun = new Set<string>();
-
-    for (const entry of this.blackboard.list(sessionId)) {
-      if ((entry.tags ?? []).some((tag) => ["code.test", "code.lint", "git.diff", "git.status"].includes(tag))) {
-        testsRun.add((entry.tags ?? []).find((tag) => ["code.test", "code.lint", "git.diff", "git.status"].includes(tag)) ?? "verification");
-      }
-      const value = entry.value;
-      if (isRecord(value)) {
-        collectPathsFromValue(value.data, changedFiles, intermediateArtifacts, testsRun);
-        collectPathsFromValue(value.artifacts, changedFiles, intermediateArtifacts, testsRun);
-        if (typeof value.outputRef === "string") {
-          intermediateArtifacts.add(value.outputRef);
-        }
-        if (isRecord(value.outcome)) {
-          for (const path of arrayOfStrings(value.outcome.changed_files)) changedFiles.add(path);
-          for (const path of arrayOfStrings(value.outcome.intermediate_artifacts)) intermediateArtifacts.add(path);
-          for (const command of arrayOfStrings(value.outcome.tests_run)) testsRun.add(command);
-        }
-      }
-    }
-
-    return {
-      changed_files: [...changedFiles].filter((path) => !isSwarmInternalPath(path)).sort(),
-      intermediate_artifacts: [...intermediateArtifacts].sort(),
-      tests_run: [...testsRun].sort(),
-      final_summary: finalSummary
-    };
+    return collectOrchestratorSessionOutcome(this.gateHost(), sessionId, finalSummary);
   }
 
-  private async ensureToolApproval(inputs: Record<string, unknown>, capability: string, session?: SwarmSession, taskId?: string): Promise<void> {
-    const action = this.tryNormalizeToolAction(inputs, capability);
-    if (!action) {
-      return;
-    }
-
-    const settings = loadSwarmSettings(this.workspace);
-    const permissionDecision = decideToolPermission(action, settings, { workspace: this.workspace });
-    if (permissionDecision.decision === "deny") {
-      throw new Error(`Tool action denied by ~/.swarm/settings.json permissions: ${capability}`);
-    }
-    if (permissionDecision.decision !== "ask") {
-      return;
-    }
-
-    const request = createToolApprovalRequest(action, permissionDecision);
-    request.session_id = session?.session_id;
-    request.task_id = taskId;
-    if (action.type === "file.write" || action.type === "file.edit") {
-      request.detail = [request.detail, await renderWritePreflight(action, this.workspace)].filter(Boolean).join("\n\n");
-      request.summary_diff = request.detail;
-    }
-    this.events.emitEvent({ type: "approval", request, status: "pending" });
-    if (!this.approvalHandler) {
-      this.events.emitEvent({ type: "approval", request, status: "denied" });
-      throw new Error(`Tool action requires approval but no approval handler is available: ${request.summary}`);
-    }
-
-    const approved = await this.approvalHandler(request);
-    this.events.emitEvent({ type: "approval", request, status: approved ? "approved" : "denied" });
-    if (!approved) {
-      throw new Error(`Tool action denied: ${request.summary}`);
-    }
+  private ensureToolApproval(inputs: Record<string, unknown>, capability: string, session?: SwarmSession, taskId?: string): Promise<void> {
+    return ensureOrchestratorToolApproval(this.gateHost(), inputs, capability, session, taskId);
   }
-
-  private static readonly TOOL_CAPABILITIES = new Set([
-    "LS", "Read", "Glob", "Grep", "Write", "Edit", "NotebookEdit",
-    "TodoWrite", "Bash", "exec", "WebSearch", "WebFetch", "Agent", "Task",
-    "BlackboardWrite", "BlackboardSearch", "BlackboardRead", "BlackboardList",
-    "tool.file.list", "tool.file.read", "tool.file.glob", "tool.file.grep",
-    "tool.file.stat", "tool.file.write", "tool.file.edit", "tool.shell.exec",
-    "todo.write",
-    "blackboard.write", "blackboard.search", "blackboard.read", "blackboard.list",
-    "web.search", "web.fetch",
-    "code.test", "code.lint",
-    "git.status", "git.diff", "git.log", "git.branch",
-    "package.install", "agent.delegate"
-  ]);
 
   private tryNormalizeToolAction(inputs: Record<string, unknown>, capability: string): ToolAction | undefined {
-    if (!Orchestrator.TOOL_CAPABILITIES.has(capability) && !inputs.action) {
-      return undefined;
-    }
-    return normalizeToolAction(inputs, capability);
+    return tryNormalizeOrchestratorToolAction(inputs, capability);
   }
-}
-
-function taskRuntimeMetadata(sessionId: string, capability: string, inputs: Record<string, unknown>): {
-  session_id: string;
-  capability: string;
-  write_policy?: "read_only" | "scoped_write" | "workspace_write";
-  file_scope?: string[];
-} {
-  const writePolicy = declaredToolTaskWritePolicy(inputs);
-  const fileScope = declaredToolTaskFileScope(inputs);
-  return {
-    session_id: sessionId,
-    capability,
-    ...(writePolicy ? { write_policy: writePolicy } : {}),
-    ...(fileScope?.length ? { file_scope: fileScope } : {})
-  };
-}
-
-function routeableTaskCapability(task: SwarmTask): string {
-  const capability = task.required_capabilities.map((item) => item.trim()).find(Boolean);
-  if (capability) {
-    task.required_capabilities = [
-      capability,
-      ...task.required_capabilities.map((item) => item.trim()).filter((item) => item && item !== capability)
-    ];
-    return capability;
-  }
-  throw new Error(`Task ${task.task_id} has no routeable capability.`);
-}
-
-function createSession(objective: string, settings: SwarmSettings): SwarmSession {
-  const sessionId = `sess_${randomUUID()}`;
-  const swarmId = `swarm_${randomUUID()}`;
-  const timestamp = nowIso();
-  const source = {
-    source: "user",
-    human_id: sessionId,
-    title: objective.split(/\r?\n/).find((line) => line.trim())?.trim().slice(0, 160) ?? "Swarm objective",
-    description: objective,
-    labels: ["interactive", "full_swarm"],
-    state: "active",
-    metadata: { mode: "full_swarm" }
-  };
-  return {
-    swarm_id: swarmId,
-    session_id: sessionId,
-    user_request_id: `user_req_${randomUUID()}`,
-    source,
-    objective,
-    status: "created",
-    coordinator: { agent_id: "orchestrator", role: "coordinator" },
-    participants: [],
-    created_at: timestamp,
-    updated_at: timestamp,
-    policy: defaultPolicy(settings)
-  };
-}
-
-function defaultPolicy(settings: SwarmSettings): SwarmPolicy {
-  return {
-    max_agents: settings.runtime.maxAgents,
-    max_parallel_tasks: settings.runtime.maxParallelTasks,
-    max_depth: 2,
-    max_concurrency: settings.runtime.maxParallelTasks,
-    timeout_ms: Number(process.env.SWARM_TASK_TIMEOUT_MS ?? settings.runtime.taskTimeoutMs),
-    retry: { max_attempts: 1, backoff_ms: 1000 },
-    require_review: true,
-    consensus: "reviewer_approval",
-    approval_mode: settings.permissions.defaultMode === "yolo"
-      ? "yolo"
-      : settings.permissions.defaultMode === "full-auto" || settings.permissions.defaultMode === "auto"
-        ? "auto"
-        : "on-request",
-    network_access: settings.tools.webSearch ? "allow" : "deny",
-    allow_domains: [],
-    human_approval_for: settings.permissions.ask,
-    safety: {
-      require_human_approval_for: settings.permissions.ask,
-      forbidden_capabilities: ["credential.exfiltrate"],
-      sandbox_required: false
-    },
-    memory: {
-      allow_read: true,
-      allow_write: true,
-      retention: "session"
-    },
-    budget: {
-      max_tool_calls: 50,
-      max_agents: settings.runtime.maxAgents
-    }
-  };
-}
-
-function resolveIssueTaskIds(reviewResult: ReviewResult, plan: GeneratedPlan): Set<string> {
-  const validTaskIds = new Set(plan.tasks.map((task) => task.task_id));
-  const taskIds = new Set<string>();
-
-  for (const issue of reviewResult.issues ?? []) {
-    if (issue.task_id && validTaskIds.has(issue.task_id)) {
-      taskIds.add(issue.task_id);
-      continue;
-    }
-    const byTitle = plan.tasks.find((task) => task.title === issue.message);
-    if (byTitle) {
-      taskIds.add(byTitle.task_id);
-    }
-  }
-
-  return taskIds;
-}
-
-function normalizeTaskErrorCode(errorCode: string | undefined): SwarmError["error_code"] {
-  if (errorCode === "PERMISSION_DENIED") {
-    return "PERMISSION_DENIED";
-  }
-  if (errorCode === "INVALID_INPUT") {
-    return "INVALID_PAYLOAD";
-  }
-  return "TASK_FAILED";
-}
-
-function isRetryableTaskError(errorCode: string | undefined): boolean {
-  return !["FS_NOT_FOUND", "INVALID_INPUT", "PERMISSION_DENIED"].includes(errorCode ?? "");
-}
-
-async function renderWritePreflight(action: ToolAction, workspace: string): Promise<string> {
-  if (action.type === "file.write") {
-    const target = resolve(workspace, action.path);
-    const before = await stat(target).then((info) => info.isFile() ? readFile(target, "utf8") : "").catch(() => "");
-    return createSimpleDiffPreview(action.path, before, action.content);
-  }
-  if (action.type === "file.edit") {
-    const target = resolve(workspace, action.path);
-    const before = await readFile(target, "utf8").catch(() => "");
-    let after = before;
-    if (action.operation === "str_replace" && action.oldText) {
-      after = before.replace(action.oldText, action.newText ?? "");
-    } else if (action.operation === "insert") {
-      after = `${before}${before.endsWith("\n") ? "" : "\n"}${action.content ?? action.newText ?? ""}`;
-    }
-    return createSimpleDiffPreview(action.path, before, after);
-  }
-  return "";
-}
-
-function createSimpleDiffPreview(path: string, before: string, after: string): string {
-  if (before === after) {
-    return "Diff preview: no textual change detected.";
-  }
-  const beforeLines = before.split(/\r?\n/);
-  const afterLines = after.split(/\r?\n/);
-  const lines = [`Diff preview`, `--- ${path}`, `+++ ${path}`];
-  const max = Math.max(beforeLines.length, afterLines.length);
-  let emitted = 0;
-  for (let index = 0; index < max && emitted < 80; index += 1) {
-    if (beforeLines[index] === afterLines[index]) continue;
-    if (beforeLines[index] !== undefined) {
-      lines.push(`-${beforeLines[index]}`);
-      emitted += 1;
-    }
-    if (afterLines[index] !== undefined) {
-      lines.push(`+${afterLines[index]}`);
-      emitted += 1;
-    }
-  }
-  if (emitted >= 80) {
-    lines.push("... diff preview truncated");
-  }
-  return lines.join("\n");
-}
-
-function isReadOnlyToolAction(action: ToolAction): boolean {
-  if (action.type === "git.branch") {
-    return !action.action || action.action === "list";
-  }
-  return [
-    "file.list",
-    "file.read",
-    "file.glob",
-    "file.grep",
-    "file.stat",
-    "web.search",
-    "web.fetch",
-    "code.test",
-    "code.lint",
-    "git.status",
-    "git.diff",
-    "git.log"
-  ].includes(action.type);
-}
-
-function collectPathsFromValue(value: unknown, changedFiles: Set<string>, intermediateArtifacts: Set<string>, testsRun: Set<string>): void {
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      collectPathsFromValue(item, changedFiles, intermediateArtifacts, testsRun);
-    }
-    return;
-  }
-  if (!isRecord(value)) {
-    return;
-  }
-
-  const action = typeof value.action === "string" ? value.action : undefined;
-  const operation = typeof value.operation === "string" ? value.operation : undefined;
-  const path = typeof value.path === "string" ? value.path : undefined;
-  const outputRef = isRecord(value.outputRef) && typeof value.outputRef.path === "string"
-    ? value.outputRef.path
-    : typeof value.outputRef === "string"
-      ? value.outputRef
-      : undefined;
-  const command = typeof value.command === "string" ? value.command : undefined;
-  const passed = typeof value.passed === "boolean" ? value.passed : undefined;
-
-  if (path) {
-    if (isSwarmInternalPath(path)) {
-      intermediateArtifacts.add(path);
-    } else if (action === "file.write" || action === "file.edit" || operation === "create" || operation === "update" || operation === "edit" || "beforeBytes" in value || "afterBytes" in value || "created" in value) {
-      changedFiles.add(path);
-    }
-  }
-  if (outputRef) {
-    intermediateArtifacts.add(outputRef);
-  }
-  if (command || passed !== undefined || "exitCode" in value) {
-    testsRun.add(command ?? String(value.exitCode ?? "tool verification"));
-  }
-
-  for (const key of ["data", "metadata", "artifact", "artifacts", "outputRef", "value"]) {
-    if (key in value) {
-      collectPathsFromValue(value[key], changedFiles, intermediateArtifacts, testsRun);
-    }
-  }
-}
-
-function isSwarmInternalPath(path: string): boolean {
-  const normalized = path.replace(/\\/g, "/").toLowerCase();
-  return normalized.includes("/.swarm/") || normalized.startsWith(".swarm/") || normalized.includes("/.swarm-");
-}
-
-function isLiveDirectiveEntry(entry: BlackboardEntry): boolean {
-  return entry.key.startsWith("user.live_message.") || (entry.tags ?? []).includes("live-message");
-}
-
-function mergeBlackboardEntries(primary: BlackboardEntry[], additional: BlackboardEntry[]): BlackboardEntry[] {
-  const seen = new Set<string>();
-  const merged: BlackboardEntry[] = [];
-  for (const entry of [...primary, ...additional]) {
-    if (seen.has(entry.entry_id)) {
-      continue;
-    }
-    seen.add(entry.entry_id);
-    merged.push(entry);
-  }
-  return merged;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function arrayOfStrings(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
