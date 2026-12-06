@@ -8,7 +8,7 @@ import { mcpToolName } from "@swarm/tooling/extensions";
 import type { TicketRow } from "../views.js";
 import { connect } from "node:net";
 import { createInterface } from "node:readline/promises";
-import { MeshAdmin, askAdmin, cancelAdmin, statusAdmin } from "@swarm/mesh";
+import { MeshAdmin, askAdmin, cancelAdmin, healthAdmin, statusAdmin } from "@swarm/mesh";
 import { DEFAULT_RELAY, INVITE_MINUTES, clearInvites, createInvite, findPeer, grantOf, hostPort, membersSummary, meshHome, readMesh, relayOf, relaysOf, setGrant, updateMesh, type Lend, type Peer, type Pull } from "@swarm/mesh";
 import { advertisedAddresses, detectAbilities, membersMismatch, nodeCard, thisSwarm, versionMismatch, type NodeCard, type NodeLoad } from "@swarm/mesh";
 import { closePeerLinks, meet, peerHealth, rekeyPeer, removeFromSwarm, type PeerHealth } from "@swarm/mesh";
@@ -91,8 +91,9 @@ function value(args: string[], name: string): string | undefined {
   return found;
 }
 
-/** Whether a node runs here: something takes connections on the port this node's mesh server binds. */
-function serving(listen: string): Promise<boolean> {
+/** Whether a node runs here: its control socket answers healthy, or its mesh port accepts connections. */
+async function serving(listen: string, home = meshHome()): Promise<boolean> {
+  if (await healthAdmin(home)) return true;
   const { host, port } = parseListen(listen);
   return new Promise((resolve) => {
     const socket = connect({ host: host === "0.0.0.0" || host === "::" || host === "tailnet" ? "127.0.0.1" : host, port });

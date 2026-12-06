@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
-import { MeshAdmin, adminSocket, askAdmin, cancelAdmin, statusAdmin } from "./admin.js";
+import { MeshAdmin, adminSocket, askAdmin, cancelAdmin, healthAdmin, statusAdmin } from "./admin.js";
 import { nodeCard } from "./card.js";
 import { callPeer, joinMesh, meet, peerHealth } from "./client.js";
 import { MeshServer } from "./server.js";
@@ -54,6 +54,7 @@ test("a running node opens a pairing code itself, and asking twice keeps the one
   admins.push(admin);
   await admin.start();
   assert.equal(existsSync(adminSocket(home)), true, "the control socket is there while the node runs");
+  assert.equal(await healthAdmin(home), true, "the control socket reports healthy while running");
   assert.deepEqual(await statusAdmin(home), { active: false });
   assert.deepEqual(await askAdmin(home, 15), { code: "AB12-CD34", expiresAt: (await askAdmin(home, 15))!.expiresAt });
   assert.deepEqual(started_, ["opened for 15"], "a second ask during the same code opens nothing");
@@ -72,6 +73,7 @@ test("a running node opens a pairing code itself, and asking twice keeps the one
   assert.equal(multiStatus?.active ? multiStatus.grant : undefined, "viewer");
   await admin.stop();
   assert.equal(existsSync(adminSocket(home)), false, "the socket goes with the node");
+  assert.equal(await healthAdmin(home), false, "healthAdmin reports false once stopped");
   assert.equal(closed, 2);
   assert.equal(await askAdmin(home, 15), undefined, "no node answers once it stopped");
 });

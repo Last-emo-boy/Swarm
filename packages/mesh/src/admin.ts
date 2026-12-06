@@ -214,6 +214,12 @@ export async function cancelAdmin(home: string): Promise<{ closed: boolean; code
   return callAdmin<{ closed: boolean; code?: string }>(home, "DELETE", "/v1/invite");
 }
 
+/** Whether a running node's control socket answers healthy. */
+export async function healthAdmin(home: string): Promise<boolean> {
+  const answer = await callAdmin<{ ok?: boolean }>(home, "GET", "/v1/health");
+  return answer?.ok === true;
+}
+
 async function readJson(request: IncomingMessage): Promise<unknown> {
   let text = "";
   request.setEncoding("utf8");
