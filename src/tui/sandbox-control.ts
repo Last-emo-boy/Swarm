@@ -1,4 +1,4 @@
-import { displayPath } from "../tools/permissions.js";
+import { displayPath } from "@swarm/tooling/tools";
 import type { RunSandboxMode } from "../runtime/execution-router.js";
 
 export type SandboxModeCommandResult = {

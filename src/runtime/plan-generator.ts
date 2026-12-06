@@ -1,7 +1,7 @@
 import type { GeneratedPlan } from "@swarm/protocol";
 import { OpenAIProvider } from "@swarm/providers";
 import { renderHostEnvironmentPrompt } from "./host-context.js";
-import { sandboxedToolTaskInputs } from "./tool-task-sandbox.js";
+import { sandboxedToolTaskInputs } from "@swarm/tooling/tools";
 
 const PLAN_GENERATOR_MAX_OUTPUT_TOKENS = 6_000;
 const PLAN_REPAIR_MAX_OUTPUT_TOKENS = 2_000;

@@ -13,3 +13,5 @@ export * from "./safety-governance.js";
 export * from "./tool-types.js";
 export * from "./agent-types.js";
 export * from "./command-probe.js";
+export * from "./path-boundary.js";
+export * from "./shell-exec.js";

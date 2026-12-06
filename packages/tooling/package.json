@@ -1,0 +1,43 @@
+{
+  "name": "@swarm/tooling",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "@swarm/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./lsp": {
+      "@swarm/source": "./src/lsp/index.ts",
+      "types": "./dist/lsp/index.d.ts",
+      "default": "./dist/lsp/index.js"
+    },
+    "./tools": {
+      "@swarm/source": "./src/tools/index.ts",
+      "types": "./dist/tools/index.d.ts",
+      "default": "./dist/tools/index.js"
+    },
+    "./extensions": {
+      "@swarm/source": "./src/extensions/index.ts",
+      "types": "./dist/extensions/index.d.ts",
+      "default": "./dist/extensions/index.js"
+    },
+    "./harness": {
+      "@swarm/source": "./src/harness/index.ts",
+      "types": "./dist/harness/index.d.ts",
+      "default": "./dist/harness/index.js"
+    }
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@swarm/config": "*",
+    "@swarm/mesh": "*",
+    "@swarm/protocol": "*",
+    "@swarm/storage": "*",
+    "@swarm/usage": "*",
+    "typescript": "^5.9.3",
+    "zod": "^3.25.76"
+  }
+}

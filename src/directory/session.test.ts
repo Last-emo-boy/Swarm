@@ -4,9 +4,9 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import type { McpServerRecord } from "../extensions/mcp.js";
-import type { NodeCard } from "../mesh/card.js";
-import type { PeerHealth } from "../mesh/client.js";
+import type { McpServerRecord } from "@swarm/tooling/extensions";
+import type { NodeCard } from "@swarm/mesh";
+import type { PeerHealth } from "@swarm/mesh";
 import { SuperagentClient } from "../superagent/client.js";
 import { KV } from "../superagent/kv.js";
 import { settingsPath, writeSettings } from "../superagent/settings.js";

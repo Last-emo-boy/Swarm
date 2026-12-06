@@ -1,7 +1,7 @@
 import type { SwarmSettings } from "@swarm/config";
 import type { SwarmPolicy } from "@swarm/protocol";
-import { riskClassForAction } from "../tools/permissions.js";
-import { normalizeToolAction } from "../tools/local-tools.js";
+import { riskClassForAction } from "@swarm/tooling/tools";
+import { normalizeToolAction } from "@swarm/tooling/tools";
 
 export function createLocalPolicy(settings: SwarmSettings): SwarmPolicy {
   const mode = settings.permissions.defaultMode === "yolo"

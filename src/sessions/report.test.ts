@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
-import type { AgentTaskPacket } from "../runtime/agent-specs.js";
+import type { AgentTaskPacket } from "@swarm/tooling/extensions";
 import type { ReviewResult, SwarmPolicy, WorkItem } from "@swarm/protocol";
 import { SwarmRuntime } from "../runtime/runtime.js";
 import type { ToolApprovalRequest } from "@swarm/protocol";

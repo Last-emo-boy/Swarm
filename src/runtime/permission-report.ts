@@ -2,7 +2,7 @@ import { homedir } from "node:os";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import type { PermissionMode, SwarmSettings } from "@swarm/config";
 import type { ApprovalRecord } from "@swarm/storage";
-import { displayPath } from "../tools/permissions.js";
+import { displayPath } from "@swarm/tooling/tools";
 import type { RunSandboxMode } from "./execution-router.js";
 
 export type PermissionReportInput = {

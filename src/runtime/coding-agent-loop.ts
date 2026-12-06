@@ -1,9 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { extname, isAbsolute, relative, resolve } from "node:path";
-import { normalizeToolAction, renderToolResultDetail, runLocalTool } from "../tools/local-tools.js";
-import { LOCAL_TOOL_SCHEMAS, localToolSchemaForModel, validateLocalToolActionInputs } from "../tools/tool-contracts.js";
-import { createToolApprovalRequest, decideToolPermission } from "../tools/permissions.js";
+import { normalizeToolAction, renderToolResultDetail, runLocalTool } from "@swarm/tooling/tools";
+import { LOCAL_TOOL_SCHEMAS, localToolSchemaForModel, validateLocalToolActionInputs } from "@swarm/tooling/tools";
+import { createToolApprovalRequest, decideToolPermission } from "@swarm/tooling/tools";
 import type { AgentDelegateAction, FileLockEvent, LocalToolContext, SwarmToolsContext, ToolAction, ToolApprovalRequest, ToolResult, WorkspaceChangeMetadata } from "@swarm/protocol";
 import { writeTaskOutput } from "@swarm/storage";
 import { ToolContentReplacementStore } from "@swarm/storage";
@@ -13,14 +13,14 @@ import { RuntimeEvents, type RuntimeAgentIdentity, type SessionOutcome } from ".
 import type { CheckpointSummary } from "./checkpoints.js";
 import type { ExecutionResult, ToolApprovalHandler } from "./orchestrator.js";
 import { WorkerStateStore } from "@swarm/storage";
-import { listAgentSpecs, type AgentInvocationRequest, type AgentSpec, type AgentSpecSource } from "./agent-specs.js";
+import { listAgentSpecs, type AgentInvocationRequest, type AgentSpec, type AgentSpecSource } from "@swarm/tooling/extensions";
 import { delegatedToolStatus, workerStatusFromExecutionStatus } from "./execution-status.js";
-import { SKILL_ACTIVATE_CAPABILITY_ID, SKILL_ACTIVATE_TOOL_NAME } from "../extensions/skills.js";
+import { SKILL_ACTIVATE_CAPABILITY_ID, SKILL_ACTIVATE_TOOL_NAME } from "@swarm/tooling/extensions";
 import type { CapabilityDescriptor } from "@swarm/protocol";
 import { renderHostEnvironmentPrompt } from "./host-context.js";
 import { applyToolResultBudget, createContentReplacementState, type ContentReplacementState } from "./tool-result-budget.js";
-import type { WorkspaceIndex } from "./workspace-index.js";
-import { workspaceIndexSummary } from "./workspace-index.js";
+import type { WorkspaceIndex } from "@swarm/tooling/tools";
+import { workspaceIndexSummary } from "@swarm/tooling/tools";
 import type { RecoveryAdvice } from "@swarm/protocol";
 import { formatRecoveryAdvice, recoveryAdviceFromToolFailure } from "@swarm/protocol";
 import {
@@ -34,8 +34,8 @@ import {
   isReadOnlySandboxAction,
   type SandboxDecision,
   type SandboxWritePolicy
-} from "./sandbox-policy.js";
-import { taskContractForToolAction } from "./tool-task-sandbox.js";
+} from "@swarm/tooling/tools";
+import { taskContractForToolAction } from "@swarm/tooling/tools";
 import { attachApprovalGovernance, shouldRecordGovernanceEvidence } from "@swarm/protocol";
 import type { LspRange } from "@swarm/protocol";
 

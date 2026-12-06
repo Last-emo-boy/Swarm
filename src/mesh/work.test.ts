@@ -17,11 +17,11 @@ import { requestOn } from "../superagent/placement.js";
 import { writeFakeHarnesses } from "../superagent/testing/fake-harness.js";
 import { startFakeModel, writeFakeModelHome, type ModelRequest } from "../superagent/testing/fake-model.js";
 import { ticketRow } from "../superagent/views.js";
-import { nodeCard, type NodeCard } from "./card.js";
-import { callPeer, joinMesh, MeshError } from "./client.js";
-import { MeshServer } from "./server.js";
-import { createInvite, findPeer, newPairKey, readMesh, setGrant, updateMesh, type Peer } from "./state.js";
-import { GRANT_SURFACES } from "./surfaces.js";
+import { nodeCard, type NodeCard } from "@swarm/mesh";
+import { callPeer, joinMesh, MeshError } from "@swarm/mesh";
+import { MeshServer } from "@swarm/mesh";
+import { createInvite, findPeer, newPairKey, readMesh, setGrant, updateMesh, type Peer } from "@swarm/mesh";
+import { GRANT_SURFACES } from "@swarm/mesh";
 import { fittest, MeshWork } from "./work.js";
 import { workPath } from "./work-link.js";
 

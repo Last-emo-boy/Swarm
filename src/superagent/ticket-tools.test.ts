@@ -197,7 +197,7 @@ test("a worker for a requester below maintainer learns how many paired nodes the
   const home = join(stateDir, "mesh");
   process.env.SWARM_MESH_HOME = home;
   try {
-    const { newPairKey, savePeer } = await import("../mesh/state.js");
+    const { newPairKey, savePeer } = await import("@swarm/mesh");
     savePeer({ id: "box-id", name: "box", key: newPairKey(), addresses: ["http://127.0.0.1:9"], pairedAt: new Date().toISOString() }, home);
     const run = (args: Record<string, unknown>) => ticketTools(client, ticketId!).find((tool) => tool.name === "mesh")!.run(args);
     // Without an access model everyone may see the nodes.

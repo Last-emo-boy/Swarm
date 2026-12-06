@@ -10,7 +10,7 @@ import { Engine, UserError, followupOwners, key, latestAssignment, latestReport,
 import { Commands } from "./commands.js";
 import { Effects } from "./effects.js";
 import { linkOf } from "./github-link.js";
-import { harnessIds } from "./harness.js";
+import { harnessIds } from "@swarm/tooling/harness";
 import type { Journal } from "./journal.js";
 import { HealthBoard } from "@swarm/protocol";
 import { KV } from "./kv.js";

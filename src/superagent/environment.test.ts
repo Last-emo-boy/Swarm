@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { requesterGitConfig, requesterWorkerBin, sealedGitConfig, sealedWorkerBin, workerAccounts, workerBin, workerEnvironment, workerGitConfig, writeEnvironment } from "./environment.js";
-import { SHELL_PATH_FIRST } from "../tools/shell-path.js";
+import { SHELL_PATH_FIRST } from "@swarm/tooling/tools";
 
 let stateDir: string;
 beforeEach(() => { stateDir = mkdtempSync(join(tmpdir(), "swarm-environment-")); });

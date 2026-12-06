@@ -19,8 +19,8 @@ import {
 } from "./runtime/headless-artifacts.js";
 import { installHeadlessStdoutGuard, type HeadlessStreamRecordInput } from "./runtime/headless-stdio.js";
 import type { RunSandboxMode } from "./runtime/execution-router.js";
-import type { RuntimeMcpConfigOptions } from "./extensions/mcp.js";
-import { normalizeSkillName } from "./extensions/skills.js";
+import type { RuntimeMcpConfigOptions } from "@swarm/tooling/extensions";
+import { normalizeSkillName } from "@swarm/tooling/extensions";
 import type { GeneratedPlan } from "@swarm/protocol";
 import { restoreSessionFromRow } from "./sessions/session-row.js";
 import type { SessionRow } from "@swarm/storage";
@@ -102,7 +102,7 @@ if (!command) {
 } else if (command === "mcp") {
   await runMcpCommand(args);
 } else if (command === "lsp") {
-  const { runLspCommand } = await import("./lsp/cli.js");
+  const { runLspCommand } = await import("@swarm/tooling/lsp");
   await runLspCommand(args);
 } else if (command === "superagent") {
   const { runSuperagentCommand } = await import("./superagent/cli.js");
@@ -123,7 +123,7 @@ if (!command) {
 } else if (command === "usage") {
   const [{ runUsageCommand }, { collectMeshPeerUsage }] = await Promise.all([
     import("@swarm/usage"),
-    import("./mesh/usage.js")
+    import("@swarm/mesh")
   ]);
   await runUsageCommand(args, { collectPeers: collectMeshPeerUsage });
 } else if (command === "tui-artifact") {
@@ -909,7 +909,7 @@ async function runPluginsCommand(values: string[]): Promise<void> {
     buildPluginListReport,
     buildPluginValidationReport,
     resolvePluginSelector
-  } = await import("./extensions/plugin-report.js");
+  } = await import("@swarm/tooling/extensions");
   const runtime = new SwarmRuntime({ workspace: options.workspace });
   try {
     if (subcommand === "list") {
@@ -1084,7 +1084,7 @@ async function runCapabilitiesCommand(values: string[]): Promise<void> {
     buildCapabilityListReport,
     hasCapabilityCliFilter,
     resolveCapabilitySelector
-  } = await import("./extensions/capability-report.js");
+  } = await import("@swarm/tooling/extensions");
   const runtime = new SwarmRuntime({ workspace: options.workspace });
   try {
     if (subcommand === "list") {
@@ -1937,7 +1937,7 @@ async function runSkillsCommand(values: string[]): Promise<void> {
     buildSkillActivationReport,
     buildSkillDetailReport,
     buildSkillListReport
-  } = await import("./extensions/skill-report.js");
+  } = await import("@swarm/tooling/extensions");
   const runtime = new SwarmRuntime({ workspace: options.workspace });
   try {
     if (subcommand === "list") {
@@ -2014,7 +2014,7 @@ async function runMcpCommand(values: string[]): Promise<void> {
     buildMcpResourceReadReport,
     buildMcpResourcesReport,
     resolveMcpServerSelector
-  } = await import("./extensions/mcp-report.js");
+  } = await import("@swarm/tooling/extensions");
   const runtime = new SwarmRuntime({ workspace: options.workspace });
   try {
     if (subcommand === "list") {
@@ -2230,7 +2230,7 @@ async function runHeadless(values: string[]): Promise<void> {
     additionalReadDirectories = parseHeadlessAdditionalReadDirectories(options);
     promptOptions = parseHeadlessPromptOptions(options);
     activatedSkills = parseHeadlessSkillOptions(options);
-    const { loadRuntimeMcpConfigSources } = await import("./extensions/mcp.js");
+    const { loadRuntimeMcpConfigSources } = await import("@swarm/tooling/extensions");
     mcpOptions = parseHeadlessMcpConfigOptions(options, loadRuntimeMcpConfigSources);
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

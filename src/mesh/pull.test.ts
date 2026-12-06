@@ -15,11 +15,11 @@ import { KV } from "../superagent/kv.js";
 import { settingsPath, updateSettings, writeSettings } from "../superagent/settings.js";
 import { startFakeModel, writeFakeModelHome, type ModelRequest } from "../superagent/testing/fake-model.js";
 import { ticketRow } from "../superagent/views.js";
-import { nodeCard, type NodeCard } from "./card.js";
-import { callPeer, joinMesh, type MeshError } from "./client.js";
-import { MeshServer } from "./server.js";
-import { createInvite, findPeer, readMesh, setGrant, updateMesh, type Pull } from "./state.js";
-import { GRANT_SURFACES } from "./surfaces.js";
+import { nodeCard, type NodeCard } from "@swarm/mesh";
+import { callPeer, joinMesh, type MeshError } from "@swarm/mesh";
+import { MeshServer } from "@swarm/mesh";
+import { createInvite, findPeer, readMesh, setGrant, updateMesh, type Pull } from "@swarm/mesh";
+import { GRANT_SURFACES } from "@swarm/mesh";
 import { MeshWork, unfit, type OpenWork } from "./work.js";
 import { workPath } from "./work-link.js";
 

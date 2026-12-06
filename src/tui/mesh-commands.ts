@@ -2,7 +2,7 @@
  * The TUI's mesh commands: `/mesh` shows this device's swarm and how each member is reached, `/mesh invite` opens a pairing
  * code that other devices join with while the TUI runs, and `/mesh join <code>` joins another device's swarm.
  */
-import type { Invitation } from "../mesh/pair.js";
+import type { Invitation } from "@swarm/mesh";
 
 export interface MeshCommandResult { brief: string; detail?: string }
 
@@ -38,10 +38,10 @@ export class TuiMesh {
   }
 
   private async status(): Promise<MeshCommandResult> {
-    const { meshPeers, readMesh, relayOf } = await import("../mesh/state.js");
+    const { meshPeers, readMesh, relayOf } = await import("@swarm/mesh");
     if (!meshPeers(this.options.meshHome).length) return { brief: "This device is in no swarm yet. /mesh invite shows a code other devices join with; /mesh join <code> joins one.", detail: USAGE };
-    const { peerHealth } = await import("../mesh/client.js");
-    const { thisSwarm, versionMismatch } = await import("../mesh/card.js");
+    const { peerHealth } = await import("@swarm/mesh");
+    const { thisSwarm, versionMismatch } = await import("@swarm/mesh");
     const health = await peerHealth(this.options.meshHome, 5000);
     const { node } = readMesh(this.options.meshHome);
     const reached = health.filter((item) => item.reachable).length;
@@ -61,7 +61,7 @@ export class TuiMesh {
 
   private async invite(): Promise<MeshCommandResult> {
     if (this.invitation) return { brief: `Pairing code ${this.invitation.code} is open until ${this.invitation.expiresAt.toLocaleTimeString()}. /mesh invite stop closes it.` };
-    const { inviteWithCode } = await import("../mesh/pair.js");
+    const { inviteWithCode } = await import("@swarm/mesh");
     const invitation = await inviteWithCode({
       ...(this.options.meshHome ? { home: this.options.meshHome } : {}),
       onJoin: (peer) => this.options.notify(`${peer.name} joined your swarm.`),
@@ -88,8 +88,8 @@ export class TuiMesh {
   }
 
   private async join(code: string): Promise<MeshCommandResult> {
-    const { joinWithCode } = await import("../mesh/pair.js");
-    const { peerHealth } = await import("../mesh/client.js");
+    const { joinWithCode } = await import("@swarm/mesh");
+    const { peerHealth } = await import("@swarm/mesh");
     const { inviter, members } = await joinWithCode(code, this.options.meshHome);
     const health = await peerHealth(this.options.meshHome, 10_000);
     return {

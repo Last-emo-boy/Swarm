@@ -2,18 +2,18 @@
  * `buildDirectory`: the capability directory from the parts its readers gathered (read.ts). Pure, sorted and
  * deterministic, so the same state renders byte for byte the same and a prompt that holds it stays cached.
  */
-import type { McpServerRecord } from "../extensions/mcp.js";
-import { mcpToolName } from "../extensions/mcp.js";
-import type { NodeCard } from "../mesh/card.js";
-import { versionMismatch } from "../mesh/card.js";
-import type { PeerHealth } from "../mesh/client.js";
-import { borrowedServerId } from "../mesh/borrow.js";
-import { lentTools, TOOL_SURFACE } from "../mesh/lend.js";
-import { DEFAULT_GRANT, type Lend } from "../mesh/state.js";
-import { authorizes, GrantSchema, type Grant } from "../mesh/surfaces.js";
+import type { McpServerRecord } from "@swarm/tooling/extensions";
+import { mcpToolName } from "@swarm/tooling/extensions";
+import type { NodeCard } from "@swarm/mesh";
+import { versionMismatch } from "@swarm/mesh";
+import type { PeerHealth } from "@swarm/mesh";
+import { borrowedServerId } from "@swarm/mesh";
+import { lentTools, TOOL_SURFACE } from "@swarm/mesh";
+import { DEFAULT_GRANT, type Lend } from "@swarm/mesh";
+import { authorizes, GrantSchema, type Grant } from "@swarm/mesh";
 import { PEER_READS } from "../mesh/tickets.js";
 import { COMMAND_TABLE } from "@swarm/protocol";
-import { HARNESS_KINDS, harnessAbility } from "../superagent/harness.js";
+import { HARNESS_KINDS, harnessAbility } from "@swarm/tooling/harness";
 import type { Health } from "@swarm/protocol";
 import { PERSON_COMMANDS } from "@swarm/protocol";
 import { DIRECTORY_SCHEMA, MAY_THERE, type CommandEntry, type Directory, type DirectorySection, type HarnessEntry, type NodeEntry, type PeerEntry,

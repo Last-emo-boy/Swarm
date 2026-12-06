@@ -13,7 +13,7 @@ import type { SwarmPolicy } from "@swarm/protocol";
 import { settingsPath, writeSettings } from "../superagent/settings.js";
 import { writeFakeHarnesses, type FakeHarnessCall } from "../superagent/testing/fake-harness.js";
 import type { ToolApprovalRequest, ToolResult } from "@swarm/protocol";
-import type { AgentInvocationRequest } from "./agent-specs.js";
+import type { AgentInvocationRequest } from "@swarm/tooling/extensions";
 import { SwarmRuntime } from "./runtime.js";
 
 const root = mkdtempSync(join(tmpdir(), "swarm-harness-worker-"));

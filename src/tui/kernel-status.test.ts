@@ -15,7 +15,7 @@ import type { AgentActorRecord, AgentMailboxMessage, AgentMailboxProjection } fr
 import type { AgentMemoryProjection } from "@swarm/storage";
 import type { SymphonyStatus } from "../symphony/status.js";
 import type { SymphonyDaemonRecord } from "../symphony/daemon.js";
-import type { LspStatusReport } from "../lsp/manager.js";
+import type { LspStatusReport } from "@swarm/tooling/lsp";
 
 test("kernel status formatter covers sessions, attempts, leases, approvals, handoffs, Symphony, daemons, and snapshot lines", () => {
   const state = buildTuiState();

@@ -25,11 +25,11 @@ import { EnvelopeDeliveryStore, type EnvelopeDeliveryRecipient } from "@swarm/st
 import { HandoffStore, type HandoffSessionRecord } from "@swarm/storage";
 import { TaskStateStore } from "@swarm/storage";
 import { TraceStore } from "@swarm/storage";
-import type { AgentTaskPacket } from "./agent-specs.js";
+import type { AgentTaskPacket } from "@swarm/tooling/extensions";
 import { RuntimeEvents } from "./events.js";
 import { AgentRegistry, type RegisteredAgent } from "./registry.js";
 import { decideEnvelopeAutonomy } from "@swarm/storage";
-import { buildActorCapabilityCard, evaluateCapabilityCandidate, type CapabilityCandidateEvaluation } from "../extensions/capability-directory.js";
+import { buildActorCapabilityCard, evaluateCapabilityCandidate, type CapabilityCandidateEvaluation } from "@swarm/tooling/extensions";
 
 type RequestOptions = {
   expect: SwarmEnvelope["type"][];

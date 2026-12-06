@@ -28,12 +28,12 @@ import { PatchSchema, ticketTools, type TicketTool } from "../superagent/ticket-
 import { ticketVariables, variableValues } from "../superagent/variables.js";
 import { hostStatus } from "../superagent/views.js";
 import { ReportSchema, workDelivered, workStart, workView } from "../superagent/work-link.js";
-import type { NodeCard, NodeLoad } from "./card.js";
-import { callPeer, MeshError, peerHealth } from "./client.js";
-import { requireLease, useLease, withLease } from "./leases.js";
-import type { MeshHandler, MeshRequest, MeshServer } from "./server.js";
-import { grantOf, readMesh, type Peer, type Pull } from "./state.js";
-import { authorizes } from "./surfaces.js";
+import type { NodeCard, NodeLoad } from "@swarm/mesh";
+import { callPeer, MeshError, peerHealth } from "@swarm/mesh";
+import { requireLease, useLease, withLease } from "@swarm/mesh";
+import type { MeshHandler, MeshRequest, MeshServer } from "@swarm/mesh";
+import { grantOf, readMesh, type Peer, type Pull } from "@swarm/mesh";
+import { authorizes } from "@swarm/mesh";
 import { workPath } from "./work-link.js";
 
 /** How long a lease holds without a heartbeat, and how often a node renews the leases it holds. */

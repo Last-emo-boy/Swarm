@@ -33,9 +33,9 @@ import type { VmControl } from "./vm/vm-work.js";
 import { buildDirectory, PART_TTL_MS } from "../directory/build.js";
 import { DIRECTORY_MS, freshDirectory, harnessPart, hereFacts, hereHarnesses, meshPart, readPeers, readProviders } from "../directory/read.js";
 import type { Directory } from "../directory/types.js";
-import { thisSwarm } from "../mesh/card.js";
-import type { PeerHealth } from "../mesh/client.js";
-import { meshHome, meshPeers, readMesh } from "../mesh/state.js";
+import { thisSwarm } from "@swarm/mesh";
+import type { PeerHealth } from "@swarm/mesh";
+import { meshHome, meshPeers, readMesh } from "@swarm/mesh";
 import { hostStatus } from "./views.js";
 
 const PASS_MS = 2000;

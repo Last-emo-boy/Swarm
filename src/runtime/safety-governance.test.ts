@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import { defaultSwarmSettings } from "@swarm/config";
-import { createCapabilityApprovalRequest } from "../extensions/broker.js";
+import { createCapabilityApprovalRequest } from "@swarm/tooling/extensions";
 import {
   approvalEnvelopeForRequest,
   attachApprovalGovernance,
@@ -10,7 +10,7 @@ import {
   isApprovalGrantValid,
   type CapabilityDescriptor
 } from "@swarm/protocol";
-import { createToolApprovalRequest, decideToolPermission } from "../tools/permissions.js";
+import { createToolApprovalRequest, decideToolPermission } from "@swarm/tooling/tools";
 import { decideEnvelopeAutonomy } from "@swarm/storage";
 
 test("high risk action requires approval envelope", () => {

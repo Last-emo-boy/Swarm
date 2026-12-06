@@ -6,10 +6,10 @@ import test from "node:test";
 import { defaultSwarmConfig, defaultSwarmSettings } from "@swarm/config";
 import type { SwarmRuntime } from "../runtime/runtime.js";
 import type { ApprovalRecord } from "@swarm/storage";
-import type { McpServerRecord } from "../extensions/mcp.js";
-import type { PluginRecord } from "../extensions/plugins.js";
-import type { SkillRecord } from "../extensions/skills.js";
-import type { CustomCommandRecord } from "../extensions/custom-commands.js";
+import type { McpServerRecord } from "@swarm/tooling/extensions";
+import type { PluginRecord } from "@swarm/tooling/extensions";
+import type { SkillRecord } from "@swarm/tooling/extensions";
+import type { CustomCommandRecord } from "@swarm/tooling/extensions";
 import { buildDoctorReport } from "./report.js";
 
 test("doctor report includes model, kernel store, extension, and Symphony sections", async () => {

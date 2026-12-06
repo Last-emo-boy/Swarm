@@ -1,7 +1,19 @@
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+export interface Ran { code: number; stdout: string; stderr: string }
+/** Runs a program in a folder and says how it ended; never throws. Tests pass their own. */
+export type Run = (command: string, args: string[], cwd: string) => Promise<Ran>;
+
+export const runCommand: Run = (command, args, cwd) => new Promise((resolveRun) => {
+  execFile(command, args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
+    if (!error) return resolveRun({ code: 0, stdout, stderr });
+    const code = typeof error.code === "number" ? error.code : 127;
+    resolveRun({ code, stdout, stderr: stderr || error.message });
+  });
+});
 
 let cachedRoot: string | undefined;
 let cachedVersion: string | undefined;

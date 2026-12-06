@@ -9,7 +9,7 @@ import { SuperagentClient } from "./client.js";
 import { localOperator } from "./sources/local.js";
 import { buildDirectory } from "../directory/build.js";
 import type { Directory } from "../directory/types.js";
-import type { NodeCard } from "../mesh/card.js";
+import type { NodeCard } from "@swarm/mesh";
 import { KV } from "./kv.js";
 import { Journal, journaled } from "./journal.js";
 import { placementOf, updatePlacement, workNeeds, type MeshView } from "./placement.js";

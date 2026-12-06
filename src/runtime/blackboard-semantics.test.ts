@@ -5,7 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import type { BlackboardEntry, ReviewResult, SwarmPolicy, WorkItem } from "@swarm/protocol";
 import type { WorkerRecord } from "@swarm/storage";
-import type { AgentTaskPacket } from "./agent-specs.js";
+import type { AgentTaskPacket } from "@swarm/tooling/extensions";
 import { SwarmRuntime } from "./runtime.js";
 
 test("Blackboard live-message/review-fact semantics project through replaySession and WorkSnapshot.review", () => {

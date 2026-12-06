@@ -12,16 +12,16 @@ import { RuntimeEvents } from "./events.js";
 import type { SessionOutcome } from "./events.js";
 import { EnvelopeRouter } from "./router.js";
 import { PlanGenerator } from "./plan-generator.js";
-import { normalizeToolAction } from "../tools/local-tools.js";
-import { createToolApprovalRequest, decideToolPermission } from "../tools/permissions.js";
+import { normalizeToolAction } from "@swarm/tooling/tools";
+import { createToolApprovalRequest, decideToolPermission } from "@swarm/tooling/tools";
 import type { ToolAction, ToolApprovalRequest } from "@swarm/protocol";
 import { TaskScheduler } from "./scheduler.js";
 import type { ResultCard } from "./result-card.js";
-import { sandboxDecisionFromUnknown } from "./sandbox-policy.js";
-import { declaredToolTaskFileScope, declaredToolTaskWritePolicy, sandboxedToolTaskInputs } from "./tool-task-sandbox.js";
+import { sandboxDecisionFromUnknown } from "@swarm/tooling/tools";
+import { declaredToolTaskFileScope, declaredToolTaskWritePolicy, sandboxedToolTaskInputs } from "@swarm/tooling/tools";
 import type { CheckpointSummary } from "./checkpoints.js";
 
-export { sandboxedToolTaskInputs } from "./tool-task-sandbox.js";
+export { sandboxedToolTaskInputs } from "@swarm/tooling/tools";
 
 export type PlannedSession = {
   session: SwarmSession;

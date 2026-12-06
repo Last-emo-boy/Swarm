@@ -8,7 +8,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import type { McpServerRecord } from "../extensions/mcp.js";
+import type { McpServerRecord } from "@swarm/tooling/extensions";
 import { PEER_READS } from "../mesh/tickets.js";
 import type { CommandName } from "@swarm/protocol";
 import type { SuperagentClient } from "../superagent/client.js";

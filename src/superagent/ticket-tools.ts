@@ -19,7 +19,7 @@ import { devicesCard } from "./devices.js";
 import { workerView } from "../directory/render.js";
 import { DIRECTORY_SCHEMA } from "../directory/types.js";
 import { workerNode } from "./placement.js";
-import { callLent, lentByPeers } from "../mesh/borrow.js";
+import { callLent, lentByPeers } from "@swarm/mesh";
 import { addressee, channelTo, chatGroups, chatLog, chatName, findPeople, mentionsFor, peopleIn } from "./people.js";
 import { feishuChatKind } from "./sources/feishu-chat.js";
 import { SOURCE as FEISHU } from "./sources/feishu-trigger.js";

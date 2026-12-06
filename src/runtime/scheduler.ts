@@ -1,5 +1,5 @@
 import type { SwarmTask } from "@swarm/protocol";
-import { normalizeToolAction } from "../tools/local-tools.js";
+import { normalizeToolAction } from "@swarm/tooling/tools";
 import type { ToolAction } from "@swarm/protocol";
 
 export class TaskScheduler {

@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
 import type { RuntimeEvent } from "./events.js";
-import type { AgentTaskPacket } from "./agent-specs.js";
+import type { AgentTaskPacket } from "@swarm/tooling/extensions";
 import type { WorkProtocolRecord } from "./work-protocol.js";
 import type { WorkerRecord } from "@swarm/storage";
 import type { HandoffSessionRecord } from "@swarm/storage";

@@ -91,6 +91,8 @@ export type CapabilityProvider = {
   dispose?(): void | Promise<void>;
 };
 
+export const SKILL_ACTIVATE_CAPABILITY_ID = "skill.activate";
+
 export type CapabilityDirectoryHealthState =
   | "available"
   | "busy"

@@ -4,9 +4,9 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import type { NodeCard } from "../mesh/card.js";
-import type { PeerHealth } from "../mesh/client.js";
-import type { Grant } from "../mesh/surfaces.js";
+import type { NodeCard } from "@swarm/mesh";
+import type { PeerHealth } from "@swarm/mesh";
+import type { Grant } from "@swarm/mesh";
 import { PEER_READS } from "../mesh/tickets.js";
 import { COMMAND_TABLE } from "@swarm/protocol";
 import { SuperagentHost } from "../superagent/host.js";
@@ -428,7 +428,7 @@ test("a node that pulls work is waited for only as the host's placement waits fo
   // This node's directory says when it keeps its waiting work (`swarm mesh offer off`); by default it hands it out.
   const read = () => readDirectory({ stateDir, home, machine: ["linux"], base: { PATH: "/nowhere" } });
   assert.equal((await read()).here.offersWork, undefined);
-  const { updateMesh } = await import("../mesh/state.js");
+  const { updateMesh } = await import("@swarm/mesh");
   updateMesh((state) => ({ ...state, node: { ...state.node, pull: { ...state.node.pull, offer: false } } }), home);
   assert.equal((await read()).here.offersWork, false);
 });
@@ -478,7 +478,7 @@ test("the host writes the directory to its store for readers elsewhere, who use 
     assert.deepEqual(freshDirectory(host.client.store, Date.parse(dir.at) + DIRECTORY_MS), dir);
     assert.equal(freshDirectory(host.client.store, Date.parse(dir.at) + 3 * DIRECTORY_MS), undefined);
     // A pass a mesh node's meeting made is the host's own: the paired nodes are not asked again for the directory.
-    const { newPairKey, savePeer } = await import("../mesh/state.js");
+    const { newPairKey, savePeer } = await import("@swarm/mesh");
     savePeer({ id: "far-id", name: "far", key: newPairKey(), addresses: ["http://127.0.0.1:9"], pairedAt: AT }, home);
     host.notePeers([{ peer: { id: "far-id", name: "far", addresses: [] }, reachable: true, card: card("far-id", "far", { yourGrant: "operator" }) }]);
     const met = await host.directory();

@@ -3,7 +3,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import type { AgentInvocationRequest, AgentTaskPacket } from "./agent-specs.js";
+import type { AgentInvocationRequest, AgentTaskPacket } from "@swarm/tooling/extensions";
 import type { RuntimeEvent } from "./events.js";
 import { buildResultCardFromSnapshot } from "./result-card.js";
 import { postChangeExecutionStatus, SwarmRuntime } from "./runtime.js";

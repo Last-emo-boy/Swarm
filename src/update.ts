@@ -3,26 +3,13 @@
  * global `swarm` to it), so updating is pulling that checkout, installing its dependencies and building it again. Any
  * other install is named, with what to run instead.
  */
-import { execFile } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join, sep } from "node:path";
-import { swarmCommit, swarmRoot } from "@swarm/config";
+import { runCommand, swarmCommit, swarmRoot, type Ran, type Run } from "@swarm/config";
 
-export { swarmCommit, swarmRoot };
+export { runCommand, swarmCommit, swarmRoot, type Ran, type Run };
 
 const REPOSITORY = "https://github.com/Last-emo-boy/Swarm";
-
-export interface Ran { code: number; stdout: string; stderr: string }
-/** Runs a program in a folder and says how it ended; never throws. Tests pass their own. */
-export type Run = (command: string, args: string[], cwd: string) => Promise<Ran>;
-
-export const runCommand: Run = (command, args, cwd) => new Promise((resolve) => {
-  execFile(command, args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
-    if (!error) return resolve({ code: 0, stdout, stderr });
-    const code = typeof error.code === "number" ? error.code : 127;
-    resolve({ code, stdout, stderr: stderr || error.message });
-  });
-});
 
 const packageVersion = (root: string): string => {
   try {
@@ -150,7 +137,7 @@ export async function runUpdateCommand(args: string[]): Promise<void> {
       return;
     }
     console.log(`Updated Swarm ${check.version} (${check.commit}) → ${to.version} (${to.commit}): ${check.behind} new ${check.behind === 1 ? "commit" : "commits"} from ${check.upstream}.`);
-    const { restartService } = await import("./mesh/service.js");
+    const { restartService } = await import("@swarm/mesh");
     const restarted = await restartService();
     if (restarted) console.log(restarted);
   } catch (error) {

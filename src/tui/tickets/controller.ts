@@ -12,7 +12,7 @@ import type { Complete } from "../../superagent/assessor.js";
 import type { SuperagentClient } from "../../superagent/client.js";
 import type { SuperagentHost } from "../../superagent/host.js";
 import type { HostStatus, TicketRow } from "../../superagent/views.js";
-import { meshPeers, type Peer } from "../../mesh/state.js";
+import { meshPeers, type Peer } from "@swarm/mesh";
 import type { PeerTickets } from "../../mesh/tickets.js";
 import { paneOrder } from "./view-model.js";
 

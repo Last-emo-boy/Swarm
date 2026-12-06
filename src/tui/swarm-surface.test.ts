@@ -5,7 +5,7 @@ import { join } from "node:path";
 import React from "react";
 import test from "node:test";
 import { createEnvelope } from "@swarm/protocol";
-import type { AgentTaskPacket } from "../runtime/agent-specs.js";
+import type { AgentTaskPacket } from "@swarm/tooling/extensions";
 import { SwarmRuntime } from "../runtime/runtime.js";
 import type { SwarmPolicy } from "@swarm/protocol";
 import { Box, Text } from "@swarm/tui-renderer";

@@ -5,7 +5,7 @@ import type {
   HeadlessTelemetry,
   ParityReleaseGateSummary
 } from "./headless-artifacts.js";
-import type { LspStatusReport } from "../lsp/manager.js";
+import type { LspStatusReport } from "@swarm/tooling/lsp";
 import type { SemanticEvidence } from "@swarm/protocol";
 import {
   formatSymphonyActionStatus,

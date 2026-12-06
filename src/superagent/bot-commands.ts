@@ -290,7 +290,7 @@ export class BotCommands {
   private async mesh(trigger: Trigger, settings: Settings): Promise<string> {
     const say = this.say(trigger);
     if (!atLeast(roleOf(settings, trigger.actor), 'maintainer')) return say('The paired nodes are for maintainers.', '配对节点只对 maintainer 可见。');
-    const { meshPeers } = await import('../mesh/state.js');
+    const { meshPeers } = await import('@swarm/mesh');
     const peers = meshPeers();
     if (!peers.length) return say('No devices are paired.', '还没有配对设备。');
     return [say('Paired:', '已配对：'), ...peers.map((peer) => `${peer.name}  ${peer.addresses.join(', ') || 'relay'}`)].join('\n');

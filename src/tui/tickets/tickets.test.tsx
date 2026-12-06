@@ -15,7 +15,7 @@ import { runTicketCommand } from "./commands.js";
 import { TuiTickets } from "./controller.js";
 import type { TicketRow } from "../../superagent/views.js";
 import { KV } from "../../superagent/kv.js";
-import { newPairKey, savePeer } from "../../mesh/state.js";
+import { newPairKey, savePeer } from "@swarm/mesh";
 
 const row = (overrides: Partial<TicketRow>): TicketRow => ({
   id: "a1b2c3d4e5f6a7b8", short: "a1b2c3d4", title: "Fix the flaky retry test", group: "working", label: "Working", source: "github",

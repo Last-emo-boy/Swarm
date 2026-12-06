@@ -3,11 +3,11 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { nodeCard } from "../mesh/card.js";
-import { joinMesh } from "../mesh/client.js";
-import { lendFolders, registerLending } from "../mesh/lend.js";
-import { MeshServer } from "../mesh/server.js";
-import { createInvite, readMesh, setGrant, updateMesh } from "../mesh/state.js";
+import { nodeCard } from "@swarm/mesh";
+import { joinMesh } from "@swarm/mesh";
+import { lendFolders, registerLending } from "@swarm/mesh";
+import { MeshServer } from "@swarm/mesh";
+import { createInvite, readMesh, setGrant, updateMesh } from "@swarm/mesh";
 import type { SwarmRuntime } from "../runtime/runtime.js";
 
 // These nodes link up directly; none of them may reach out to a real relay.

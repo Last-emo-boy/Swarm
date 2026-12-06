@@ -6,7 +6,7 @@ import test from "node:test";
 import type { SwarmPolicy, WorkItem } from "@swarm/protocol";
 import { SwarmRuntime } from "./runtime.js";
 import type { RuntimeEvent } from "./events.js";
-import type { SandboxDecision } from "./sandbox-policy.js";
+import type { SandboxDecision } from "@swarm/tooling/tools";
 
 test("lease-resolved local tool write boundary isolates session workspaces", async () => {
   const fixture = createFixture();

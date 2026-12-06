@@ -1,7 +1,7 @@
-import { normalizeToolAction } from "../tools/local-tools.js";
-import { validateLocalToolActionInputs } from "../tools/tool-contracts.js";
+import { normalizeToolAction } from "@swarm/tooling/tools";
+import { validateLocalToolActionInputs } from "@swarm/tooling/tools";
 import type { PromptCacheOptions, PromptInput, ProviderUsageContext } from "@swarm/providers";
-import type { SandboxDecision } from "../runtime/sandbox-policy.js";
+import type { SandboxDecision } from "@swarm/tooling/tools";
 
 export type WorkerToolCall = {
   id?: string;

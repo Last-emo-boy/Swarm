@@ -6,7 +6,7 @@ import {
   loadSwarmConfig,
   loadSwarmSettings
 } from "@swarm/config";
-import { summarizeMcpCatalog, summarizePluginCatalog, summarizeSkillCatalog } from "../extensions/catalog-summary.js";
+import { summarizeMcpCatalog, summarizePluginCatalog, summarizeSkillCatalog } from "@swarm/tooling/extensions";
 import { buildProviderProfiles, formatProviderProfiles } from "@swarm/providers";
 import type { WorkItem } from "@swarm/protocol";
 import type { SwarmRuntime } from "../runtime/runtime.js";

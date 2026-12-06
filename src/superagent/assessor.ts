@@ -9,7 +9,7 @@ import { UserError, followupOwners, key, reasonText, threadKey, type Candidate, 
 import type { SuperagentClient } from "./client.js";
 import { relatedTickets, ticketCard, triggerCard } from "./cards.js";
 import { githubApp, installUrl, linkOf, namedRepository } from "./github-link.js";
-import { harnessIds } from "./harness.js";
+import { harnessIds } from "@swarm/tooling/harness";
 import { KV } from "./kv.js";
 import { triggerMessage, WorktreeNameSchema } from "./messages.js";
 import { harnessNodes, updatePlacement, type MeshView, type NodeAbilities, type Placement } from "./placement.js";

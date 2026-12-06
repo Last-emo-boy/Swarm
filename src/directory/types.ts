@@ -6,7 +6,7 @@
  * mandate and the host's placement still decide every action.
  */
 import type { CapabilityDirectoryHealthState as State, CommandActor, CommandEntry } from "@swarm/protocol";
-import type { Grant, MeshSurface } from "../mesh/surfaces.js";
+import type { Grant, MeshSurface } from "@swarm/mesh";
 
 export type { CommandActor, CommandEntry };
 

@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
-import type { ActivatedSkill } from "../extensions/skills.js";
-import type { AgentInvocationRequest, AgentSpec, AgentSpawnDecision, AgentTaskPacket, AgentPermissionContext } from "./agent-specs.js";
+import type { ActivatedSkill } from "@swarm/tooling/extensions";
+import type { AgentInvocationRequest, AgentSpec, AgentSpawnDecision, AgentTaskPacket, AgentPermissionContext } from "@swarm/tooling/extensions";
 import type { SwarmSettings } from "@swarm/config";
 
 export function addUniqueResolvedPaths(existing: string[], additions: string[] | undefined): string[] {

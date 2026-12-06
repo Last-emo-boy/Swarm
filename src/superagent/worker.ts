@@ -10,10 +10,10 @@
 import { createLocalPolicy } from "../runtime/policy-configuration.js";
 import type { SwarmSession } from "@swarm/protocol";
 import type { ExecutionResult } from "../runtime/orchestrator.js";
-import { listBackgroundProcesses, stopBackgroundProcess } from "../tools/background-processes.js";
+import { listBackgroundProcesses, stopBackgroundProcess } from "@swarm/tooling/tools";
 import { BudgetReached } from "@swarm/usage";
 import { latestReport, runningAssignment, waitsForPerson, type Ticket } from "./core/index.js";
-import { SessionLost } from "./harness.js";
+import { SessionLost } from "@swarm/tooling/harness";
 import { batchLine, inputMessage, inputResource, transient, triggerMessage, workerSessionId } from "./messages.js";
 import type { ToolServer, WorkLink, WorkStart, WorkView } from "./work-link.js";
 import type { SwarmRuntime } from "../runtime/runtime.js";

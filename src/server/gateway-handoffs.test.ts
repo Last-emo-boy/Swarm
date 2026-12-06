@@ -3,7 +3,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import type { AgentTaskPacket } from "../runtime/agent-specs.js";
+import type { AgentTaskPacket } from "@swarm/tooling/extensions";
 import type { SwarmPolicy } from "@swarm/protocol";
 import type { HandoffSessionRecord } from "@swarm/storage";
 import { gatewayClientAuthHeaders } from "./gateway-auth.js";

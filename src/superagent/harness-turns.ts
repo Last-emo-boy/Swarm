@@ -11,7 +11,7 @@ import { SwarmDatabase } from "@swarm/storage";
 import { UsageStore } from "@swarm/storage";
 import { assertBudget } from "@swarm/usage";
 import { checkHarness, harnessUsageRows, HarnessSetupError, readOnlyProblem, resolveHarness, runTurn, SessionLost, type Harness, type HarnessKind, type TurnLimits,
-  type TurnOutcome } from "./harness.js";
+  type TurnOutcome } from "@swarm/tooling/harness";
 import { transient, workerSessionId } from "./messages.js";
 import { readSettings, settingsPath } from "./settings.js";
 import type { WorkLink, WorkStart } from "./work-link.js";

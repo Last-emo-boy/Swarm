@@ -28,7 +28,7 @@ import type { KubeVm, Settings } from "../settings.js";
 import type { HealthEntry } from "@swarm/protocol";
 import type { RemoteWork } from "../executor.js";
 import type { Credential } from "../github-link.js";
-import { harnessProfiles, type HarnessProfile } from "../harness.js";
+import { harnessProfiles, type HarnessProfile } from "@swarm/tooling/harness";
 import { KV } from "../kv.js";
 import type { Deployment } from "../setup.js";
 import { VmGateway } from "./gateway.js";

@@ -1,0 +1,21 @@
+{
+  "name": "@swarm/mesh",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "@swarm/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@noble/curves": "^2.4.0",
+    "@swarm/config": "*",
+    "@swarm/protocol": "*",
+    "@swarm/usage": "*",
+    "ws": "^8.22.1",
+    "zod": "^3.25.76"
+  }
+}

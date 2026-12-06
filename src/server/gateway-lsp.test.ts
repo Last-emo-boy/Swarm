@@ -3,7 +3,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { disposeGlobalLspManager } from "../lsp/manager.js";
+import { disposeGlobalLspManager } from "@swarm/tooling/lsp";
 import { SwarmGatewayServer } from "./gateway.js";
 
 test("Gateway exposes LSP semantic planning status through a real HTTP route", async () => {

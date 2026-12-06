@@ -42,9 +42,9 @@ import {
   sandboxDecisionFromUnknown,
   sandboxFailureSummary,
   sandboxRecoverySuggestion
-} from "../runtime/sandbox-policy.js";
-import { normalizeToolAction, renderToolResultDetail, runLocalTool } from "../tools/local-tools.js";
-import { createToolApprovalRequest, decideToolPermission } from "../tools/permissions.js";
+} from "@swarm/tooling/tools";
+import { normalizeToolAction, renderToolResultDetail, runLocalTool } from "@swarm/tooling/tools";
+import { createToolApprovalRequest, decideToolPermission } from "@swarm/tooling/tools";
 import type { ToolApprovalRequest, ToolResult } from "@swarm/protocol";
 import type { PermissionMode } from "@swarm/config";
 import { readTaskOutput, writeTaskOutput } from "@swarm/storage";
@@ -70,7 +70,7 @@ import {
   rawSlashArgsAfter,
   renderSlashHelp,
   type SlashCommandSpec
-} from "./slash-commands.js";
+} from "@swarm/tooling/extensions";
 import { buildResumeCommandResult, decideResumeExecution } from "./resume-control.js";
 import { ChatCommandCandidates, ChatInputArea, emptyChatCompletionState, type ChatCompletionState, type ChatInputTelemetryEvent } from "./ChatInputArea.js";
 import { applyChatInputKey, createChatInputControllerState, type ChatInputControllerState } from "./chat-input-controller.js";
@@ -147,15 +147,15 @@ import {
   type TuiFocusTransitionDecision
 } from "./conversation-layout.js";
 import { compactWorkSnapshotLines, formatSessionMemory, formatWorkSnapshot } from "./work-snapshot-display.js";
-import type { McpServerRecord } from "../extensions/mcp.js";
-import { renderPluginSlashCommandObjective, type PluginContributionRecord, type PluginRecord } from "../extensions/plugins.js";
-import type { SkillRecord, ActivatedSkill } from "../extensions/skills.js";
-import { renderCustomCommandObjective, type CustomCommandRecord } from "../extensions/custom-commands.js";
+import type { McpServerRecord } from "@swarm/tooling/extensions";
+import { renderPluginSlashCommandObjective, type PluginContributionRecord, type PluginRecord } from "@swarm/tooling/extensions";
+import type { SkillRecord, ActivatedSkill } from "@swarm/tooling/extensions";
+import { renderCustomCommandObjective, type CustomCommandRecord } from "@swarm/tooling/extensions";
 import type { CapabilityDescriptor, CapabilityProviderSnapshot } from "@swarm/protocol";
-import { summarizeCapabilityCatalog, summarizeMcpCatalog, summarizePluginCatalog, summarizeSkillCatalog } from "../extensions/catalog-summary.js";
-import { mcpSettingsSnapshot } from "../extensions/mcp-report.js";
-import { skillSettingsSnapshot } from "../extensions/skill-report.js";
-import { getGlobalLspManager, type LspStatusReport } from "../lsp/manager.js";
+import { summarizeCapabilityCatalog, summarizeMcpCatalog, summarizePluginCatalog, summarizeSkillCatalog } from "@swarm/tooling/extensions";
+import { mcpSettingsSnapshot } from "@swarm/tooling/extensions";
+import { skillSettingsSnapshot } from "@swarm/tooling/extensions";
+import { getGlobalLspManager, type LspStatusReport } from "@swarm/tooling/lsp";
 import { lspHealthStatusFromReport, lspStatusSummaryFromReport } from "./lsp-status.js";
 import { formatServiceStatusSection } from "./status-surface.js";
 import {

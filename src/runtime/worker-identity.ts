@@ -1,4 +1,4 @@
-import type { AgentInvocationRequest, AgentSpec, AgentSpawnDecision, AgentTaskPacket } from "./agent-specs.js";
+import type { AgentInvocationRequest, AgentSpec, AgentSpawnDecision, AgentTaskPacket } from "@swarm/tooling/extensions";
 import { makeWorkerIdentity } from "@swarm/storage";
 import { isAgentInvocationMode } from "./run-options.js";
 

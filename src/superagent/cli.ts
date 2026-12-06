@@ -81,7 +81,7 @@ const rowLine = (row: TicketRow): string =>
 
 /** A paired node by name, id or a unique start of either, as a placement names it. */
 async function pairedNode(handle: string): Promise<NodeRef> {
-  const { findPeer, meshPeers, readMesh } = await import("../mesh/state.js");
+  const { findPeer, meshPeers, readMesh } = await import("@swarm/mesh");
   if (!meshPeers().length) throw new Error(`No paired node "${handle}": pair one with swarm mesh invite and swarm mesh join`);
   const { id, name } = findPeer(readMesh(), handle);
   return { id, name };
@@ -269,7 +269,7 @@ export function selfCommand(): string[] {
 
 /** This node's tickets and every reachable paired device's, newest first within each group. */
 async function allDeviceRows(client: SuperagentClient, ended: boolean): Promise<TicketRow[]> {
-  const { meshPeers } = await import("../mesh/state.js");
+  const { meshPeers } = await import("@swarm/mesh");
   const { peerTickets } = await import("../mesh/tickets.js");
   const remote = await Promise.all(meshPeers().map(async (peer) => {
     try { return (await peerTickets(peer)).rows.filter((row) => ended || row.group !== "ended"); }
@@ -289,7 +289,7 @@ async function runOnDevice(command: string, args: string[], json: boolean): Prom
   const { splitHandle } = await import("../mesh/tickets.js");
   const target = device ?? (handle ? splitHandle(handle).device : undefined);
   if (!target) return false;
-  const { meshPeers } = await import("../mesh/state.js");
+  const { meshPeers } = await import("@swarm/mesh");
   const peer = meshPeers().find((item) => item.name === target || item.id === target);
   if (!peer) throw new Error(`No paired device "${target}"; see swarm mesh status`);
   const mesh = await import("../mesh/tickets.js");
@@ -341,7 +341,7 @@ function deploymentFromEnv(): Deployment {
 
 /** The paired node that owns a ticket whose worker runs here, by its id in this node's mesh state. */
 async function ownerNode(id: string) {
-  const { findPeer, readMesh } = await import("../mesh/state.js");
+  const { findPeer, readMesh } = await import("@swarm/mesh");
   return findPeer(readMesh(), id);
 }
 

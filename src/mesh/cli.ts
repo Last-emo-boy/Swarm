@@ -4,21 +4,21 @@
  * service (service.ts).
  */
 import { getSwarmPaths } from "@swarm/config";
-import { mcpToolName } from "../extensions/mcp.js";
+import { mcpToolName } from "@swarm/tooling/extensions";
 import type { TicketRow } from "../superagent/views.js";
 import { connect } from "node:net";
-import { MeshAdmin, askAdmin } from "./admin.js";
-import { DEFAULT_RELAY, INVITE_MINUTES, createInvite, findPeer, grantOf, hostPort, membersSummary, meshHome, readMesh, relayOf, relaysOf, setGrant, updateMesh, type Lend, type Peer, type Pull } from "./state.js";
-import { advertisedAddresses, detectAbilities, membersMismatch, nodeCard, thisSwarm, versionMismatch, type NodeCard, type NodeLoad } from "./card.js";
-import { closePeerLinks, meet, peerHealth, removeFromSwarm, type PeerHealth } from "./client.js";
-import { LEND_KINDS, lendFolders, lentTools, registerLending, stopLending, type LendKind } from "./lend.js";
-import { parseListen } from "./listen.js";
-import { inviteWithCode, joinWithCode } from "./pair.js";
-import { RelayServer } from "./relay.js";
-import { MeshServer } from "./server.js";
-import { GRANT_PRESETS, GRANT_SURFACES, describeGrant, type GrantPreset } from "./surfaces.js";
-import { LOG_CAP_BYTES, installService, keepLogCapped, serviceHost, serviceStatus, showLog, uninstallService, type LockHolder } from "./service.js";
-import { registerUsage } from "./usage.js";
+import { MeshAdmin, askAdmin } from "@swarm/mesh";
+import { DEFAULT_RELAY, INVITE_MINUTES, createInvite, findPeer, grantOf, hostPort, membersSummary, meshHome, readMesh, relayOf, relaysOf, setGrant, updateMesh, type Lend, type Peer, type Pull } from "@swarm/mesh";
+import { advertisedAddresses, detectAbilities, membersMismatch, nodeCard, thisSwarm, versionMismatch, type NodeCard, type NodeLoad } from "@swarm/mesh";
+import { closePeerLinks, meet, peerHealth, removeFromSwarm, type PeerHealth } from "@swarm/mesh";
+import { LEND_KINDS, lendFolders, lentTools, registerLending, stopLending, type LendKind } from "@swarm/mesh";
+import { parseListen } from "@swarm/mesh";
+import { inviteWithCode, joinWithCode } from "@swarm/mesh";
+import { RelayServer } from "@swarm/mesh";
+import { MeshServer } from "@swarm/mesh";
+import { GRANT_PRESETS, GRANT_SURFACES, describeGrant, type GrantPreset } from "@swarm/mesh";
+import { LOG_CAP_BYTES, installService, keepLogCapped, serviceHost, serviceStatus, showLog, uninstallService, type LockHolder } from "@swarm/mesh";
+import { registerUsage } from "@swarm/mesh";
 
 const USAGE = `Usage: swarm mesh <command>
 
@@ -475,7 +475,7 @@ export async function runNodeCommand(input: string[]): Promise<void> {
     const host = new SuperagentHost({ workerCommand: selfCommand(), complete: await providerComplete() });
     // The harnesses this node can run its workers on, as abilities work on a harness needs. Sign-ins lapse and are renewed,
     // so they are checked again every few minutes; the array is updated in place for the card and the work that share it.
-    const { harnessChecks, harnessAbility } = await import("../superagent/harness.js");
+    const { harnessChecks, harnessAbility } = await import("@swarm/tooling/harness");
     const { vmHarnessIds } = await import("../superagent/vm/vm-work.js");
     const { settingsPath } = await import("../superagent/settings.js");
     const machine = [...abilities];

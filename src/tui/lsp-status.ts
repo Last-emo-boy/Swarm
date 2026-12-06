@@ -1,4 +1,4 @@
-import type { LspProviderStatus, LspStatusReport } from "../lsp/manager.js";
+import type { LspProviderStatus, LspStatusReport } from "@swarm/tooling/lsp";
 import type { LspSemanticPlanningState } from "@swarm/protocol";
 
 export type TuiLspHealthStatus =

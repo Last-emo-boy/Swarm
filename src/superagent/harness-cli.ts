@@ -4,7 +4,7 @@
  * variables its keys come from and whether they are set (names only, never values), and with `check` whether it is
  * signed in, which runs each harness's own sign-in status command.
  */
-import { harnessIds, harnessStatus, type HarnessStatus } from "./harness.js";
+import { harnessIds, harnessStatus, type HarnessStatus } from "@swarm/tooling/harness";
 import { readSettings, settingsPath } from "./settings.js";
 
 const USAGE = `Usage: swarm harness <command>

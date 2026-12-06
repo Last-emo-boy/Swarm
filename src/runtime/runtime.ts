@@ -68,23 +68,23 @@ import {
   type AgentSpawnDecision,
   type AgentSpec,
   type AgentTaskPacket
-} from "./agent-specs.js";
+} from "@swarm/tooling/extensions";
 import type { BlackboardListAction, BlackboardReadAction, BlackboardSearchAction, BlackboardToolContext, BlackboardWriteAction, FileLockEvent, LocalToolContext, ToolResult, WorkspaceChangeMetadata } from "@swarm/protocol";
-import { riskClassForAction } from "../tools/permissions.js";
-import { normalizeToolAction } from "../tools/local-tools.js";
+import { riskClassForAction } from "@swarm/tooling/tools";
+import { normalizeToolAction } from "@swarm/tooling/tools";
 import type { HandoffSessionRecord } from "@swarm/storage";
 import type { ApprovalRecord } from "@swarm/storage";
 import type { WorkerRecord } from "@swarm/storage";
 import { delegatedToolStatus, finalAttemptStatus, sessionStatusFromExecutionStatus, workerStatusFromExecutionStatus } from "./execution-status.js";
-import { createCapabilityPlane, type CapabilityPlane } from "../extensions/capability-plane.js";
-import { CapabilityBroker, type CapabilityInvokeOptions } from "../extensions/broker.js";
-import { applyRuntimeMcpConfig, type McpServerRecord, type RuntimeMcpConfigOptions } from "../extensions/mcp.js";
-import type { PluginRecord } from "../extensions/plugins.js";
-import type { ActivatedSkill, SkillRecord } from "../extensions/skills.js";
-import type { CustomCommandRecord } from "../extensions/custom-commands.js";
+import { createCapabilityPlane, type CapabilityPlane } from "@swarm/tooling/extensions";
+import { CapabilityBroker, type CapabilityInvokeOptions } from "@swarm/tooling/extensions";
+import { applyRuntimeMcpConfig, type McpServerRecord, type RuntimeMcpConfigOptions } from "@swarm/tooling/extensions";
+import type { PluginRecord } from "@swarm/tooling/extensions";
+import type { ActivatedSkill, SkillRecord } from "@swarm/tooling/extensions";
+import type { CustomCommandRecord } from "@swarm/tooling/extensions";
 import type { CapabilityDescriptor, CapabilityFilter, CapabilityProviderSnapshot } from "@swarm/protocol";
 import { renderHostEnvironmentPrompt } from "./host-context.js";
-import { ensureWorkspaceIndex, type WorkspaceIndex } from "./workspace-index.js";
+import { ensureWorkspaceIndex, type WorkspaceIndex } from "@swarm/tooling/tools";
 import { createCheckpoint as createWorkspaceCheckpoint, revertCheckpoint as revertWorkspaceCheckpoint, listCheckpoints as listWorkspaceCheckpoints, type CheckpointSummary } from "./checkpoints.js";
 import { buildResultCard } from "./result-card.js";
 import { promptCacheStatusFromUsage, promptCacheTrendFromUsage, type PromptCacheRuntimeStatus, type PromptCacheTrend } from "./prompt-cache-status.js";
@@ -103,7 +103,7 @@ import {
   renderResumePreflight as renderResumePreflightReport
 } from "./resume-report.js";
 import { buildReadRootPreflightReport } from "./permission-report.js";
-import { disposeGlobalLspManager } from "../lsp/manager.js";
+import { disposeGlobalLspManager } from "@swarm/tooling/lsp";
 import { sanitizeKey, delay, isRecord, uniqueStrings, formatWorkspaceChangeForFreshness, parseJsonObject, firstLine, positiveLimit } from "./common-utilities.js";
 import { hasRunToolPolicy, hasRunWorkspaceReadPolicy, hasRunPromptCustomization, hasRunSkillActivation, hasRunSandboxPolicy, normalizeAttemptStatus, isAgentInvocationMode, slashCommandRunMode, slashCommandSandboxMode, positiveRunIntegerArg, toolStatusFromExecutionStatus, governanceAuditDecision } from "./run-options.js";
 import { createLocalPolicy, riskClassForActionName, mcpMaterialPolicy } from "./policy-configuration.js";

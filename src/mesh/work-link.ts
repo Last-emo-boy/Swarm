@@ -7,8 +7,8 @@ import type { WorkerReport } from "../superagent/core/index.js";
 import { readSettings, settingsPath } from "../superagent/settings.js";
 import { proxiedTicketTools, type ReportArgs, type TicketTool } from "../superagent/ticket-tools.js";
 import type { WorkLink, WorkStart, WorkView } from "../superagent/work-link.js";
-import { callPeer, MeshError } from "./client.js";
-import { meshHome, type Peer } from "./state.js";
+import { callPeer, MeshError } from "@swarm/mesh";
+import { meshHome, type Peer } from "@swarm/mesh";
 
 const TRIES = 3;
 /** How long a ticket tool may take on the owner, within the worker's 120-second limit for a tool call. */

@@ -2,11 +2,11 @@ import { strict as assert } from "node:assert";
 import test from "node:test";
 import { defaultSwarmSettings, type PermissionMode, type SwarmSettings } from "@swarm/config";
 import type { TaskStateSnapshot } from "@swarm/protocol";
-import { decideToolPermission } from "../tools/permissions.js";
+import { decideToolPermission } from "@swarm/tooling/tools";
 import type { ToolAction } from "@swarm/protocol";
 import { buildPermissionReport } from "./permission-report.js";
-import { decideToolActionSandbox, type SandboxWritePolicy } from "./sandbox-policy.js";
-import { taskContractForToolAction } from "./tool-task-sandbox.js";
+import { decideToolActionSandbox, type SandboxWritePolicy } from "@swarm/tooling/tools";
+import { taskContractForToolAction } from "@swarm/tooling/tools";
 import { buildTaskContractSnapshot } from "./work-contracts.js";
 
 const NOW = "2026-05-12T00:00:00.000Z";

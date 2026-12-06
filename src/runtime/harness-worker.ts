@@ -12,11 +12,10 @@ import { readFileSync, realpathSync } from "node:fs";
 import { join, relative } from "node:path";
 import { promisify } from "node:util";
 import type { RiskClass } from "@swarm/protocol";
-import { harnessUsageRows, HarnessSetupError, readOnlyProblem, resolveHarness, runTurn, type Harness, type HarnessPermission, type HarnessProfile } from "../superagent/harness.js";
-import { readSettings, settingsPath } from "../superagent/settings.js";
+import { harnessUsageRows, HarnessSetupError, readConfiguredHarnessProfiles, readOnlyProblem, resolveHarness, runTurn, type Harness, type HarnessPermission, type HarnessProfile } from "@swarm/tooling/harness";
 import type { ToolApprovalRequest } from "@swarm/protocol";
 import { capMessage, reachedCap } from "@swarm/usage";
-import type { AgentSpec } from "./agent-specs.js";
+import type { AgentSpec } from "@swarm/tooling/extensions";
 import type { ExecutionResult } from "./orchestrator.js";
 
 const git = promisify(execFile);
@@ -111,10 +110,7 @@ export function harnessWorker(options: HarnessWorkerOptions): { run(prompt: stri
         session_id: sessionId, content, status: "failed",
         outcome: { changed_files: [], intermediate_artifacts: [], tests_run: [], final_summary: content }
       });
-      const { configured, where } = options.profiles ?? (() => {
-        const file = settingsPath();
-        return { configured: readSettings(file).settings.executor.harnesses, where: file };
-      })();
+      const { configured, where } = options.profiles ?? readConfiguredHarnessProfiles();
       let harness: Harness;
       try {
         harness = resolveHarness(options.harness, configured, where);

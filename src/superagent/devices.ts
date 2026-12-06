@@ -6,7 +6,7 @@
  * Which nodes these are is for maintainers and owners (`seesNodes`); everyone else gets counts.
  */
 import type { SuperagentClient } from "./client.js";
-import { harnessAbility, harnessIds } from "./harness.js";
+import { harnessAbility, harnessIds } from "@swarm/tooling/harness";
 import type { MeshView, NodeAbilities } from "./placement.js";
 import type { Settings } from "./settings.js";
 import type { Say } from "./text.js";

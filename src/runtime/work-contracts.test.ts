@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import type { AgentTaskPacket } from "./agent-specs.js";
+import type { AgentTaskPacket } from "@swarm/tooling/extensions";
 import type { TaskStateSnapshot } from "@swarm/protocol";
 import type { HandoffSessionRecord } from "@swarm/storage";
 import type { WorkerRecord } from "@swarm/storage";

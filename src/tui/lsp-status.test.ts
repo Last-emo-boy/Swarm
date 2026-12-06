@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import type { LspProviderStatus, LspStatusReport } from "../lsp/manager.js";
+import type { LspProviderStatus, LspStatusReport } from "@swarm/tooling/lsp";
 import { lspHealthStatusFromReport, lspStatusSummaryFromReport } from "./lsp-status.js";
 
 test("lsp health maps TypeScript semantic fallback to ready", () => {

@@ -8,7 +8,7 @@ import { z } from "zod/v4";
 import { getSwarmPaths } from "@swarm/config";
 import { key } from "./core/index.js";
 import type { AdmissionRow } from "./admission.js";
-import { HarnessIdSchema, HarnessProfileSchema, harnessSettingsProblem } from "./harness.js";
+import { HarnessIdSchema, HarnessProfileSchema, harnessSettingsProblem } from "@swarm/tooling/harness";
 
 export const LIMITS = {
   ruleName: 100,

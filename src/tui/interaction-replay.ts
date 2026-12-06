@@ -24,7 +24,7 @@ import {
   selectedConversationMessage,
   type MessageCursorState
 } from "./message-folding.js";
-import { parseSlashCommandLine } from "./slash-commands.js";
+import { parseSlashCommandLine } from "@swarm/tooling/extensions";
 import {
   buildTranscriptSearchIndex,
   closeTranscriptSearch,

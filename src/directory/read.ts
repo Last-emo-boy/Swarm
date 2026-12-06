@@ -5,13 +5,13 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { McpServerRecord } from "../extensions/mcp.js";
-import type { PeerHealth } from "../mesh/client.js";
-import { grantOf, meshHome, meshPeers, readMesh, type MeshNode } from "../mesh/state.js";
-import type { Grant } from "../mesh/surfaces.js";
+import type { McpServerRecord } from "@swarm/tooling/extensions";
+import type { PeerHealth } from "@swarm/mesh";
+import { grantOf, meshHome, meshPeers, readMesh, type MeshNode } from "@swarm/mesh";
+import type { Grant } from "@swarm/mesh";
 import type { SuperagentClient } from "../superagent/client.js";
 import type { Devices, Workers } from "../superagent/devices.js";
-import { HARNESS_KINDS, harnessIds, harnessProfiles, harnessStatus, readOnlyProblem } from "../superagent/harness.js";
+import { HARNESS_KINDS, harnessIds, harnessProfiles, harnessStatus, readOnlyProblem } from "@swarm/tooling/harness";
 import type { Health } from "@swarm/protocol";
 import { KV } from "../superagent/kv.js";
 import type { Settings } from "../superagent/settings.js";
@@ -32,7 +32,7 @@ export function freshDirectory(store: Pick<SuperagentClient["store"], "get">, no
 /** One pass over every paired node's card; none on a device that never joined a mesh, so no mesh state is created. */
 export async function readPeers(home = meshHome(), timeoutMs = 3000): Promise<PeerHealth[]> {
   if (!meshPeers(home).length) return [];
-  const { peerHealth } = await import("../mesh/client.js");
+  const { peerHealth } = await import("@swarm/mesh");
   return peerHealth(home, timeoutMs);
 }
 
@@ -177,7 +177,7 @@ export async function readDirectory(options: ReadOptions = {}): Promise<Director
   const home = options.home ?? meshHome();
   const { superagentStateDir, readSettings, settingsPath } = await import("../superagent/settings.js");
   const { devicesOf } = await import("../superagent/devices.js");
-  const { thisSwarm, detectAbilities } = await import("../mesh/card.js");
+  const { thisSwarm, detectAbilities } = await import("@swarm/mesh");
   const stateDir = options.stateDir ?? superagentStateDir();
   const own = thisSwarm();
   const [pass, machine, providers] = await Promise.all([

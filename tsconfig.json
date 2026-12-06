@@ -12,6 +12,8 @@
     { "path": "./packages/tui-renderer" },
     { "path": "./packages/storage" },
     { "path": "./packages/usage" },
-    { "path": "./packages/providers" }
+    { "path": "./packages/providers" },
+    { "path": "./packages/mesh" },
+    { "path": "./packages/tooling" }
   ]
 }

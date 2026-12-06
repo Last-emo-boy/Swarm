@@ -11,7 +11,7 @@ import {
   type ChatInputKey,
   type ChatInputControllerState
 } from "./chat-input-controller.js";
-import type { SlashCommandSpec } from "./slash-commands.js";
+import type { SlashCommandSpec } from "@swarm/tooling/extensions";
 import { INPUT_RENDER_ROWS, renderInputLineParts, visibleInputRows } from "./input-rendering.js";
 import { displayWidth, sliceByDisplayWidth } from "@swarm/tui-renderer";
 import { shortcutHint } from "./shortcuts.js";

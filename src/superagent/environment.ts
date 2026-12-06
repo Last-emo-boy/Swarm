@@ -9,7 +9,7 @@ import { execFile } from "node:child_process";
 import { lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { promisify } from "node:util";
-import { SHELL_PATH_FIRST } from "../tools/shell-path.js";
+import { SHELL_PATH_FIRST } from "@swarm/tooling/tools";
 import type { Capability, WriteLevel } from "./core/index.js";
 import { WORKER_COMMANDS } from "./settings.js";
 import { SetupError, type Deployment } from "./setup.js";

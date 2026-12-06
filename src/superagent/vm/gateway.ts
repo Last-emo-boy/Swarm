@@ -16,7 +16,7 @@ import { usageRecorder } from "../provider.js";
 import { keptPatchNote, PatchSchema, patchPath, ticketTools, type TicketTool } from "../ticket-tools.js";
 import { ReportSchema, workDelivered, workStart, workView } from "../work-link.js";
 import { workerAccounts, type WorkerAccounts } from "../environment.js";
-import { harnessProfiles, type HarnessProfile } from "../harness.js";
+import { harnessProfiles, type HarnessProfile } from "@swarm/tooling/harness";
 import { workerExited } from "../executor.js";
 import type { Ticket } from "../core/index.js";
 import type { Deployment } from "../setup.js";

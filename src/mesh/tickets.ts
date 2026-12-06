@@ -13,11 +13,11 @@ import { key, type Trigger } from "../superagent/core/index.js";
 import { PEER_SOURCE } from "../superagent/policy.js";
 import { localChannel, localOperator, localThread, localTrigger } from "../superagent/sources/local.js";
 import { findTicket, hostStatus, localReplies, ticketMessages, ticketRow, ticketRows, type HostStatus, type TicketMessage, type TicketRow } from "../superagent/views.js";
-import { callPeer } from "./client.js";
-import { requireLease, useLease, withLease } from "./leases.js";
-import type { MeshServer } from "./server.js";
-import { grantOf, readMesh, type Peer } from "./state.js";
-import { authorizes, type MeshSurface } from "./surfaces.js";
+import { callPeer } from "@swarm/mesh";
+import { requireLease, useLease, withLease } from "@swarm/mesh";
+import type { MeshServer } from "@swarm/mesh";
+import { grantOf, readMesh, type Peer } from "@swarm/mesh";
+import { authorizes, type MeshSurface } from "@swarm/mesh";
 
 /** The commands a paired node may run on this one: reads only, a positive list, so a write added later cannot leak. */
 import { PEER_READS } from "@swarm/protocol";

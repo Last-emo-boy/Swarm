@@ -2,7 +2,7 @@ import type { RuntimeEvent } from "../runtime/events.js";
 import { formatRuntimeEventBrief, formatWorkerBrief, formatWorkerDetail } from "../runtime/event-formatters.js";
 import { formatRecoveryAdviceInline, redactSensitive } from "@swarm/protocol";
 import { buildWorkRecordFromRuntimeEvent, type WorkProtocolRecord } from "../runtime/work-protocol.js";
-import { declaredToolTaskFileScope, declaredToolTaskWritePolicy } from "../runtime/tool-task-sandbox.js";
+import { declaredToolTaskFileScope, declaredToolTaskWritePolicy } from "@swarm/tooling/tools";
 import {
   buildProtocolDebugTimeline,
   filterProtocolTimeline,

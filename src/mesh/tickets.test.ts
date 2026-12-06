@@ -8,12 +8,12 @@ import { SuperagentClient } from "../superagent/client.js";
 import { settingsPath, writeSettings } from "../superagent/settings.js";
 import { TuiTickets } from "../tui/tickets/controller.js";
 import { needsYouItems } from "../tui/tickets/view-model.js";
-import { nodeCard } from "./card.js";
-import { callPeer, joinMesh, type MeshError } from "./client.js";
-import { findPeer } from "./state.js";
+import { nodeCard } from "@swarm/mesh";
+import { callPeer, joinMesh, type MeshError } from "@swarm/mesh";
+import { findPeer } from "@swarm/mesh";
 import { localOperator } from "../superagent/sources/local.js";
-import { MeshServer } from "./server.js";
-import { createInvite, readMesh, setGrant, updateMesh } from "./state.js";
+import { MeshServer } from "@swarm/mesh";
+import { createInvite, readMesh, setGrant, updateMesh } from "@swarm/mesh";
 import { peerAct, registerTicketRoutes, splitHandle } from "./tickets.js";
 
 // These nodes link up directly; none of them may reach out to a real relay.

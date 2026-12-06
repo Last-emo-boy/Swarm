@@ -5,7 +5,7 @@
  */
 import { latestAssignment, type Ticket } from "./core/index.js";
 import type { SuperagentClient } from "./client.js";
-import { harnessAbility } from "./harness.js";
+import { harnessAbility } from "@swarm/tooling/harness";
 import { KV } from "./kv.js";
 
 /** A paired node by its id, with the name it had when it was chosen. */

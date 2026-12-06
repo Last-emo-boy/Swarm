@@ -44,7 +44,7 @@ import {
   formatToolOutputPreview,
   parseSlashCommandLine,
   rawSlashArgsAfter
-} from "../tui/slash-commands.js";
+} from "@swarm/tooling/extensions";
 import { decideResumeExecution } from "../tui/resume-control.js";
 import { formatHeadlessProgress, formatRuntimeEventBrief, formatWorkerBrief } from "../runtime/event-formatters.js";
 import { buildPermissionReport } from "../runtime/permission-report.js";
@@ -84,11 +84,11 @@ import { applyTaskAttemptToTuiState, applyWorkRecordToTuiState, summarizeTaskWri
 import { appendTuiLoopActivity, appendTuiRuntimeEvent, sameRuntimeEventDisplay, TUI_EVENT_BUFFER_LIMIT } from "../tui/tui-event-buffer.js";
 import { detailOpenTargetForPane, inlineInspectorTargetForPane, tuiFocusTransitionForInput } from "../tui/conversation-layout.js";
 import { formatTuiReplaySuiteReport, runDefaultTuiReplaySuite } from "../tui/interaction-replay.js";
-import { assertToolAllowedByPermissions, createToolApprovalRequest, decideToolPermission, resolveReadablePath, resolveWritablePath, riskClassForAction, toolRequiresApproval } from "../tools/permissions.js";
-import { aggregateLintResults, normalizeToolAction, webFetchHttpFailureMetadata } from "../tools/local-tools.js";
-import { BuiltinLocalToolProvider } from "../extensions/builtin-tools.js";
-import { CustomCommandProvider, renderCustomCommandObjective } from "../extensions/custom-commands.js";
-import { applyRuntimeMcpConfig, loadRuntimeMcpConfigSources } from "../extensions/mcp.js";
+import { assertToolAllowedByPermissions, createToolApprovalRequest, decideToolPermission, resolveReadablePath, resolveWritablePath, riskClassForAction, toolRequiresApproval } from "@swarm/tooling/tools";
+import { aggregateLintResults, normalizeToolAction, webFetchHttpFailureMetadata } from "@swarm/tooling/tools";
+import { BuiltinLocalToolProvider } from "@swarm/tooling/extensions";
+import { CustomCommandProvider, renderCustomCommandObjective } from "@swarm/tooling/extensions";
+import { applyRuntimeMcpConfig, loadRuntimeMcpConfigSources } from "@swarm/tooling/extensions";
 import { createEnvelope } from "@swarm/protocol";
 import { SwarmDatabase } from "@swarm/storage";
 import { TraceStore } from "@swarm/storage";
@@ -113,17 +113,17 @@ import { runFaultInjectionDrills } from "../runtime/fault-injection.js";
 import { formatBudgetPressure, SwarmBudgetGovernor } from "../runtime/budget-governor.js";
 import { buildResultCard, formatResultCardText } from "../runtime/result-card.js";
 import { AgentRegistry } from "../runtime/registry.js";
-import { decideCapabilitySandbox, decideToolActionSandbox } from "../runtime/sandbox-policy.js";
-import { sandboxedToolTaskInputs } from "../runtime/tool-task-sandbox.js";
+import { decideCapabilitySandbox, decideToolActionSandbox } from "@swarm/tooling/tools";
+import { sandboxedToolTaskInputs } from "@swarm/tooling/tools";
 import { EnvelopeRouter } from "../runtime/router.js";
 import { postChangeExecutionStatus, SwarmRuntime } from "../runtime/runtime.js";
-import { LOCAL_TOOL_SCHEMAS, localToolSchemaForModel, validateLocalToolActionInputs } from "../tools/tool-contracts.js";
+import { LOCAL_TOOL_SCHEMAS, localToolSchemaForModel, validateLocalToolActionInputs } from "@swarm/tooling/tools";
 import { buildWorkRecordFromRuntimeEvent } from "../runtime/work-protocol.js";
 import { applyStructuredRoutingPolicy } from "../runtime/execution-router.js";
 import { renderHostEnvironmentPrompt } from "../runtime/host-context.js";
 import { TOOL_RESULT_REPLACEMENT_TAG } from "../runtime/tool-result-budget.js";
 import { builtinAgents } from "../runtime/builtin-agents.js";
-import type { AgentPermissionContext, AgentTaskPacket } from "../runtime/agent-specs.js";
+import type { AgentPermissionContext, AgentTaskPacket } from "@swarm/tooling/extensions";
 import type { SymphonyDaemonRecord } from "../symphony/daemon.js";
 import type { AgentCard } from "@swarm/protocol";
 

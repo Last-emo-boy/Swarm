@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { RelayServer } from "../mesh/relay.js";
-import { readMesh, updateMesh } from "../mesh/state.js";
+import { RelayServer } from "@swarm/mesh";
+import { readMesh, updateMesh } from "@swarm/mesh";
 import { TuiMesh } from "./mesh-commands.js";
 
 process.env.SWARM_MESH_RELAY = "off";

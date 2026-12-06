@@ -12,7 +12,7 @@ import {
   completeSlashCommand,
   slashCommandCompletionKey,
   type SlashCommandSpec
-} from "./slash-commands.js";
+} from "@swarm/tooling/extensions";
 
 export type ChatInputKey = {
   upArrow?: boolean;
