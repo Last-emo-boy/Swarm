@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { after } from "node:test";
+import { Script } from "node:vm";
 import { SwarmGatewayServer } from "./gateway.js";
 
 const dirs: string[] = [];
@@ -24,11 +25,17 @@ test("SwarmGatewayServer exposes Broker, Knowledge, Channels, Harness Failover A
   try {
     const mutateHeaders = { "content-type": "application/json", "x-swarm-local-control": "1" };
 
-    // 1. Web Dashboard HTML
+    // 1. Web Dashboard HTML + inline JS syntax validation
     const dashRes = await fetch(`${url}/dashboard`);
     assert.equal(dashRes.status, 200);
     const html = await dashRes.text();
     assert.ok(html.includes("Swarm Platform Control Dashboard"));
+    assert.ok(html.includes('id="sidebar"'));
+    assert.ok(html.includes('id="composerInput"'));
+    assert.ok(html.includes('id="themeBtn"'));
+    const scriptMatch = /<script>([\s\S]*?)<\/script>/.exec(html);
+    assert.ok(scriptMatch?.[1], "Dashboard must include inline client script");
+    assert.doesNotThrow(() => new Script(scriptMatch[1]!), "Dashboard client script must parse with zero syntax errors");
 
     // 2. Broker: Spaces, AES-256-GCM Credentials (redacted), Capabilities, Approvals, Taint, Egress
     const spRes = await fetch(`${url}/v1/broker/spaces`, {
