@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { swarmRoot } from "@swarm/config";
 import type { AgentTaskPacket } from "@swarm/tooling/extensions";
 import type { ReviewResult, SwarmPolicy, WorkItem } from "@swarm/protocol";
 import { SwarmRuntime } from "@swarm/runtime";
@@ -485,7 +486,7 @@ function runCli(
 ): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(process.execPath, args, {
-      cwd: resolve(process.cwd()),
+      cwd: swarmRoot(),
       env: { ...process.env, SWARM_HOME: fixture.swarmHome },
       windowsHide: true
     });

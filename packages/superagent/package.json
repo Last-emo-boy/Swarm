@@ -30,6 +30,11 @@
       "default": "./dist/directory/index.js"
     }
   },
+  "scripts": {
+    "build": "tsc -b",
+    "check": "tsc -p tsconfig.json --noEmit --composite false --customConditions @swarm/source",
+    "test": "node --conditions=@swarm/source --import tsx --import ../../src/testing/env.ts --test \"src/**/*.test.{ts,tsx}\""
+  },
   "dependencies": {
     "@swarm/config": "*",
     "@swarm/directory": "*",

@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { defaultSwarmSettings } from "@swarm/config";
+import { defaultSwarmSettings, swarmRoot } from "@swarm/config";
 import { normalizeToolAction, runLocalTool } from "../tools/local-tools.js";
 import type { LocalToolContext } from "@swarm/protocol";
 import { lspCapabilityFactsForProvider } from "./capabilities.js";
@@ -341,7 +341,7 @@ function restoreEnvValue(key: string, value: string | undefined): void {
 function runCli(args: string[], env: Record<string, string>): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(process.execPath, args, {
-      cwd: process.cwd(),
+      cwd: swarmRoot(),
       env: { ...process.env, ...env },
       windowsHide: true
     });

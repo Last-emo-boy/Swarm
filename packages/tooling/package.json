@@ -30,6 +30,11 @@
       "default": "./dist/harness/index.js"
     }
   },
+  "scripts": {
+    "build": "tsc -b",
+    "check": "tsc -p tsconfig.json --noEmit --composite false --customConditions @swarm/source",
+    "test": "node --conditions=@swarm/source --import tsx --import ../../src/testing/env.ts --test \"src/**/*.test.{ts,tsx}\""
+  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@swarm/config": "*",

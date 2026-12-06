@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { swarmRoot } from "@swarm/config";
 import {
   createCheckpoint,
   latestCheckpoint,
@@ -366,7 +367,7 @@ function assertCleanCheckpointCliFailure(result: { stdout: string; stderr: strin
 function runCli(args: string[]): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(process.execPath, args, {
-      cwd: resolve(process.cwd()),
+      cwd: swarmRoot(),
       env: process.env,
       windowsHide: true
     });

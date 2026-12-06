@@ -97,7 +97,7 @@ const COPY: Record<Lang, {
 
 function ticket(fields: Partial<TicketRow> & Pick<TicketRow, "short" | "group" | "label" | "title" | "source">): TicketRow {
   const id = fields.short.replace(/^.*:/u, "").padEnd(32, "0");
-  return { id, updatedAt: "2026-11-09T09:00:00.000Z", ...fields };
+  return { id, updatedAt: "2026-11-09T09:00:00.000Z", write: "github", ...fields };
 }
 
 function svg(screen: Parameters<typeof screenToSvg>[0], title: string): string {

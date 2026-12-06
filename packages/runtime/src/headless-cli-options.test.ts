@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { swarmRoot } from "@swarm/config";
 
 type CliResult = {
   code: number | null;
@@ -95,7 +96,7 @@ function assertNoInternalErrorLeak(stderr: string): void {
 function runCli(args: string[]): Promise<CliResult> {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(process.execPath, ["--import", "tsx", "src/index.ts", ...args], {
-      cwd: resolve(process.cwd()),
+      cwd: swarmRoot(),
       env: process.env,
       windowsHide: true
     });

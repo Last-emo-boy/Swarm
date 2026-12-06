@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { swarmRoot } from "@swarm/config";
 import type { BlackboardEntry, WorkItem } from "@swarm/protocol";
 import { SwarmRuntime } from "@swarm/runtime";
 import { sanitizeWorkspaceKey } from "./workspace.js";
@@ -155,7 +156,7 @@ function runCli(
 ): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(process.execPath, args, {
-      cwd: resolve(process.cwd()),
+      cwd: swarmRoot(),
       env: { ...process.env, ...env },
       windowsHide: true
     });
