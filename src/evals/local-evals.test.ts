@@ -58,7 +58,7 @@ test("Claude Code parity release gate runs offline and reports next task guidanc
   assert(gate.gaps.some((item) => /Next cycle/i.test(item)));
   assert(gate.triage_queue.some((item) =>
     item.failed_dimension === "artifact_debug_loop" &&
-    item.suspected_owner_files.includes("src/runtime/headless-artifacts.ts")
+    item.suspected_owner_files.includes("packages/runtime/src/headless-artifacts.ts")
   ));
   assert(gate.red_lines.every((redLine) => redLine.status === "pass"));
   assert(gate.red_lines.some((redLine) => redLine.id === "true_swarm_eval_suite_passes"));

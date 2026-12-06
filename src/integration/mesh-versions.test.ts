@@ -4,11 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, afterEach, test } from "node:test";
 import { loadSwarmVersion } from "@swarm/config";
-import { TuiMesh } from "../tui/mesh-commands.js";
+import { TuiMesh } from "@swarm/tui";
 import { swarmCommit } from "@swarm/config";
 import { MESH_PROTOCOL, nodeCard, versionMismatch, type NodeCard } from "@swarm/mesh";
 import { joinMesh, peerHealth } from "@swarm/mesh";
-import { runMeshCommand } from "../mesh/cli.js";
+import { runMeshCommand } from "@swarm/superagent/mesh";
 import { MeshServer } from "@swarm/mesh";
 import { createInvite, readMesh, updateMesh } from "@swarm/mesh";
 

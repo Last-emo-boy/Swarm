@@ -12,7 +12,11 @@ const HarnessSettingsFileSchema = z.object({
 
 /** Default path of the superagent settings file where `executor.harnesses` lives. */
 export function harnessSettingsPath(home = getSwarmPaths().home): string {
-  return process.env.SWARM_SUPERAGENT_SETTINGS ?? join(home, "superagent", "settings.json");
+  if (process.env.SWARM_SUPERAGENT_SETTINGS) {
+    return process.env.SWARM_SUPERAGENT_SETTINGS;
+  }
+  const stateDir = process.env.SWARM_SUPERAGENT_HOME ?? join(home, "superagent");
+  return join(stateDir, "settings.json");
 }
 
 /** Reads configured `executor.harnesses` profiles from the superagent settings file, or `{}` if absent. */

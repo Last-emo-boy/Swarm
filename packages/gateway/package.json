@@ -1,0 +1,58 @@
+{
+  "name": "@swarm/gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "@swarm/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./approvals": {
+      "@swarm/source": "./src/approvals/index.ts",
+      "types": "./dist/approvals/index.d.ts",
+      "default": "./dist/approvals/index.js"
+    },
+    "./handoffs": {
+      "@swarm/source": "./src/handoffs/index.ts",
+      "types": "./dist/handoffs/index.d.ts",
+      "default": "./dist/handoffs/index.js"
+    },
+    "./runs": {
+      "@swarm/source": "./src/runs/index.ts",
+      "types": "./dist/runs/index.d.ts",
+      "default": "./dist/runs/index.js"
+    },
+    "./sessions": {
+      "@swarm/source": "./src/sessions/index.ts",
+      "types": "./dist/sessions/index.d.ts",
+      "default": "./dist/sessions/index.js"
+    },
+    "./workers": {
+      "@swarm/source": "./src/workers/index.ts",
+      "types": "./dist/workers/index.d.ts",
+      "default": "./dist/workers/index.js"
+    },
+    "./watch": {
+      "@swarm/source": "./src/watch/index.ts",
+      "types": "./dist/watch/index.d.ts",
+      "default": "./dist/watch/index.js"
+    },
+    "./doctor": {
+      "@swarm/source": "./src/doctor/index.ts",
+      "types": "./dist/doctor/index.d.ts",
+      "default": "./dist/doctor/index.js"
+    }
+  },
+  "dependencies": {
+    "@swarm/config": "*",
+    "@swarm/protocol": "*",
+    "@swarm/providers": "*",
+    "@swarm/runtime": "*",
+    "@swarm/storage": "*",
+    "@swarm/symphony": "*",
+    "@swarm/tooling": "*",
+    "@swarm/usage": "*"
+  }
+}

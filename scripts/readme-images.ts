@@ -23,17 +23,13 @@ delete process.env.SWARM_TUI_NO_COLOR;
 delete process.env.SWARM_TUI_THEME;
 
 const React = (await import("react")).default;
-const { startFakeModel, writeFakeModelHome } = await import("../src/superagent/testing/fake-model.js");
-const { SwarmChatApp } = await import("../src/tui/SwarmChatApp.js");
-const { TicketsPane } = await import("../src/tui/components/TicketsPane.js");
-const { createTuiRoot } = await import("@swarm/tui-renderer");
+const { startFakeModel, writeFakeModelHome } = await import("@swarm/superagent/testing");
+const { SwarmChatApp, TicketsPane, paneOrder } = await import("@swarm/tui");
+const { createTuiRoot, screenToLines, screenToSvg } = await import("@swarm/tui-renderer");
 const { renderTuiToFrame } = await import("@swarm/tui-renderer/testing");
-const { screenToLines } = await import("@swarm/tui-renderer");
-const { screenToSvg } = await import("@swarm/tui-renderer");
-const { paneOrder } = await import("../src/tui/tickets/view-model.js");
 
 type Lang = "en" | "zh";
-type TicketRow = import("../src/superagent/views.js").TicketRow;
+type TicketRow = import("@swarm/superagent").TicketRow;
 
 const COLUMNS = 100;
 const APPROVAL_ROWS = 19;

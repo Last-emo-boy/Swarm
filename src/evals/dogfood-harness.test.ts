@@ -6,10 +6,10 @@ import { pathToFileURL } from "node:url";
 import test from "node:test";
 import { defaultSwarmConfig, defaultSwarmSettings, type SwarmSettings } from "@swarm/config";
 import { buildProviderProfiles, formatProviderProfiles } from "@swarm/providers";
-import { buildSessionSnapshot } from "../server/session-view.js";
-import { gatewayClientAuthHeaders } from "../server/gateway-auth.js";
-import { SwarmGatewayServer } from "../server/gateway.js";
-import { runTuiSmokeHarness } from "../tui/tui-smoke-harness.js";
+import { buildSessionSnapshot } from "@swarm/gateway";
+import { gatewayClientAuthHeaders } from "@swarm/gateway";
+import { SwarmGatewayServer } from "@swarm/gateway";
+import { runTuiSmokeHarness } from "@swarm/tui";
 import { SwarmRuntime } from "@swarm/runtime";
 
 test("dogfood smoke wires temporary skill MCP stdio Gateway TUI and redaction evidence", async () => {

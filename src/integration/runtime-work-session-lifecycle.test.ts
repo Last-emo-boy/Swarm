@@ -8,7 +8,7 @@ import type { RuntimeEvent } from "@swarm/runtime";
 import { buildResultCardFromSnapshot } from "@swarm/runtime";
 import { postChangeExecutionStatus, SwarmRuntime } from "@swarm/runtime";
 import { createEnvelope } from "@swarm/protocol";
-import { buildSessionSnapshot, buildWorkspaceSnapshot } from "../server/session-view.js";
+import { buildSessionSnapshot, buildWorkspaceSnapshot } from "@swarm/gateway";
 import type { ReviewResult, SwarmPolicy, WorkItem } from "@swarm/protocol";
 import type { ToolApprovalRequest, ToolResult } from "@swarm/protocol";
 

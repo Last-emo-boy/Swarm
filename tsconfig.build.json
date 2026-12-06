@@ -11,6 +11,10 @@
     { "path": "./packages/tooling" },
     { "path": "./packages/directory" },
     { "path": "./packages/runtime" },
+    { "path": "./packages/symphony" },
+    { "path": "./packages/superagent" },
+    { "path": "./packages/gateway" },
+    { "path": "./packages/tui" },
     { "path": "." }
   ]
 }

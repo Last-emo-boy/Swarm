@@ -11,7 +11,7 @@ import { LEASE_HEADER, LEASES_HEADER, LEASES_PER_PEER, mintLease, requireLease }
 import { LEND_AUDIT, lendFolders, registerLending } from "@swarm/mesh";
 import { MeshServer } from "@swarm/mesh";
 import { createInvite, findPeer, readMesh, removePeer, setGrant, updateMesh, type Peer } from "@swarm/mesh";
-import { OfferSchema, claimMismatch, fittest, offeredMode } from "../mesh/work.js";
+import { OfferSchema, claimMismatch, fittest, offeredMode } from "@swarm/superagent/mesh";
 import type { NodeCard } from "@swarm/mesh";
 
 // These nodes link up directly; none of them may reach out to a real relay.

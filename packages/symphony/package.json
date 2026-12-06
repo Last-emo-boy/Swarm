@@ -1,0 +1,20 @@
+{
+  "name": "@swarm/symphony",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "@swarm/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@swarm/config": "*",
+    "@swarm/protocol": "*",
+    "@swarm/runtime": "*",
+    "@swarm/storage": "*",
+    "@swarm/tooling": "*"
+  }
+}

@@ -1,4 +1,4 @@
-import "../directory/session.js";
+import "@swarm/superagent/directory";
 /** The main session's swarm: the swarm_directory prompt block, the SwarmDirectory, SwarmRead and Dispatch tools, and exact-name ToolSearch. */
 import { strict as assert } from "node:assert";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";

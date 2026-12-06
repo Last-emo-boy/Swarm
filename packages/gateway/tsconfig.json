@@ -1,0 +1,39 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "src/**/*.test.ts"
+  ],
+  "references": [
+    {
+      "path": "../config"
+    },
+    {
+      "path": "../protocol"
+    },
+    {
+      "path": "../storage"
+    },
+    {
+      "path": "../usage"
+    },
+    {
+      "path": "../providers"
+    },
+    {
+      "path": "../tooling"
+    },
+    {
+      "path": "../runtime"
+    },
+    {
+      "path": "../symphony"
+    }
+  ]
+}

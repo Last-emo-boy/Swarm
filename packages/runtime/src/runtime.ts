@@ -1714,11 +1714,11 @@ export class SwarmRuntime {
    */
   private createSwarmTools(): CodingLoopSwarm {
     let tools: CodingLoopSwarm | undefined;
-    const load = (): CodingLoopSwarm => {
+    const load = (): CodingLoopSwarm | undefined => {
       if (tools) return tools;
       const factory = getSessionSwarmToolsFactory();
       if (!factory) {
-        throw new Error("Session swarm tools are not registered in this process.");
+        return undefined;
       }
       tools = factory({
         mcp: () => this.capabilityPlane.listMcpServers(),
@@ -1726,11 +1726,20 @@ export class SwarmRuntime {
       });
       return tools;
     };
+    const unavailable = (action: string): ToolResult => ({
+      action,
+      status: "failed",
+      summary: "Session swarm tools are not registered in this process.",
+      content: "Session swarm tools are not registered in this process.",
+      errorCode: "SWARM_TOOLS_UNAVAILABLE",
+      retryable: false,
+      recoverable: false
+    });
     return {
-      summary: async () => load().summary(),
-      directory: async (action) => load().directory(action),
-      read: async (action) => load().read(action),
-      dispatch: async (action) => load().dispatch(action)
+      summary: async () => load()?.summary() ?? "",
+      directory: async (action) => load()?.directory(action) ?? unavailable(action.type),
+      read: async (action) => load()?.read(action) ?? unavailable(action.type),
+      dispatch: async (action) => load()?.dispatch(action) ?? unavailable(action.type)
     };
   }
 

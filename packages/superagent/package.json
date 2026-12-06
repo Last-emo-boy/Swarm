@@ -1,0 +1,45 @@
+{
+  "name": "@swarm/superagent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "@swarm/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./core": {
+      "@swarm/source": "./src/core/index.ts",
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./testing": {
+      "@swarm/source": "./src/testing/index.ts",
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
+    },
+    "./mesh": {
+      "@swarm/source": "./src/mesh/index.ts",
+      "types": "./dist/mesh/index.d.ts",
+      "default": "./dist/mesh/index.js"
+    },
+    "./directory": {
+      "@swarm/source": "./src/directory/index.ts",
+      "types": "./dist/directory/index.d.ts",
+      "default": "./dist/directory/index.js"
+    }
+  },
+  "dependencies": {
+    "@swarm/config": "*",
+    "@swarm/directory": "*",
+    "@swarm/mesh": "*",
+    "@swarm/protocol": "*",
+    "@swarm/providers": "*",
+    "@swarm/runtime": "*",
+    "@swarm/storage": "*",
+    "@swarm/tooling": "*",
+    "@swarm/usage": "*",
+    "zod": "^3.25.76"
+  }
+}

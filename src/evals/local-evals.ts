@@ -34,8 +34,8 @@ import {
   killInputBackward,
   killInputToLineEnd,
   killInputWordBackward
-} from "../tui/input-editing.js";
-import { nextMainPane } from "../tui/main-panes.js";
+} from "@swarm/tui";
+import { nextMainPane } from "@swarm/tui";
 import {
   acceptSlashCommandCandidate,
   commandCandidatesForInput,
@@ -45,7 +45,7 @@ import {
   parseSlashCommandLine,
   rawSlashArgsAfter
 } from "@swarm/tooling/extensions";
-import { decideResumeExecution } from "../tui/resume-control.js";
+import { decideResumeExecution } from "@swarm/tui";
 import { formatHeadlessProgress, formatRuntimeEventBrief, formatWorkerBrief } from "@swarm/runtime";
 import { buildPermissionReport } from "@swarm/runtime";
 import { workerDisplayLabel } from "@swarm/storage";
@@ -61,7 +61,7 @@ import {
 import { delegatedToolStatus, finalAttemptStatus, sessionStatusFromExecutionStatus, workerStatusFromExecutionStatus } from "@swarm/runtime";
 import { TaskScheduler } from "@swarm/runtime";
 import { normalizeGeneratedPlanForRuntime } from "@swarm/runtime";
-import { inputReducer } from "../tui/input-state.js";
+import { inputReducer } from "@swarm/tui";
 import {
   applyChatInputKey,
   CHAT_INPUT_COMPLETION_LIMIT,
@@ -69,21 +69,21 @@ import {
   chatInputCompletionCandidates,
   chatInputCompletionRows,
   createChatInputControllerState
-} from "../tui/chat-input-controller.js";
+} from "@swarm/tui";
 import {
   emptyIdlePaneSnapshot,
   idlePaneSnapshotSignature,
   symphonyDaemonRecordsSignature
-} from "../tui/idle-pane-snapshot.js";
-import { approvalInputDecision } from "../tui/approval-input.js";
-import { INPUT_RENDER_ROWS, inputViewport, renderInputLineParts } from "../tui/input-rendering.js";
-import { editOnboardFieldInput } from "../tui/onboard-input.js";
-import { applySandboxModeCommand, buildSandboxReport } from "../tui/sandbox-control.js";
-import { runtimeEventToActionRow } from "../tui/action-log.js";
-import { applyTaskAttemptToTuiState, applyWorkRecordToTuiState, summarizeTaskWritePolicies, type TuiWorkState } from "../tui/work-state.js";
-import { appendTuiLoopActivity, appendTuiRuntimeEvent, sameRuntimeEventDisplay, TUI_EVENT_BUFFER_LIMIT } from "../tui/tui-event-buffer.js";
-import { detailOpenTargetForPane, inlineInspectorTargetForPane, tuiFocusTransitionForInput } from "../tui/conversation-layout.js";
-import { formatTuiReplaySuiteReport, runDefaultTuiReplaySuite } from "../tui/interaction-replay.js";
+} from "@swarm/tui";
+import { approvalInputDecision } from "@swarm/tui";
+import { INPUT_RENDER_ROWS, inputViewport, renderInputLineParts } from "@swarm/tui";
+import { editOnboardFieldInput } from "@swarm/tui";
+import { applySandboxModeCommand, buildSandboxReport } from "@swarm/tui";
+import { runtimeEventToActionRow } from "@swarm/tui";
+import { applyTaskAttemptToTuiState, applyWorkRecordToTuiState, summarizeTaskWritePolicies, type TuiWorkState } from "@swarm/tui";
+import { appendTuiLoopActivity, appendTuiRuntimeEvent, sameRuntimeEventDisplay, TUI_EVENT_BUFFER_LIMIT } from "@swarm/tui";
+import { detailOpenTargetForPane, inlineInspectorTargetForPane, tuiFocusTransitionForInput } from "@swarm/tui";
+import { formatTuiReplaySuiteReport, runDefaultTuiReplaySuite } from "@swarm/tui";
 import { assertToolAllowedByPermissions, createToolApprovalRequest, decideToolPermission, resolveReadablePath, resolveWritablePath, riskClassForAction, toolRequiresApproval } from "@swarm/tooling/tools";
 import { aggregateLintResults, normalizeToolAction, webFetchHttpFailureMetadata } from "@swarm/tooling/tools";
 import { BuiltinLocalToolProvider } from "@swarm/tooling/extensions";
@@ -124,7 +124,7 @@ import { renderHostEnvironmentPrompt } from "@swarm/runtime";
 import { TOOL_RESULT_REPLACEMENT_TAG } from "@swarm/runtime";
 import { builtinAgents } from "@swarm/runtime";
 import type { AgentPermissionContext, AgentTaskPacket } from "@swarm/tooling/extensions";
-import type { SymphonyDaemonRecord } from "../symphony/daemon.js";
+import type { SymphonyDaemonRecord } from "@swarm/symphony";
 import type { AgentCard } from "@swarm/protocol";
 
 export type EvalCaseResult = {
@@ -199,7 +199,7 @@ export function runLocalEvals(root = process.cwd()): EvalCaseResult[] {
     checkWorkerTopologyWorkProtocolBehavior(),
     checkHeadlessStdoutGuardBehavior(root),
     checkNoHtmlProductSurface(root, "docs/WORK_KERNEL.md", "Work Kernel avoids non-TUI product interface planning"),
-    checkNoHtmlProductSurface(root, "src/server/gateway.ts", "Gateway root stays API-only"),
+    checkNoHtmlProductSurface(root, "packages/gateway/src/server/gateway.ts", "Gateway root stays API-only"),
     checkTuiSlashCandidateBehavior(),
     checkTuiSlashCompletionSizingBehavior(),
     checkTuiCustomSlashCompletionBehavior(),
@@ -690,25 +690,25 @@ function ownerFilesForParityDimension(id: string): string[] {
   switch (id) {
     case "interactive_trust":
     case "tui_no_auto_focus_steal":
-      return ["src/tui/interaction-replay.ts", "src/tui/conversation-layout.ts", "src/tui/SwarmChatApp.tsx"];
+      return ["packages/tui/src/interaction-replay.ts", "packages/tui/src/conversation-layout.ts", "packages/tui/src/SwarmChatApp.tsx"];
     case "coding_quality":
-      return ["src/evals/dogfood-harness.ts", "src/runtime/coding-agent-loop.ts", "src/runtime/result-card.ts"];
+      return ["src/evals/dogfood-harness.ts", "packages/runtime/src/coding-agent-loop.ts", "packages/runtime/src/result-card.ts"];
     case "cache_yield":
     case "cache_fact_consistency":
-      return ["src/runtime/prompt-cache-status.ts", "src/runtime/headless-artifacts.ts", "src/evals/local-evals.ts"];
+      return ["packages/runtime/src/prompt-cache-status.ts", "packages/runtime/src/headless-artifacts.ts", "src/evals/local-evals.ts"];
     case "provider_setup":
     case "provider_secret_redaction":
-      return ["src/providers/provider-profile.ts", "src/providers/openai-provider.ts", "src/doctor/report.ts"];
+      return ["packages/providers/src/provider-profile.ts", "packages/providers/src/openai-provider.ts", "packages/gateway/src/doctor/report.ts"];
     case "true_swarm_eval_suite_passes":
-      return ["src/evals/real-swarm-evals.ts", "src/evals/local-evals.ts", "src/runtime/prompt-cache-status.ts"];
+      return ["src/evals/real-swarm-evals.ts", "src/evals/local-evals.ts", "packages/runtime/src/prompt-cache-status.ts"];
     case "control_plane":
     case "unsupported_action_not_silent_success":
-      return ["src/server/gateway.ts", "src/symphony/action-lifecycle.ts", "src/runtime/work-board.ts"];
+      return ["packages/gateway/src/server/gateway.ts", "packages/protocol/src/symphony-action-lifecycle.ts", "packages/runtime/src/work-board.ts"];
     case "semantic_tooling":
     case "lsp_fallback_evidence_present":
-      return ["src/lsp/gateway.ts", "src/lsp/types.ts", "src/runtime/latest-diagnosis.ts"];
+      return ["packages/tooling/src/lsp/gateway.ts", "packages/protocol/src/lsp-types.ts", "packages/runtime/src/latest-diagnosis.ts"];
     case "artifact_debug_loop":
-      return ["src/runtime/headless-artifacts.ts", "src/runtime/latest-diagnosis.ts", "src/evals/local-evals.ts"];
+      return ["packages/runtime/src/headless-artifacts.ts", "packages/runtime/src/latest-diagnosis.ts", "src/evals/local-evals.ts"];
     default:
       return ["src/evals/local-evals.ts"];
   }
@@ -782,7 +782,7 @@ function checkOfflineParityReleaseGateBehavior(): EvalCaseResult {
     && gate.red_lines.some((redLine) => redLine.id === "true_swarm_eval_suite_passes")
     && gate.near_claude_code.length > 0
     && gate.gaps.length > 0
-    && gate.triage_queue.some((item) => item.failed_dimension === "artifact_debug_loop" && item.suspected_owner_files.includes("src/runtime/headless-artifacts.ts"))
+    && gate.triage_queue.some((item) => item.failed_dimension === "artifact_debug_loop" && item.suspected_owner_files.includes("packages/runtime/src/headless-artifacts.ts"))
     && artifacts.report.release_gate?.schema_version === "swarm.parity_release_gate.v1"
     && artifacts.telemetry.release_gate?.profile === "offline_quick"
     && diagnosis.brief.includes("release gate pass")
@@ -866,7 +866,7 @@ function checkNotContains(root: string, path: string, needle: string, name: stri
 }
 
 function checkNoForbiddenProductName(root: string): EvalCaseResult {
-  const files = ["src/config/settings.ts", "src/tui/SwarmChatApp.tsx", "src/runtime/runtime.ts"];
+  const files = ["packages/config/src/settings.ts", "packages/tui/src/SwarmChatApp.tsx", "packages/runtime/src/runtime.ts"];
   const offenders = files.filter((path) => {
     const fullPath = resolve(root, path);
     return existsSync(fullPath) && /\.claude/i.test(readFileSync(fullPath, "utf8"));
@@ -1094,7 +1094,7 @@ function checkRuntimeLiveReplyTargetBehavior(root: string): EvalCaseResult {
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { SwarmRuntime } from "./dist/runtime/runtime.js";
+import { SwarmRuntime } from "@swarm/runtime";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-live-reply-eval-"));
 const workspace = resolve(dir, "workspace");
@@ -1140,7 +1140,7 @@ function checkRuntimeInterruptTargetBehavior(root: string): EvalCaseResult {
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { SwarmRuntime } from "./dist/runtime/runtime.js";
+import { SwarmRuntime } from "@swarm/runtime";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-interrupt-eval-"));
 const workspace = resolve(dir, "workspace");
@@ -1230,7 +1230,7 @@ function checkFullSwarmSafeBoundaryStopBehavior(root: string): EvalCaseResult {
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { SwarmRuntime } from "./dist/runtime/runtime.js";
+import { SwarmRuntime } from "@swarm/runtime";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-full-stop-eval-"));
 const workspace = resolve(dir, "workspace");
@@ -1365,7 +1365,7 @@ function checkPlannedFullSwarmLiveControlBehavior(root: string): EvalCaseResult 
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { SwarmRuntime } from "./dist/runtime/runtime.js";
+import { SwarmRuntime } from "@swarm/runtime";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-planned-live-control-eval-"));
 const workspace = resolve(dir, "workspace");
@@ -2032,9 +2032,9 @@ function checkLocalToolInputSchemaBehavior(root: string): EvalCaseResult {
   const editSchema = localToolSchemaForModel(LOCAL_TOOL_SCHEMAS["file.edit"]);
   const blackboardSchema = localToolSchemaForModel(LOCAL_TOOL_SCHEMAS["blackboard.write"]);
   const script = `
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const settings = defaultSwarmSettings();
 settings.permissions.defaultMode = "yolo";
@@ -2190,8 +2190,8 @@ const home = join(tmpdir(), "swarm-provider-model-eval-" + Date.now().toString(3
 process.env.SWARM_HOME = home;
 mkdirSync(home, { recursive: true });
 
-const { defaultSwarmSettings } = await import("./dist/config/settings.js");
-const { OpenAIProvider } = await import("./dist/providers/openai-provider.js");
+const { defaultSwarmSettings } = await import("@swarm/config");
+const { OpenAIProvider } = await import("@swarm/providers");
 
 const settings = defaultSwarmSettings();
 settings.models.defaultProvider = "deepseek";
@@ -2903,7 +2903,7 @@ writeFileSync(join(home, "config.json"), JSON.stringify({
   note: "eval"
 }, null, 2), "utf8");
 
-const { SwarmRuntime } = await import("./dist/runtime/runtime.js");
+const { SwarmRuntime } = await import("@swarm/runtime");
 const runtime = new SwarmRuntime({ swarmTools: false, workspace });
 const policy = {
   max_agents: 2,
@@ -3063,7 +3063,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-sessions-live-control-cli-eval-"));
 const home = resolve(dir, "home");
@@ -3312,7 +3312,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-live-status-cli-eval-"));
 const home = resolve(dir, "home");
@@ -3490,7 +3490,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-top-live-control-cli-eval-"));
 const home = resolve(dir, "home");
@@ -3703,7 +3703,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-sessions-watch-cli-eval-"));
 const home = resolve(dir, "home");
@@ -3987,7 +3987,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-approvals-cli-eval-"));
 const home = resolve(dir, "home");
@@ -4269,7 +4269,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-sessions-execute-fork-cli-eval-"));
 const home = resolve(dir, "home");
@@ -4556,7 +4556,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-runs-cli-eval-"));
 const home = resolve(dir, "home");
@@ -4808,7 +4808,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-runs-watch-cli-eval-"));
 const home = resolve(dir, "home");
@@ -5122,7 +5122,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-watch-cli-eval-"));
 const home = resolve(dir, "home");
@@ -5419,7 +5419,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-workers-handoffs-cli-eval-"));
 const home = resolve(dir, "home");
@@ -6647,7 +6647,7 @@ writeFileSync(join(home, "config.json"), JSON.stringify({
   note: "eval"
 }, null, 2), "utf8");
 
-const { SwarmRuntime } = await import("./dist/runtime/runtime.js");
+const { SwarmRuntime } = await import("@swarm/runtime");
 const runtime = new SwarmRuntime({ swarmTools: false, workspace });
 const policy = {
   max_agents: 2,
@@ -6883,7 +6883,7 @@ function checkWorkerDisplayNameBehavior(): EvalCaseResult {
     capability: "code.review",
     objective: "Review the diff.",
     status: "running" as const,
-    file_scope: ["src/runtime/runtime.ts"],
+    file_scope: ["packages/runtime/src/runtime.ts"],
     tool_budget: { max_turns: 1, max_tool_calls: 1 },
     last_result: "Found one blocking issue.\nDetails omitted.",
     created_at: now,
@@ -7086,7 +7086,7 @@ function checkWorkerTopologyWorkProtocolBehavior(): EvalCaseResult {
 }
 
 function checkEphemeralWorkerPersonaPersistenceBehavior(root: string): EvalCaseResult {
-  const runtimePath = resolve(root, "src/runtime/runtime.ts");
+  const runtimePath = resolve(root, "packages/runtime/src/runtime.ts");
   if (!existsSync(runtimePath)) {
     return { name: "worker persona brief stays out of durable recall", status: "fail", message: "src/runtime/runtime.ts missing" };
   }
@@ -7113,9 +7113,9 @@ function checkEphemeralWorkerPersonaPersistenceBehavior(root: string): EvalCaseR
 }
 
 function checkAgentContinuationFreshnessBehavior(root: string): EvalCaseResult {
-  const runtime = readFileSync(resolve(root, "src/runtime/runtime.ts"), "utf8")
+  const runtime = readFileSync(resolve(root, "packages/runtime/src/runtime.ts"), "utf8")
     + readFileSync(resolve(root, "src/runtime/agent-task-construction.ts"), "utf8");
-  const tui = readFileSync(resolve(root, "src/tui/SwarmChatApp.tsx"), "utf8");
+  const tui = readFileSync(resolve(root, "packages/tui/src/SwarmChatApp.tsx"), "utf8");
   const runtimeChecks = [
     "renderWorkspaceFreshnessContract",
     "Treat previous task packets, compacted memory, and worker results as historical clues, not current facts.",
@@ -7144,7 +7144,7 @@ function checkWorkerContinuationTranscriptBehavior(root: string): EvalCaseResult
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { SwarmRuntime } from "./dist/runtime/runtime.js";
+import { SwarmRuntime } from "@swarm/runtime";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-worker-continuation-transcript-eval-"));
 const workspace = resolve(dir, "workspace");
@@ -7184,14 +7184,14 @@ try {
     status: "completed",
     agent_spec_id: "coder",
     invocation_mode: "call_subagent",
-    file_scope: ["src/runtime/runtime.ts", "src/runtime/agent-specs.ts"],
+    file_scope: ["packages/runtime/src/runtime.ts", "src/runtime/agent-specs.ts"],
     tool_budget: { max_turns: 4, max_tool_calls: 12 },
     task_packet: {
       objective: "Patch the runtime permission flow with a focused worker continuation that reuses prior transcript evidence.",
       agent_spec_id: "coder",
       invocation_mode: "call_subagent",
       persona_snapshot: "coder",
-      file_scope: ["src/runtime/runtime.ts", "src/runtime/agent-specs.ts"],
+      file_scope: ["packages/runtime/src/runtime.ts", "src/runtime/agent-specs.ts"],
       allowed_tools: ["Read", "Edit"],
       write_policy: "scoped_write",
       permission_context: { default_mode: "ask", allow: [], ask: [], deny: [], additional_directories: [] },
@@ -8025,7 +8025,7 @@ function checkShellTimeoutReturnsToolFailureBehavior(root: string): EvalCaseResu
 function checkBackgroundProcessLifecycleSurfaceBehavior(root: string): EvalCaseResult {
   const localTools = readFileSync(resolve(root, "src/tools/local-tools.ts"), "utf8");
   const backgroundModule = readFileSync(resolve(root, "src/tools/background-processes.ts"), "utf8");
-  const codingLoop = readFileSync(resolve(root, "src/runtime/coding-agent-loop.ts"), "utf8");
+  const codingLoop = readFileSync(resolve(root, "packages/runtime/src/coding-agent-loop.ts"), "utf8");
   const builtinTools = readFileSync(resolve(root, "src/extensions/builtin-tools.ts"), "utf8");
   const normalizedStart = normalizeToolAction({ action: "ProcessStart", command: "npm run dev", cwd: ".", description: "dev server" });
   const normalizedTail = normalizeToolAction({ action: "ProcessTail", processId: "proc_1", lines: 20 });
@@ -8198,7 +8198,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { CapabilityBroker } from "./dist/extensions/broker.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-broker-sandbox-eval-"));
 try {
@@ -8527,7 +8527,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { CapabilityBroker } from "./dist/extensions/broker.js";
 import { createCapabilityPlane } from "./dist/extensions/capability-plane.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const previousHome = process.env.SWARM_HOME;
 const previousTrustedRoot = process.env.SWARM_TRUSTED_WORKSPACE_ROOT;
@@ -8745,9 +8745,9 @@ console.log(JSON.stringify({
 
 function checkCodingLoopInvalidToolActionFailClosedBehavior(root: string): EvalCaseResult {
   const script = `
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const settings = defaultSwarmSettings();
 settings.permissions.defaultMode = "yolo";
@@ -8824,9 +8824,9 @@ function checkCodingLoopRepairsContinueWithoutToolsBehavior(root: string): EvalC
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-continue-no-tools-eval-"));
 const settings = defaultSwarmSettings();
@@ -8928,9 +8928,9 @@ try {
 
 function checkCodingLoopRepairsInvalidToolInputsBehavior(root: string): EvalCaseResult {
   const script = `
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const settings = defaultSwarmSettings();
 settings.permissions.defaultMode = "yolo";
@@ -9037,9 +9037,9 @@ function checkCodingLoopAcceptsFlatToolCallInputsBehavior(root: string): EvalCas
 import { writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-flat-tool-call-eval-"));
 try {
@@ -9135,9 +9135,9 @@ function checkCodingLoopIgnoresClaimedFilesTouchedBehavior(root: string): EvalCa
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-files-touched-eval-"));
 try {
@@ -9208,9 +9208,9 @@ function checkCodingLoopAllowsReadOnlyClaimedFilesTouchedBehavior(root: string):
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-readonly-files-touched-eval-"));
 try {
@@ -9286,9 +9286,9 @@ function checkCodingLoopRetriesUnverifiedWorkspaceCompletionBehavior(root: strin
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-unverified-completion-eval-"));
 try {
@@ -9457,9 +9457,9 @@ function checkCodingLoopRetriesTransactionConflictBehavior(root: string): EvalCa
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-transaction-conflict-eval-"));
 const conflictingHtml = ${JSON.stringify(conflictingHtml)};
@@ -9604,9 +9604,9 @@ function checkCodingLoopRetriesFormattingRiskBehavior(root: string): EvalCaseRes
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-formatting-risk-eval-"));
 const minifiedHtml = ${JSON.stringify(minifiedHtml)};
@@ -9726,9 +9726,9 @@ function checkReadOnlyCodingLoopPromptUsesVerificationToolsBehavior(root: string
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-readonly-prompt-eval-"));
 try {
@@ -9805,9 +9805,9 @@ function checkCodingLoopRetriesUnverifiedVerificationClaimBehavior(root: string)
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-unverified-verification-eval-"));
 try {
@@ -9912,9 +9912,9 @@ function checkCodingLoopStopsSerialBatchAfterFailureBehavior(root: string): Eval
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-stop-batch-failure-eval-"));
 try {
@@ -9993,9 +9993,9 @@ function checkCodingLoopRecordsFileDeleteChangesBehavior(root: string): EvalCase
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-delete-change-eval-"));
 try {
@@ -10088,8 +10088,8 @@ function checkLocalGitToolsSkipNonRepositoryBehavior(root: string): EvalCaseResu
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
-import { runLocalTool } from "./dist/tools/local-tools.js";
+import { defaultSwarmSettings } from "@swarm/config";
+import { runLocalTool } from "@swarm/tooling/tools";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-git-skip-eval-"));
 try {
@@ -10355,7 +10355,7 @@ function checkReviewSummarySkipsAgentHeadingBehavior(root: string): EvalCaseResu
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { SwarmRuntime } from "./dist/runtime/runtime.js";
+import { SwarmRuntime } from "@swarm/runtime";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-review-summary-eval-"));
 const workspace = resolve(dir, "workspace");
@@ -10422,7 +10422,7 @@ function checkPostChangeChecksHydrateOutputRefsBehavior(root: string): EvalCaseR
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { SwarmRuntime } from "./dist/runtime/runtime.js";
+import { SwarmRuntime } from "@swarm/runtime";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-report-hydrate-eval-"));
 const workspace = resolve(dir, "workspace");
@@ -11484,9 +11484,9 @@ console.log(JSON.stringify({ direct, fallback }));
 
 function checkCodingLoopParallelReadOnlyDelegationBehavior(root: string): EvalCaseResult {
   const script = `
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const settings = defaultSwarmSettings();
 settings.permissions.defaultMode = "yolo";
@@ -11577,9 +11577,9 @@ console.log(JSON.stringify({ status: result.status, maxRunningDelegates, invocat
 
 function checkCodingLoopParallelScopedWriteDelegationBehavior(root: string): EvalCaseResult {
   const script = `
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const settings = defaultSwarmSettings();
 settings.permissions.defaultMode = "yolo";
@@ -11670,9 +11670,9 @@ console.log(JSON.stringify({ status: result.status, maxRunningDelegates, scopes 
 
 function checkCodingLoopSerializesOverlappingScopedWriteDelegationBehavior(root: string): EvalCaseResult {
   const script = `
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const settings = defaultSwarmSettings();
 settings.permissions.defaultMode = "yolo";
@@ -11766,8 +11766,8 @@ function checkWorkerAdmissionQueueBehavior(root: string): EvalCaseResult {
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { SwarmRuntime } from "./dist/runtime/runtime.js";
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
+import { SwarmRuntime } from "@swarm/runtime";
+import { CodingAgentLoop } from "@swarm/runtime";
 import { buildWorkRecordFromRuntimeEvent } from "./dist/runtime/work-protocol.js";
 import { formatRuntimeEventBrief } from "./dist/runtime/event-formatters.js";
 
@@ -12055,9 +12055,9 @@ function checkCodingLoopScopedWriteFileScopeBehavior(root: string): EvalCaseResu
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-scoped-write-eval-"));
 try {
@@ -12144,11 +12144,11 @@ function checkSandboxDenialMetadataSurfaceBehavior(root: string): EvalCaseResult
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
 import { formatHeadlessProgress, formatRuntimeEventBrief } from "./dist/runtime/event-formatters.js";
 import { buildWorkRecordFromRuntimeEvent } from "./dist/runtime/work-protocol.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-sandbox-metadata-eval-"));
 try {
@@ -12280,9 +12280,9 @@ try {
 
 function checkCodingLoopScopedWriteDynamicCapabilityBehavior(root: string): EvalCaseResult {
   const script = `
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const settings = defaultSwarmSettings();
 settings.permissions.defaultMode = "yolo";
@@ -12388,9 +12388,9 @@ function checkCodingLoopRunToolPolicyBehavior(root: string): EvalCaseResult {
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { CodingAgentLoop } from "./dist/runtime/coding-agent-loop.js";
-import { RuntimeEvents } from "./dist/runtime/events.js";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
+import { CodingAgentLoop } from "@swarm/runtime";
+import { RuntimeEvents } from "@swarm/runtime";
+import { defaultSwarmSettings } from "@swarm/config";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-run-tool-policy-eval-"));
 try {
@@ -12744,7 +12744,7 @@ function checkBlackboardToolSurfaceBehavior(root: string): EvalCaseResult {
   const list = normalizeToolAction({ action: "BlackboardList", type: "evidence", key_prefix: "agent.", limit: 10 });
   const noRawEnvelopeTool = !fileContains(root, "src/extensions/builtin-tools.ts", "EnvelopeWrite")
     && !fileContains(root, "src/extensions/builtin-tools.ts", "sendEnvelope")
-    && !fileContains(root, "src/runtime/coding-agent-loop.ts", "EnvelopeWrite");
+    && !fileContains(root, "packages/runtime/src/coding-agent-loop.ts", "EnvelopeWrite");
   const childAllowsRuntimeTraffic = fileContains(root, "src/runtime/child-transport.ts", "envelope.type === \"task.progress\"")
     && fileContains(root, "src/runtime/child-transport.ts", "envelope.type === \"blackboard.write\"")
     && fileContains(root, "src/runtime/child-transport.ts", "envelope.type === \"blackboard.read\"");
@@ -13024,8 +13024,8 @@ function checkSwarmProtocolRouterBehavior(root: string): EvalCaseResult {
       correlation_id: "consensus_eval"
     }));
 
-    const childSendsProgress = fileContains(root, "src/agents/child-entry.ts", "type: \"task.progress\"")
-      && fileContains(root, "src/agents/child-entry.ts", "sendProgress(envelope");
+    const childSendsProgress = fileContains(root, "packages/runtime/src/agents/child-entry.ts", "type: \"task.progress\"")
+      && fileContains(root, "packages/runtime/src/agents/child-entry.ts", "sendProgress(envelope");
     const ok = sent.length === 2
       && incoming.some((envelope) => envelope.intent === "swarm.init.ack")
       && incoming.some((envelope) => envelope.intent === "agent.register.ack")
@@ -13066,9 +13066,9 @@ function checkToolResultBudgetReplayBehavior(): EvalCaseResult {
   const dir = mkdtempSync(resolve(tmpdir(), "swarm-tool-budget-eval-"));
   try {
     const script = `
-      import { SwarmDatabase } from ${JSON.stringify(new URL("../storage/database.js", import.meta.url).href)};
-      import { ToolContentReplacementStore } from ${JSON.stringify(new URL("../storage/tool-content-replacement-store.js", import.meta.url).href)};
-      import { applyToolResultBudget, createContentReplacementState, TOOL_RESULT_REPLACEMENT_TAG } from ${JSON.stringify(new URL("../runtime/tool-result-budget.js", import.meta.url).href)};
+      import { SwarmDatabase } from "@swarm/storage";
+      import { ToolContentReplacementStore } from "@swarm/storage";
+      import { applyToolResultBudget, createContentReplacementState, TOOL_RESULT_REPLACEMENT_TAG } from "@swarm/runtime";
       const database = new SwarmDatabase(${JSON.stringify(resolve(dir, "swarm.db"))});
       try {
         const store = new ToolContentReplacementStore(database);
@@ -13499,7 +13499,7 @@ function checkGatewayLiveControlRouteBehavior(root: string): EvalCaseResult {
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-gateway-live-control-eval-"));
 const workspace = resolve(dir, "workspace");
@@ -13719,7 +13719,7 @@ function checkGatewayApprovalQueueRouteBehavior(root: string): EvalCaseResult {
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-gateway-approval-eval-"));
 const workspace = resolve(dir, "workspace");
@@ -13920,7 +13920,7 @@ function checkSessionFamilyApprovalReplayBehavior(): EvalCaseResult {
       detail: "Child approval",
       risk: "write",
       risk_class: "r2",
-      target: "src/runtime/runtime.ts",
+      target: "packages/runtime/src/runtime.ts",
       why_now: "Need approval.",
       predicted_impact: "Updates runtime.",
       rollback_plan: "Revert the edit."
@@ -13956,7 +13956,7 @@ function checkMcpSessionSnapshotParityBehavior(root: string): EvalCaseResult {
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-mcp-session-parity-eval-"));
 const workspace = resolve(dir, "workspace");
@@ -14080,7 +14080,7 @@ function checkWorkspaceSessionStatusParityBehavior(root: string): EvalCaseResult
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-workspace-status-parity-eval-"));
 const workspace = resolve(dir, "workspace");
@@ -14354,7 +14354,7 @@ function checkGatewayWorkContractRouteBehavior(root: string): EvalCaseResult {
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(join(tmpdir(), "swarm-gateway-contract-eval-"));
 const workspace = resolve(dir, "workspace");
@@ -14512,7 +14512,7 @@ function checkGatewayTaskContractRouteBehavior(root: string): EvalCaseResult {
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(join(tmpdir(), "swarm-gateway-task-contract-eval-"));
 const workspace = resolve(dir, "workspace");
@@ -14653,7 +14653,7 @@ function checkGatewayToolWorkEventStreamBehavior(root: string): EvalCaseResult {
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(join(tmpdir(), "swarm-gateway-work-stream-eval-"));
 const workspace = resolve(dir, "workspace");
@@ -14784,7 +14784,7 @@ function checkGatewayQueueAndActivityWorkEventStreamBehavior(root: string): Eval
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { SwarmGatewayServer } from "./dist/server/gateway.js";
+import { SwarmGatewayServer } from "@swarm/gateway";
 
 const dir = mkdtempSync(join(tmpdir(), "swarm-gateway-queue-activity-eval-"));
 const workspace = resolve(dir, "workspace");
@@ -15259,8 +15259,8 @@ function checkCodeLintSkipsMissingNodeConfigBehavior(root: string): EvalCaseResu
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
-import { runLocalTool } from "./dist/tools/local-tools.js";
+import { defaultSwarmSettings } from "@swarm/config";
+import { runLocalTool } from "@swarm/tooling/tools";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-lint-no-config-eval-"));
 try {
@@ -15302,8 +15302,8 @@ function checkCodeLintMalformedPackageJsonBehavior(root: string): EvalCaseResult
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { defaultSwarmSettings } from "./dist/config/settings.js";
-import { runLocalTool } from "./dist/tools/local-tools.js";
+import { defaultSwarmSettings } from "@swarm/config";
+import { runLocalTool } from "@swarm/tooling/tools";
 
 const workspace = mkdtempSync(join(tmpdir(), "swarm-lint-malformed-eval-"));
 try {
@@ -15992,7 +15992,7 @@ function checkWorkerPermissionSnapshotBehavior(root: string): EvalCaseResult {
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { SwarmRuntime } from "./dist/runtime/runtime.js";
+import { SwarmRuntime } from "@swarm/runtime";
 
 const dir = mkdtempSync(resolve(tmpdir(), "swarm-worker-permission-snapshot-eval-"));
 const workspace = resolve(dir, "workspace");

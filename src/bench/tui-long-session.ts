@@ -3,8 +3,8 @@ import { fileURLToPath } from "node:url";
 import {
   buildVirtualConversationLayout,
   createConversationRenderCache
-} from "../tui/components/VirtualConversationList.js";
-import type { ConversationMessage } from "../tui/conversation-layout.js";
+} from "@swarm/tui";
+import type { ConversationMessage } from "@swarm/tui";
 
 export type TuiLongSessionBenchResult = {
   messages: number;

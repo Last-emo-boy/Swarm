@@ -22,9 +22,13 @@ import type { RunSandboxMode } from "@swarm/runtime";
 import type { RuntimeMcpConfigOptions } from "@swarm/tooling/extensions";
 import { normalizeSkillName } from "@swarm/tooling/extensions";
 import type { GeneratedPlan } from "@swarm/protocol";
-import { restoreSessionFromRow } from "./sessions/session-row.js";
+import { restoreSessionFromRow } from "@swarm/gateway/sessions";
 import type { SessionRow } from "@swarm/storage";
-import { decideResumeExecution } from "./tui/resume-control.js";
+import "@swarm/symphony";
+import "@swarm/superagent/directory";
+import { decideResumeExecution, registerTuiEvalsLoader } from "@swarm/tui";
+
+registerTuiEvalsLoader(() => import("./evals/local-evals.js"));
 
 const MCP_CONFIG_OPTION_SEPARATOR = "\u001f";
 
@@ -105,17 +109,17 @@ if (!command) {
   const { runLspCommand } = await import("@swarm/tooling/lsp");
   await runLspCommand(args);
 } else if (command === "superagent") {
-  const { runSuperagentCommand } = await import("./superagent/cli.js");
+  const { runSuperagentCommand } = await import("@swarm/superagent");
   await runSuperagentCommand(args);
 } else if (command === "mesh") {
-  const { runMeshCommand } = await import("./mesh/cli.js");
+  const { runMeshCommand } = await import("@swarm/superagent/mesh");
   await runMeshCommand(args);
 } else if (command === "node") {
-  const { runNodeCommand } = await import("./mesh/cli.js");
+  const { runNodeCommand } = await import("@swarm/superagent/mesh");
   await runNodeCommand(args);
-} else if (command === "harness") { await (await import("./superagent/harness-cli.js")).runHarnessCommand(args);
+} else if (command === "harness") { await (await import("@swarm/superagent")).runHarnessCommand(args);
 } else if (command === "directory") {
-  const { runDirectoryCommand } = await import("./directory/cli.js");
+  const { runDirectoryCommand } = await import("@swarm/superagent/directory");
   await runDirectoryCommand(args);
 } else if (command === "update") {
   const { runUpdateCommand } = await import("./update.js");
@@ -127,10 +131,10 @@ if (!command) {
   ]);
   await runUsageCommand(args, { collectPeers: collectMeshPeerUsage });
 } else if (command === "tui-artifact") {
-  const { runCcGradeVisualArtifactCli } = await import("./tui/renderer/cc-grade-visual-artifact.js");
+  const { runCcGradeVisualArtifactCli } = await import("@swarm/tui");
   runCcGradeVisualArtifactCli(args);
 } else if (command === "tui-smoke") {
-  const { runTuiSmokeHarnessCli } = await import("./tui/tui-smoke-harness.js");
+  const { runTuiSmokeHarnessCli } = await import("@swarm/tui");
   await runTuiSmokeHarnessCli(args);
 } else if (command === "smoke") {
   const options = parseOptions(args);
@@ -160,7 +164,7 @@ if (!command) {
   }
 } else if (command === "serve") {
   const options = parseOptions(args);
-  const { SwarmGatewayServer } = await import("./server/gateway.js");
+  const { SwarmGatewayServer } = await import("@swarm/gateway");
   const port = options.port ? Number(options.port) : undefined;
   const server = new SwarmGatewayServer({
     host: options.host,
@@ -370,8 +374,8 @@ async function runSymphonyCommand(values: string[]): Promise<void> {
   const runtime = new SwarmRuntime({ workspace: options.workspace });
   try {
     if (subcommand === "status") {
-      const { getSymphonyStatus } = await import("./symphony/status.js");
-      const { formatSymphonyCliStatus } = await import("./symphony/status-format.js");
+      const { getSymphonyStatus } = await import("@swarm/symphony");
+      const { formatSymphonyCliStatus } = await import("@swarm/symphony");
       const status = getSymphonyStatus({
         runtime,
         workflowPath: options.workflow,
@@ -382,7 +386,7 @@ async function runSymphonyCommand(values: string[]): Promise<void> {
     }
 
     if (subcommand === "cleanup") {
-      const { cleanupSymphonyWorkspaces } = await import("./symphony/cleanup.js");
+      const { cleanupSymphonyWorkspaces } = await import("@swarm/symphony");
       const result = await cleanupSymphonyWorkspaces({
         runtime,
         workflowPath: options.workflow,
@@ -409,7 +413,7 @@ async function runSymphonyCommand(values: string[]): Promise<void> {
     }
 
     if (subcommand === "tick" || subcommand === "run-once") {
-      const { runSymphonyTick } = await import("./symphony/scheduler.js");
+      const { runSymphonyTick } = await import("@swarm/symphony");
       const result = await runSymphonyTick({
         runtime,
         workflowPath: options.workflow,
@@ -461,7 +465,7 @@ async function runSymphonyCommand(values: string[]): Promise<void> {
       return;
     }
 
-    const { createSymphonyPreview } = await import("./symphony/preview.js");
+    const { createSymphonyPreview } = await import("@swarm/symphony");
     const result = await createSymphonyPreview({
       runtime,
       workflowPath: options.workflow,
@@ -493,7 +497,7 @@ async function runDoctorCommand(values: string[]): Promise<void> {
     return;
   }
   const workflowPath = options.workflow ?? firstPositionalArg(values, new Set(["workspace", "workflow"]));
-  const { buildDoctorReport } = await import("./doctor/report.js");
+  const { buildDoctorReport } = await import("@swarm/gateway/doctor");
   const { SwarmRuntime } = await import("@swarm/runtime");
   const runtime = new SwarmRuntime({ workspace: options.workspace });
   try {
@@ -517,7 +521,7 @@ async function runLogsCommand(values: string[]): Promise<void> {
     console.log("Usage: swarm logs [latest|log_name] [--tail N] [--limit N]");
     return;
   }
-  const { formatSwarmLogList, listSwarmLogs, readSwarmLogTail, resolveSwarmLog } = await import("./doctor/logs.js");
+  const { formatSwarmLogList, listSwarmLogs, readSwarmLogTail, resolveSwarmLog } = await import("@swarm/gateway/doctor");
   const target = firstPositionalArg(values, new Set(["tail", "limit"]));
   const tailLines = parsePositiveIntegerOption(options, "tail");
   if (!target && tailLines === undefined) {
@@ -559,7 +563,7 @@ async function runLiveControlCommand(commandName: "reply" | "interrupt", values:
     sendActiveInterruptViaGateway,
     sendActiveReplyViaGateway,
     isSessionGatewayControlError
-  } = await import("./sessions/gateway-control.js");
+  } = await import("@swarm/gateway/sessions");
   try {
     const report = commandName === "reply"
       ? await sendActiveReplyViaGateway({
@@ -610,7 +614,7 @@ async function runLiveStatusCommand(values: string[]): Promise<void> {
   const {
     readActiveLiveStatusViaGateway,
     isSessionGatewayControlError
-  } = await import("./sessions/gateway-control.js");
+  } = await import("@swarm/gateway/sessions");
   try {
     const report = await readActiveLiveStatusViaGateway({
       gatewayUrl: normalizeOptionalValue(options["gateway-url"])
@@ -687,7 +691,7 @@ async function runSessionsCommand(values: string[]): Promise<void> {
       return;
     }
     const { SwarmRuntime } = await import("@swarm/runtime");
-    const { resolveSessionSelector } = await import("./sessions/report.js");
+    const { resolveSessionSelector } = await import("@swarm/gateway/sessions");
     const runtime = new SwarmRuntime({ workspace: options.workspace });
     let sessionId: string | undefined;
     try {
@@ -723,8 +727,8 @@ async function runSessionsCommand(values: string[]): Promise<void> {
       return;
     }
     const { SwarmRuntime } = await import("@swarm/runtime");
-    const { resolveSessionSelector } = await import("./sessions/report.js");
-    const { isSessionWatchError, watchSessionViaGateway } = await import("./sessions/gateway-watch.js");
+    const { resolveSessionSelector } = await import("@swarm/gateway/sessions");
+    const { isSessionWatchError, watchSessionViaGateway } = await import("@swarm/gateway/sessions");
     const runtime = new SwarmRuntime({ workspace: options.workspace });
     try {
       const resolved = resolveSessionSelector(runtime, selector);
@@ -784,14 +788,14 @@ async function runSessionsCommand(values: string[]): Promise<void> {
       return;
     }
     const { SwarmRuntime } = await import("@swarm/runtime");
-    const { resolveSessionSelector } = await import("./sessions/report.js");
+    const { resolveSessionSelector } = await import("@swarm/gateway/sessions");
     const {
       sendSessionExecuteViaGateway,
       sendSessionForkViaGateway,
       isSessionGatewayControlError,
       sendSessionInterruptViaGateway,
       sendSessionReplyViaGateway
-    } = await import("./sessions/gateway-control.js");
+    } = await import("@swarm/gateway/sessions");
     const runtime = new SwarmRuntime({ workspace: options.workspace });
     try {
       const resolved = resolveSessionSelector(runtime, selector);
@@ -849,7 +853,7 @@ async function runSessionsCommand(values: string[]): Promise<void> {
   }
 
   const { SwarmRuntime } = await import("@swarm/runtime");
-  const { buildSessionDetailReport, buildSessionListReport } = await import("./sessions/report.js");
+  const { buildSessionDetailReport, buildSessionListReport } = await import("@swarm/gateway/sessions");
   const runtime = new SwarmRuntime({ workspace: options.workspace });
   try {
     if (subcommand === "list") {
@@ -1235,14 +1239,14 @@ async function runApprovalsCommand(values: string[]): Promise<void> {
     decideApprovalLocally,
     parseApprovalStatus,
     resolveApprovalSelector
-  } = await import("./approvals/report.js");
-  const { resolveSessionSelector } = await import("./sessions/report.js");
+  } = await import("@swarm/gateway/approvals");
+  const { resolveSessionSelector } = await import("@swarm/gateway/sessions");
   const {
     decideApprovalViaGateway,
     isApprovalGatewayError,
     listApprovalsViaGateway,
     showApprovalViaGateway
-  } = await import("./approvals/gateway-control.js");
+  } = await import("@swarm/gateway/approvals");
   const runtime = new SwarmRuntime({ workspace: options.workspace });
   const resolveApprovalId = (selector: string, sessionSelector?: string, pendingOnly = false): string => {
     const resolution = resolveApprovalSelector(runtime, selector, { sessionSelector, pendingOnly });
@@ -1385,11 +1389,11 @@ async function runRunsCommand(values: string[]): Promise<void> {
     isRunGatewayError,
     listRunsViaGateway,
     showRunViaGateway
-  } = await import("./runs/gateway-report.js");
+  } = await import("@swarm/gateway/runs");
   const {
     isRunWatchError,
     watchRunViaGateway
-  } = await import("./runs/gateway-watch.js");
+  } = await import("@swarm/gateway/runs");
   try {
     if (subcommand === "list") {
       const report = await listRunsViaGateway({
@@ -1571,7 +1575,7 @@ async function runWatchCommand(values: string[]): Promise<void> {
   const {
     isWorkspaceWatchError,
     watchWorkspaceViaGateway
-  } = await import("./watch/gateway-watch.js");
+  } = await import("@swarm/gateway/watch");
   try {
     if (jsonOutput) {
       console.error("Use --jsonl with `swarm watch`; --json is not supported for live event streams.");
@@ -1639,16 +1643,16 @@ async function runWorkersCommand(values: string[]): Promise<void> {
     buildWorkerDetailReport,
     buildWorkerListReport,
     resolveWorkerSelector
-  } = await import("./workers/report.js");
+  } = await import("@swarm/gateway/workers");
   const {
     continueWorkerViaGateway,
     isWorkerGatewayControlError,
     stopWorkerViaGateway
-  } = await import("./workers/gateway-control.js");
+  } = await import("@swarm/gateway/workers");
   const {
     isWorkerWatchError,
     watchWorkerViaGateway
-  } = await import("./workers/gateway-watch.js");
+  } = await import("@swarm/gateway/workers");
   const runtime = new SwarmRuntime({ workspace: options.workspace });
   const resolveWorkerId = (selector: string, sessionSelector?: string): string => {
     const resolution = resolveWorkerSelector(runtime, selector, { sessionSelector });
@@ -1800,15 +1804,15 @@ async function runHandoffsCommand(values: string[]): Promise<void> {
     buildHandoffDetailReport,
     buildHandoffListReport,
     resolveHandoffSelector
-  } = await import("./handoffs/report.js");
+  } = await import("@swarm/gateway/handoffs");
   const {
     isHandoffGatewayControlError,
     takeBackHandoffViaGateway
-  } = await import("./handoffs/gateway-control.js");
+  } = await import("@swarm/gateway/handoffs");
   const {
     isHandoffWatchError,
     watchHandoffViaGateway
-  } = await import("./handoffs/gateway-watch.js");
+  } = await import("@swarm/gateway/handoffs");
   const runtime = new SwarmRuntime({ workspace: options.workspace });
   const resolveHandoffId = (selector: string, sessionSelector?: string): string => {
     const resolution = resolveHandoffSelector(runtime, selector, { sessionSelector });
@@ -2121,7 +2125,7 @@ async function runSymphonyDaemon(
     maxTicks?: number;
   } = {}
 ): Promise<void> {
-  const { SymphonyDaemonManager } = await import("./symphony/daemon.js");
+  const { SymphonyDaemonManager } = await import("@swarm/symphony");
   const manager = new SymphonyDaemonManager(runtime);
   const start = await manager.start({
     workflowPath: options.workflow,
@@ -2265,7 +2269,7 @@ async function runHeadless(values: string[]): Promise<void> {
   }
 
   const { SwarmRuntime } = await import("@swarm/runtime");
-  const { createHeadlessApprovalHandler } = await import("./approvals/headless-handler.js");
+  const { createHeadlessApprovalHandler } = await import("@swarm/gateway/approvals");
   const { formatHeadlessProgress } = await import("@swarm/runtime");
   const jsonOutput = parseBooleanOption(options.json) || outputFormat === "json";
   const streamJsonOutput = parseBooleanOption(options["stream-json"]) || outputFormat === "stream-json";
@@ -2898,7 +2902,7 @@ type ParsedHeadlessPromptOptions = {
   customization?: HeadlessPromptCustomization;
 };
 
-type HeadlessApprovalMode = import("./approvals/headless-handler.js").HeadlessApprovalMode;
+type HeadlessApprovalMode = import("@swarm/gateway/approvals").HeadlessApprovalMode;
 
 function parseHeadlessPromptOptions(options: Record<string, string>): ParsedHeadlessPromptOptions | undefined {
   const systemPrompt = normalizePromptOptionValue(options["system-prompt"]);
@@ -3066,7 +3070,7 @@ function defaultSessionSelectorArgs(values: string[]): string[] {
     : values;
 }
 
-function printSymphonyStatus(status: import("./symphony/status-format.js").SymphonyStatusFormatResult): void {
+function printSymphonyStatus(status: import("@swarm/symphony").SymphonyStatusFormatResult): void {
   const write = status.ok ? console.log : console.error;
   for (const line of status.lines) {
     write(line);
@@ -3077,7 +3081,7 @@ function printSymphonyStatus(status: import("./symphony/status-format.js").Symph
 }
 
 function printSymphonyDaemonRecord(
-  record: import("./symphony/daemon.js").SymphonyDaemonRecord,
+  record: import("@swarm/symphony").SymphonyDaemonRecord,
   summary = record.last_result
 ): void {
   const isLatest = (summary?.tick ?? record.tick_count) === record.tick_count;
@@ -3123,7 +3127,7 @@ async function launchChat(options: { forceOnboarding?: boolean } = {}): Promise<
   const [{ render }, React, { SwarmChatApp }] = await Promise.all([
     import("@swarm/tui-renderer"),
     import("react"),
-    import("./tui/SwarmChatApp.js")
+    import("@swarm/tui")
   ]);
   await render(React.default.createElement(SwarmChatApp, options)).waitUntilExit();
 }

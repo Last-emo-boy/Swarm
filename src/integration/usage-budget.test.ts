@@ -9,7 +9,7 @@ import { after, before, test } from "node:test";
 import { defaultSwarmConfig, defaultSwarmSettings, loadSwarmSettings, type UsageSettings } from "@swarm/config";
 import { SwarmDatabase } from "@swarm/storage";
 import { UsageStore } from "@swarm/storage";
-import { usageStatus } from "../tui/usage-view.js";
+import { usageStatus } from "@swarm/tui";
 import { BudgetReached, budgetStatus } from "@swarm/usage";
 import { openUsageDatabase } from "@swarm/usage";
 
@@ -106,7 +106,7 @@ test("budgets show what each cap has spent, and the TUI status line names a reac
 });
 
 test("a harness whose budget is reached runs no turn, and its ticket gets a blocked report saying so, carrying its commits", { timeout: 60_000 }, async () => {
-  const { writeFakeHarnesses } = await import("../superagent/testing/fake-harness.js");
+  const { writeFakeHarnesses } = await import("@swarm/superagent/testing");
   const fakes = writeFakeHarnesses(join(root, "bin"), join(root, "harness"));
   process.env.SWARM_SUPERAGENT_HOME = join(root, "superagent");
   process.env.CODEX_HOME = join(root, "codex");
@@ -114,8 +114,8 @@ test("a harness whose budget is reached runs no turn, and its ticket gets a bloc
   writeSettings({ providers: {}, harnesses: { codex: { dailyTokens: 100 } } });
   recordCall("harness:codex", { event: "harness_turn", harness: "codex" });
 
-  const { SuperagentClient } = await import("../superagent/client.js");
-  const { runWorker } = await import("../superagent/worker.js");
+  const { SuperagentClient } = await import("@swarm/superagent");
+  const { runWorker } = await import("@swarm/superagent");
   const client = new SuperagentClient({ stateDir: join(root, "superagent") });
   try {
     const { triggerId } = client.request("write the budget note");

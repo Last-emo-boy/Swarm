@@ -310,8 +310,8 @@ function deriveCacheHitRate(telemetry: HeadlessTelemetry): number | undefined {
 
 async function runTuiRenderBenchmark(workspace: string): Promise<TuiBenchMetrics> {
   const [{ ConversationFullscreenLayout }, { ConversationFirstPane }] = await Promise.all([
-    import("../tui/components/ConversationFullscreenLayout.js"),
-    import("../tui/components/ConversationFirstPane.js")
+    import("@swarm/tui"),
+    import("@swarm/tui")
   ]);
   const samples: number[] = [];
   const startedAt = Date.now();

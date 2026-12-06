@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
-import { SuperagentClient } from "../superagent/client.js";
+import { SuperagentClient } from "@swarm/superagent";
 import { nodeCard } from "@swarm/mesh";
 import { callPeer, joinMesh, type MeshError } from "@swarm/mesh";
 import { registerLending } from "@swarm/mesh";
@@ -66,7 +66,7 @@ test("every route the server serves carries a surface, core and ticket routes al
   const client = new SuperagentClient({ stateDir: join(node.home, "superagent") });
   clients.push(client);
   registerLending(node.server);
-  const { registerTicketRoutes } = await import("../mesh/tickets.js");
+  const { registerTicketRoutes } = await import("@swarm/superagent/mesh");
   const { registerUsage } = await import("@swarm/mesh");
   registerTicketRoutes(node.server, client, { commandText: async () => "", requestHeld: () => undefined });
   registerUsage(node.server, { databasePath: () => join(node.home, "ledger.db") });

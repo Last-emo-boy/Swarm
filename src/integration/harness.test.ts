@@ -10,11 +10,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { SuperagentClient } from "../superagent/client.js";
+import { SuperagentClient } from "@swarm/superagent";
 import { HARNESS_KINDS, HarnessProfileSchema, HarnessSetupError, harnessAbilities, harnessChecks, harnessIds, harnessProfiles, harnessStatus, harnessUsageRows, readOnlyProblem, resolveHarness, runTurn,
   type TurnEvents, type TurnRequest } from "@swarm/tooling/harness";
-import { SettingsSchema, settingsPath, writeSettings } from "../superagent/settings.js";
-import { writeFakeHarnesses } from "../superagent/testing/fake-harness.js";
+import { SettingsSchema, settingsPath, writeSettings } from "@swarm/superagent";
+import { writeFakeHarnesses } from "@swarm/superagent/testing";
 
 const request: TurnRequest = {
   directory: "/work/fix-typo", instructions: "## Swarm superagent\nReport with mcp__ticket__report.",
