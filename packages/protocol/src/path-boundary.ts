@@ -71,8 +71,9 @@ export function getReadRoots(context: LocalToolContext): string[] {
   return [
     resolve(context.workspace),
     ...context.settings.permissions.additionalDirectories
-      .map((directory) => resolve(expandPath(directory)))
+      .map((directory) => expandPath(directory))
       .filter((directory) => directory.trim())
+      .map((directory) => resolve(directory))
   ];
 }
 
