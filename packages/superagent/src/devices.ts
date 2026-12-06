@@ -10,7 +10,7 @@ import { harnessAbility, harnessIds } from "@swarm/tooling/harness";
 import type { MeshView, NodeAbilities } from "./placement.js";
 import type { Settings } from "./settings.js";
 import type { Say } from "./text.js";
-import { vmHarnessIds, vmSlotCounts, type SlotCount } from "./vm/vm-work.js";
+import { vmHarnessIds, vmSlotCounts, type SlotCount } from "./vm/vm-info.js";
 
 /** A node as the agent sees it: what kind of machine it is (its OS, `docker`, `gpu`) and the harnesses signed in there. */
 export interface DeviceNode { name: string; machine: string[]; harnesses: string[] }

@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod/v4";
 import { key, latestReport, type ChannelRef, type Trigger } from "./core/index.js";
 import type { Complete } from "./assessor.js";
-import { chatterOf, quietAt } from "./chatter.js";
+import { chatterOf, quietAt } from "./chatter-settings.js";
 import type { SuperagentClient } from "./client.js";
 import { KV } from "./kv.js";
 import { chatLog, chatName, personName, senderOf } from "./people.js";

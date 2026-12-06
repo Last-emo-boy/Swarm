@@ -20,6 +20,7 @@ import { metaOf } from "./sources/meta.js";
 import { ask as openAsk, closeAsks, openAsks, recentAsks, type Ask } from "./asks.js";
 import { NOTE_CHARS, NOTE_KINDS, SELF, chatSubject, memoryOf, notesCard, personSubject, planOps, type NoteOp } from "./memories.js";
 import type { Chatter, Settings } from "./settings.js";
+import { CHATTER_DEFAULTS, chatterOf, quietAt } from "./chatter-settings.js";
 import { answerOf, checkedImText, cutToFit, noAnswer, orNull, wordCount } from "./text.js";
 import { GIVE_UP_ATTEMPTS, MODEL_CALL_RETRY } from "./effects.js";
 import { CARD_TICKETS, CHAT_SAFETY, OWN_WORDS, UNSEEN_MEDIA, talkOnly } from "./prompt-text.js";
@@ -154,19 +155,7 @@ export function attendPrompt(name: string, persona: string, platform = "Feishu",
   ].join("\n");
 }
 
-export const CHATTER_DEFAULTS: Chatter = { chats: [], everywhere: false, off: [], persona: "", model: null, lullSeconds: 90, considerMinutes: 10, perHour: 2 };
-export const chatterOf = (settings: Pick<Settings, "chatter">): Chatter => settings.chatter ?? CHATTER_DEFAULTS;
-
-/** The hour of `at` in `timeZone`, 0–23. */
-const hourIn = (at: number, timeZone: string): number =>
-  Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone }).format(at));
-/** Whether `at` falls in the quiet hours, which may run past midnight. */
-export function quietAt(chatter: Pick<Chatter, "quiet">, at: number): boolean {
-  const { quiet } = chatter;
-  if (!quiet || quiet.from === quiet.to) return false;
-  const hour = hourIn(at, quiet.timeZone);
-  return quiet.from < quiet.to ? hour >= quiet.from && hour < quiet.to : hour >= quiet.from || hour < quiet.to;
-}
+export { CHATTER_DEFAULTS, chatterOf, quietAt };
 
 const SaySchema = z.object({ say: z.string().trim().nullish(), reply_to: z.string().nullish(), mention: z.string().nullish(), reason: orNull(z.string(), "") });
 const CHATTER_CONTRACT = 'Return exactly one JSON object: {"say": "what you post" | null, "reply_to": "the id of the one message you answer" | null, "mention": "the from_id of the one person you answer, to @ them, only when the chat is busy enough that they might miss it" | null, "reason": "why, at most 200 characters"}';
