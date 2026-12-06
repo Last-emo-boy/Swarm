@@ -10,7 +10,7 @@ import { describePath, pathTo } from "./link.js";
 import { formatCode, inviteWithCode, joinWithCode, parseCode } from "./pair.js";
 import { RelayServer, relayDial } from "./relay.js";
 import { MeshServer } from "./server.js";
-import { findPeer, readMesh, relayName, setGrant, tombstones, updateMesh } from "./state.js";
+import { findPeer, grantOf, readMesh, relayName, setGrant, tombstones, updateMesh } from "./state.js";
 
 // Every node here uses the relay this file starts, never a real one.
 process.env.SWARM_MESH_RELAY = "off";
@@ -21,7 +21,7 @@ let relayUrl: string;
 const servers: MeshServer[] = [];
 
 before(async () => {
-  relay = new RelayServer();
+  relay = new RelayServer(() => {}, { codeDialsPerAddress: 100 });
   relayUrl = (await relay.start("127.0.0.1:0")).url;
 });
 afterEach(async () => {
@@ -212,4 +212,56 @@ test("a health check takes a card only from the peer it names, so a record never
   assert.equal(health?.error, "it answered as other, another node: this record of liar leads elsewhere, so pair again");
   const record = findPeer(readMesh(mac), "liar");
   assert.deepEqual([record.relayName, record.addresses], [relayName(readMesh(liar).node.keys.publicKey), ["127.0.0.1:9"]]);
+});
+
+test("reads and formats both 9-char (3+6) and legacy 8-char (2+6) pairing codes", () => {
+  assert.deepEqual(parseCode("k7a-qm4-zx2"), { mailbox: "K7A", password: "QM4ZX2" });
+  assert.deepEqual(parseCode("K7AQM4ZX2@relay.example"), { mailbox: "K7A", password: "QM4ZX2", relay: "wss://relay.example" });
+  assert.equal(formatCode("K7A", "QM4ZX2"), "K7A-QM4-ZX2");
+  assert.equal(formatCode("K7A", "QM4ZX2", "wss://relay.example"), "K7A-QM4-ZX2@relay.example");
+});
+
+test("a pairing code is single-use by default, --multi allows batch joins, --grant sets initial role, and approve can decline with fingerprint", async () => {
+  const ovh = await node("ovh");
+  const single = await inviteWithCode({ home: ovh, grant: "viewer" });
+  assert.match(single.code, /^[0-9A-Z]{3}-[0-9A-Z]{3}-[0-9A-Z]{3}@/, "uses 3-char mailbox format");
+  const first = device("first");
+  await joinWithCode(single.code, first);
+  assert.equal(grantOf(findPeer(readMesh(ovh), "first")), "viewer", "assigned requested initial grant");
+  assert.match(await single.ended, /was used/);
+  await assert.rejects(joinWithCode(single.code, device("second")), /No device is waiting/);
+
+  // Multi-use code accepts more than one device until closed.
+  const multi = await inviteWithCode({ home: ovh, multi: true, grant: "operator" });
+  try {
+    await joinWithCode(multi.code, device("a"));
+    await joinWithCode(multi.code, device("b"));
+    assert.equal(grantOf(findPeer(readMesh(ovh), "a")), "operator");
+    assert.equal(grantOf(findPeer(readMesh(ovh), "b")), "operator");
+  } finally {
+    multi.close();
+  }
+
+  // Interactive approval receives joiner info + fingerprint and can decline without counting as WrongCode.
+  const seen: string[] = [];
+  let refusedCount = 0;
+  const gated = await inviteWithCode({
+    home: ovh,
+    approve: (joiner, fp) => {
+      seen.push(`${joiner.name}:${fp}`);
+      return joiner.name === "allowed";
+    },
+    onRefused: () => { refusedCount += 1; }
+  });
+  try {
+    await assert.rejects(joinWithCode(gated.code, device("denied")), /declined the pairing/);
+    assert.equal(refusedCount, 0, "decline does not count as wrong code");
+    assert.equal(readMesh(ovh).peers.some((peer) => peer.name === "denied"), false);
+    await joinWithCode(gated.code, device("allowed"));
+    assert.equal(readMesh(ovh).peers.some((peer) => peer.name === "allowed"), true);
+    assert.equal(seen.length, 2);
+    assert.match(seen[0]!, /^denied:[0-9A-F]{4}-[0-9A-F]{4}$/);
+  } finally {
+    gated.close();
+  }
 });

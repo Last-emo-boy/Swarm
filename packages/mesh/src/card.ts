@@ -83,16 +83,34 @@ export async function tailnetAddress(): Promise<string | undefined> {
 
 const joinHost = (host: string, port: number): string => `${host.includes(":") ? `[${host}]` : host}:${port}`;
 
+/** Virtual/container/P2P bridge interfaces whose addresses should never be advertised to mesh peers. */
+const IGNORED_INTERFACE = /^(docker\d*|br-|veth|cni|flannel|cali|cilium|kube-|nodelocaldns|virbr|lxc|lxdbr|podman|awdl|llw|anpi|bridge|vmnet|vboxnet|utun|tun|tap)/i;
+const MAX_INTERFACE_ADDRESSES = 6;
+
 /**
- * This machine's own IPv4 addresses on its networks (LAN, tailnet), private ones first. Link-local addresses and the
- * 198.18.0.0/15 benchmarking range are left out: proxies with a TUN interface take addresses there, and a peer that
- * dials one reaches the proxy, not this node.
+ * Filters a host's network interfaces down to routable IPv4 addresses, dropping container/VM virtual bridges, link-local
+ * addresses, and the 198.18.0.0/15 proxy TUN range. Public IPv4 addresses come before private LAN addresses so remote
+ * peers reach servers directly on their first attempt.
  */
-function interfaceAddresses(): string[] {
+export function filterInterfaceAddresses(interfaces: ReturnType<typeof networkInterfaces>): string[] {
   const usable = (address: string): boolean => !address.startsWith("169.254.") && !/^198\.1[89]\./.test(address);
-  const all = Object.values(networkInterfaces()).flat().flatMap((item) => item && item.family === "IPv4" && !item.internal && usable(item.address) ? [item.address] : []);
+  const seen = new Set<string>();
+  const all: string[] = [];
+  for (const [name, entries] of Object.entries(interfaces)) {
+    if (IGNORED_INTERFACE.test(name) || !entries) continue;
+    for (const item of entries) {
+      if (item && item.family === "IPv4" && !item.internal && usable(item.address) && !seen.has(item.address)) {
+        seen.add(item.address);
+        all.push(item.address);
+      }
+    }
+  }
   const isPrivate = (address: string): boolean => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(address);
-  return [...all.filter(isPrivate), ...all.filter((address) => !isPrivate(address))];
+  return [...all.filter((address) => !isPrivate(address)), ...all.filter(isPrivate)].slice(0, MAX_INTERFACE_ADDRESSES);
+}
+
+function interfaceAddresses(): string[] {
+  return filterInterfaceAddresses(networkInterfaces());
 }
 
 /**

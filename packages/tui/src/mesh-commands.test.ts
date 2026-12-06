@@ -43,8 +43,13 @@ test("/mesh invite shows a code, /mesh join on another device joins with it, and
     const joined = await gpu.run(["join", code!]);
     assert.match(joined.brief, /^Joined mac's swarm\./);
     assert.deepEqual(readMesh(gpuHome).peers.map((peer) => peer.name), ["mac"]);
-    assert.deepEqual(notes, ["gpu joined your swarm."]);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(notes[0], "gpu joined your swarm.");
+    assert.match((await mac.run(["invite", "stop"])).brief, /No pairing code is open/, "single-use code closed automatically");
 
+    // Multi-use code stays open until stopped explicitly.
+    const multiOpened = await mac.run(["invite", "--multi", "--grant", "viewer"]);
+    assert.match(multiOpened.brief, /multi-use, grant: viewer/);
     assert.match((await mac.run(["invite", "stop"])).brief, /^Closed pairing code/);
     await new Promise((resolve) => setTimeout(resolve, 50));
     assert.match((await mac.run(["invite", "stop"])).brief, /No pairing code is open/);

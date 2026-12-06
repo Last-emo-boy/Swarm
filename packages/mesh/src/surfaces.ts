@@ -10,7 +10,7 @@ export const MESH_SURFACES = [
   "node.read", "node.peers", "tickets.read", "tickets.submit", "tickets.message", "tickets.steer",
   "tickets.stop", "tickets.retry", "commands.read", "work.claim", "work.offer", "work.lease",
   "lend.shell", "lend.files.read", "lend.files.write", "mesh.broker", "mesh.forget", "mesh.removed",
-  "mesh.unpair", "mesh.lease"
+  "mesh.unpair", "mesh.lease", "mesh.rekey"
 ] as const;
 export type MeshSurface = (typeof MESH_SURFACES)[number];
 
@@ -23,6 +23,7 @@ export const MESH_ROUTES: readonly { method: string; path: string; surface: Mesh
   { method: "GET", path: "/mesh/v1/peers", surface: "node.peers" },
   { method: "GET", path: "/mesh/v1/usage", surface: "node.read" },
   { method: "POST", path: "/mesh/v1/unpair", surface: "mesh.unpair" },
+  { method: "POST", path: "/mesh/v1/rekey", surface: "mesh.rekey" },
   { method: "POST", path: "/mesh/v1/broker", surface: "mesh.broker" },
   { method: "POST", path: "/mesh/v1/forget", surface: "mesh.forget" },
   { method: "GET", path: "/mesh/v1/removed", surface: "mesh.removed" },
@@ -70,7 +71,7 @@ export type GrantPreset = (typeof GRANT_PRESETS)[number];
  * of them lends a capability. Removing another device from this node's swarm is `mesh.forget`, an operator's: a forget of
  * the caller itself is unpairing and passes as that (server.ts), and removals a peer carries count only from such a peer.
  */
-const MEMBERSHIP: readonly MeshSurface[] = ["node.read", "node.peers", "mesh.broker", "mesh.removed", "mesh.unpair", "mesh.lease"];
+const MEMBERSHIP: readonly MeshSurface[] = ["node.read", "node.peers", "mesh.broker", "mesh.removed", "mesh.unpair", "mesh.lease", "mesh.rekey"];
 /** What a viewer adds: seeing this node's tickets and its read commands, without changing either. */
 const VIEWER: readonly MeshSurface[] = [...MEMBERSHIP, "tickets.read", "commands.read"];
 /**

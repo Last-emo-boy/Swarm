@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
-import { advertisedAddresses, nodeCard, type NodeCard } from "./card.js";
-import { callPeer, joinMesh, meet, MeshError, peerHealth, removeFromSwarm, unpair } from "./client.js";
+import { advertisedAddresses, filterInterfaceAddresses, nodeCard, type NodeCard } from "./card.js";
+import { callPeer, joinMesh, meet, MeshError, peerHealth, rekeyPeer, removeFromSwarm, unpair } from "./client.js";
 import { parseListen } from "./listen.js";
 import { MeshServer } from "./server.js";
 import { createInvite, findPeer, grantOf, membersSummary, newPairKey, parseInvite, readMesh, setGrant, updateMesh, type Peer } from "./state.js";
@@ -183,4 +183,40 @@ test("a node offers its configured address and the concrete address it binds", a
   assert.deepEqual(await advertisedAddresses({ ...node, advertise: "gpu.example:9000" }), ["gpu.example:9000", "100.64.0.7:38172"]);
   assert.deepEqual(await advertisedAddresses({ ...node, advertise: "http://gpu.example:9000/" }), ["gpu.example:9000", "100.64.0.7:38172"], "an older URL form still works");
   assert.deepEqual(await advertisedAddresses({ listen: "[fd7a::1]:38172" }), ["[fd7a::1]:38172"]);
+});
+
+test("filterInterfaceAddresses strips virtual container/K8s bridges and sorts public IPv4 before private LAN", () => {
+  const fake = (address: string, internal = false) => [{ address, netmask: "255.255.255.0", family: "IPv4" as const, mac: "00:00:00:00:00:00", internal, cidr: `${address}/24` }];
+  const filtered = filterInterfaceAddresses({
+    lo: fake("127.0.0.1", true),
+    docker0: fake("172.17.0.1"),
+    "br-1234abcd": fake("172.31.0.1"),
+    cni0: fake("10.240.1.1"),
+    "flannel.1": fake("10.240.2.1"),
+    veth99: fake("10.240.3.1"),
+    virbr0: fake("192.168.122.1"),
+    utun4: fake("198.18.0.1"),
+    en0: fake("192.168.1.50"),
+    eth0: fake("15.204.105.214")
+  });
+  assert.deepEqual(filtered, ["15.204.105.214", "192.168.1.50"]);
+});
+
+test("rekeyPeer atomically rotates the pair key and invalidates the old key after verification", async () => {
+  const mac = await startNode("mac");
+  const ovh = await startNode("ovh");
+  await joinMesh(createInvite(ovh.url, 15, ovh.home), mac.home);
+  const oldPeer = findPeer(readMesh(mac.home), "ovh");
+  const oldKey = oldPeer.key;
+
+  const { peer: rotated } = await rekeyPeer(oldPeer, mac.home);
+  assert.notEqual(rotated.key, oldKey);
+  assert.equal(rotated.previousKey, undefined, "initiator cleared previousKey after verification");
+  const onOvh = findPeer(readMesh(ovh.home), "mac");
+  assert.equal(onOvh.key, rotated.key, "responder holds the new key");
+  assert.equal(onOvh.previousKey, undefined, "responder dropped previousKey once initiator verified with new key");
+
+  // New key works, and old key is permanently rejected.
+  assert.equal((await callPeer<NodeCard>(rotated, "GET", "/mesh/v1/node")).name, "ovh");
+  await assert.rejects(callPeer({ ...rotated, key: oldKey }, "GET", "/mesh/v1/node"), /no longer knows this node/);
 });

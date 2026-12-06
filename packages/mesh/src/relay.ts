@@ -23,7 +23,7 @@ import { relayName, type MeshNode } from "./state.js";
 
 /** Characters of pairing codes and mailboxes: Crockford's base32, which leaves out I, L, O and U. */
 export const CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-const MAILBOX_LENGTH = 2;
+const MAILBOX_LENGTH = 3;
 const MAX_MAILBOXES = CODE_ALPHABET.length ** MAILBOX_LENGTH;
 /** The longest a mailbox stays open, whatever its inviter asked for. */
 const MAX_MAILBOX_MINUTES = 60;
@@ -45,10 +45,20 @@ export const RELAY_LIMITS = {
   codeDialsPerAddress: 20,
   /** Dials one node's key signs. */
   dialsPerKey: 120,
+  /** Open pairing mailboxes one signed node key may hold at a time. */
+  mailboxesPerKey: 4,
+  /** Unsigned legacy pairing mailboxes one address may open per minute. */
+  unsignedMailboxesPerAddress: 2,
+  /** Total unsigned legacy pairing mailboxes held globally at once (keeps >99.9% of pool reserved for signed nodes). */
+  maxUnsignedMailboxes: 32,
   /** Streams to one listener at a time, waiting to be taken or piped. */
   streamsPerListener: 64
 };
 export type RelayLimits = typeof RELAY_LIMITS;
+export interface RelayServerOptions {
+  /** When true, rejects unsigned legacy mailbox requests with 4403. */
+  requireSignedMailbox?: boolean;
+}
 /** Frames in flight towards one side before the other side is paused. */
 const HIGH_WATER = 64;
 
@@ -61,11 +71,12 @@ const clientOptions = (timeoutMs: number): ClientOptions => ({ handshakeTimeout:
 const NODE_NAME = /^node:[\w-]{16,64}$/;
 const listenMessage = (challenge: string, name: string): Buffer => Buffer.from(`swarm-relay/listen/v1|${challenge}|${name}`);
 const dialMessage = (challenge: string, name: string): Buffer => Buffer.from(`swarm-relay/dial/v1|${challenge}|${name}`);
+const mailboxMessage = (challenge: string): Buffer => Buffer.from(`swarm-relay/mailbox/v1|${challenge}`);
 
 /** Random characters from the code alphabet; 256 is a multiple of 32, so every character is equally likely. */
 export const codeCharacters = (count: number): string => Array.from(randomBytes(count), (byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length]).join("");
 
-interface Listener { socket: WebSocket; expires?: NodeJS.Timeout }
+interface Listener { socket: WebSocket; expires?: NodeJS.Timeout; owner?: string }
 interface Waiting { dialer: WebSocket; name: string; timer: NodeJS.Timeout }
 
 /** Counts only: clients turned away for a signature that did not hold, and for a limit. */
@@ -80,12 +91,14 @@ export class RelayServer {
   private readonly sockets = new Set<WebSocket>();
   private readonly wss = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
   private readonly limits: RelayLimits;
+  private readonly requireSignedMailbox: boolean;
   private readonly refused = { signature: 0, limit: 0 };
   private server?: Server;
   private pinger?: NodeJS.Timeout;
 
-  constructor(private readonly log: (message: string) => void = () => {}, limits: Partial<RelayLimits> = {}) {
+  constructor(private readonly log: (message: string) => void = () => {}, limits: Partial<RelayLimits> = {}, options: RelayServerOptions = {}) {
     this.limits = { ...RELAY_LIMITS, ...limits };
+    this.requireSignedMailbox = options.requireSignedMailbox ?? false;
   }
 
   async start(listen: string): Promise<{ url: string; port: number }> {
@@ -145,7 +158,7 @@ export class RelayServer {
       if (!this.allow(`${counted.kind} from ${address}`, counted.limit)) {
         return this.refuse(ws, 4429, `Too many ${counted.kind} from this address this minute; the relay allows ${counted.limit}`);
       }
-      if (url.pathname === "/v1/listen") this.listen(ws, url.searchParams);
+      if (url.pathname === "/v1/listen") this.listen(ws, url.searchParams, address);
       else if (url.pathname === "/v1/dial") this.dial(ws, name);
       else this.accept(ws, url.searchParams.get("stream") ?? "");
     });
@@ -169,16 +182,37 @@ export class RelayServer {
     ws.send(JSON.stringify({ challenge }));
   }
 
-  /** A node proves it holds the key its name hashes; a mailbox needs no proof and lives for its minutes. */
-  private listen(ws: WebSocket, query: URLSearchParams): void {
+  /** A node proves it holds the key its name hashes; a mailbox is Ed25519-signed by upgraded nodes, with a tight cap on unsigned legacy clients. */
+  private listen(ws: WebSocket, query: URLSearchParams, address: string): void {
     if (query.get("mailbox")) {
-      const mailbox = this.freeMailbox();
-      if (!mailbox) return ws.close(4429, "The relay has no free mailbox; try again in a minute");
       const minutes = Math.min(Number(query.get("minutes")) || 15, MAX_MAILBOX_MINUTES);
-      const name = `code:${mailbox}`;
-      const expires = setTimeout(() => ws.close(4410, "The pairing code expired"), minutes * 60_000);
-      this.register(name, { socket: ws, expires });
-      ws.send(JSON.stringify({ mailbox }));
+      const openFor = (owner?: string): void => {
+        const mailbox = this.freeMailbox();
+        if (!mailbox) return ws.close(4429, "The relay has no free mailbox; try again in a minute");
+        const name = `code:${mailbox}`;
+        const expires = setTimeout(() => ws.close(4410, "The pairing code expired"), minutes * 60_000);
+        this.register(name, { socket: ws, expires, ...(owner ? { owner } : {}) });
+        ws.send(JSON.stringify({ mailbox }));
+      };
+      if (query.get("signed") === "1" || this.requireSignedMailbox) {
+        this.prove(ws, mailboxMessage, (signer) => {
+          if (!signer) return this.refuse(ws, 4403, "Opening a pairing code requires a node signature");
+          const owned = [...this.listeners.entries()].filter(([name, item]) => name.startsWith("code:") && item.owner === signer).length;
+          if (owned >= this.limits.mailboxesPerKey) {
+            return this.refuse(ws, 4429, `Too many open pairing codes for this node; the relay allows ${this.limits.mailboxesPerKey} at a time`);
+          }
+          openFor(signer);
+        });
+        return;
+      }
+      const unsigned = [...this.listeners.entries()].filter(([name, item]) => name.startsWith("code:") && !item.owner).length;
+      if (unsigned >= this.limits.maxUnsignedMailboxes) {
+        return this.refuse(ws, 4429, "Too many unsigned pairing codes open at the relay; update Swarm to open a signed code");
+      }
+      if (!this.allow(`unsigned mailboxes from ${address}`, this.limits.unsignedMailboxesPerAddress)) {
+        return this.refuse(ws, 4429, `Too many unsigned pairing codes from this address this minute; the relay allows ${this.limits.unsignedMailboxesPerAddress}`);
+      }
+      openFor();
       return;
     }
     const name = query.get("name") ?? "";
@@ -488,18 +522,47 @@ export class RelayListener {
   }
 }
 
-/** Opens a pairing code's mailbox at the relay for `minutes`; streams dialed to it go to `onStream` until it closes. */
-export function openMailbox(relay: string, minutes: number, onStream: (stream: Duplex) => void, log: (message: string) => void = () => {}):
-  Promise<{ mailbox: string; closed: Promise<string>; close(): void }> {
+/** Opens a pairing code's mailbox at the relay for `minutes`; signs with `keys` when provided and falls back cleanly against older relays. */
+export function openMailbox(
+  relay: string,
+  minutes: number,
+  onStream: (stream: Duplex) => void,
+  log: (message: string) => void = () => {},
+  keys?: MeshNode["keys"]
+): Promise<{ mailbox: string; closed: Promise<string>; close(): void }> {
   return new Promise((resolve, reject) => {
-    const ws = openSocket(relay, `/v1/listen?mailbox=1&minutes=${minutes}`, 15_000, reject);
+    const path = `/v1/listen?mailbox=1&minutes=${minutes}${keys ? "&signed=1" : ""}`;
+    const ws = openSocket(relay, path, 15_000, reject);
     const closed = new Promise<string>((done) => ws.on("close", (code, reason) => done(closeReason(code, reason))));
-    ws.once("message", (data) => {
-      const { mailbox } = JSON.parse(String(data)) as { mailbox?: string };
-      if (!mailbox) { ws.terminate(); reject(new Error("the relay gave no mailbox")); return; }
+    const onMessage = (data: RawData, binary: boolean): void => {
+      if (binary) return;
+      let parsed: { mailbox?: string; challenge?: string };
+      try {
+        parsed = JSON.parse(String(data)) as { mailbox?: string; challenge?: string };
+      } catch {
+        ws.terminate();
+        reject(new RelayError(0, "the relay answered with invalid JSON"));
+        return;
+      }
+      if (parsed.challenge) {
+        if (!keys) {
+          ws.terminate();
+          reject(new RelayError(4403, "the relay requires a node signature to open a pairing code"));
+          return;
+        }
+        ws.send(answer(keys, mailboxMessage(parsed.challenge)));
+        return;
+      }
+      ws.off("message", onMessage);
+      if (!parsed.mailbox) {
+        ws.terminate();
+        reject(new Error("the relay gave no mailbox"));
+        return;
+      }
       onStreams(ws, relay, onStream, log);
-      resolve({ mailbox, closed, close: () => ws.close(1000, "The invite ended") });
-    });
+      resolve({ mailbox: parsed.mailbox, closed, close: () => ws.close(1000, "The invite ended") });
+    };
+    ws.on("message", onMessage);
     ws.once("close", (code, reason) => reject(new RelayError(code, closeReason(code, reason))));
     ws.once("error", (error) => reject(new RelayError(0, `the relay is unreachable: ${error.message}`)));
   });

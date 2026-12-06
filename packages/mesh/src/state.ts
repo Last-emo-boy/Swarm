@@ -54,6 +54,9 @@ const PeerSchema = z.object({
   name: z.string().min(1),
   /** The secret this node and the peer share (32 bytes, base64url). */
   key: z.string().min(43),
+  /** Previous key kept briefly during a two-phase pair key rotation until the peer cuts over to `key`. */
+  previousKey: z.string().min(43).optional(),
+  rekeyedAt: z.string().optional(),
   /** The relay the peer listens at, and its name there; `relays` carries them all when its card names several. */
   relay: z.string().optional(),
   relays: z.array(z.string().trim().min(1).max(512)).max(8).optional(),
@@ -80,7 +83,7 @@ const TombstoneSchema = z.object({ id: z.string().min(1), name: z.string(), at: 
 const LeaseSchema = z.object({ id: z.string().min(1), surface: z.string().min(1), resource: z.string().min(1), by: z.string().min(1),
   at: z.string(), expiresAt: z.string(), reason: z.string().max(200).optional() });
 /** A direct invite this node answers itself, by its id: one pairing, until it expires. */
-const InviteSchema = z.object({ id: z.string().min(1), secret: z.string().min(16), expiresAt: z.string() });
+const InviteSchema = z.object({ id: z.string().min(1), secret: z.string().min(16), expiresAt: z.string(), grant: GrantSchema.optional() });
 const StateSchema = z.object({
   node: NodeSchema,
   peers: PeersSchema,
@@ -243,9 +246,9 @@ export function findPeer(state: MeshState, handle: string): Peer {
  * Records a one-time direct invite that this node's running mesh server answers at `addresses`, and returns its code. A
  * short pairing code (pair.ts) needs no running server and no address; this one works without a relay.
  */
-export function createInvite(addresses: string | string[], minutes = INVITE_MINUTES, home = meshHome(), now = new Date()): string {
+export function createInvite(addresses: string | string[], minutes = INVITE_MINUTES, home = meshHome(), now = new Date(), grant?: Grant): string {
   const invite = { id: randomBytes(9).toString("base64url"), secret: randomBytes(24).toString("base64url"),
-    expiresAt: new Date(now.getTime() + minutes * 60_000).toISOString() };
+    expiresAt: new Date(now.getTime() + minutes * 60_000).toISOString(), ...(grant ? { grant } : {}) };
   const state = updateMesh((current) => ({
     ...current, invites: [...current.invites.filter((item) => item.expiresAt > now.toISOString()), invite]
   }), home);
@@ -271,7 +274,7 @@ export function parseInvite(text: string): InviteCode {
 }
 
 /** A live direct invite by its id; expired ones are not. */
-export function liveInvite(id: string, home = meshHome(), now = new Date()): { id: string; secret: string } | undefined {
+export function liveInvite(id: string, home = meshHome(), now = new Date()): { id: string; secret: string; grant?: Grant } | undefined {
   return readMesh(home).invites.find((invite) => invite.id === id && invite.expiresAt > now.toISOString());
 }
 
@@ -280,15 +283,25 @@ export function dropInvite(id: string, home = meshHome(), now = new Date()): voi
   updateMesh((state) => ({ ...state, invites: state.invites.filter((invite) => invite.id !== id && invite.expiresAt > now.toISOString()) }), home);
 }
 
+/** Cancels all pending direct invites stored on this node, returning how many were cleared. */
+export function clearInvites(home = meshHome()): number {
+  let cleared = 0;
+  updateMesh((state) => {
+    cleared = state.invites.length;
+    return cleared ? { ...state, invites: [] } : state;
+  }, home);
+  return cleared;
+}
+
 /**
  * Adds or replaces a peer: pairing again with the same node renews its key and addresses, and keeps the grant this node
  * set for it, which belongs to this node rather than to the pairing. A removed device comes back, and so does one this
  * node only heard was removed: a fresh pairing is the re-admission.
  */
-export function savePeer(peer: Peer, home = meshHome()): MeshState {
+export function savePeer(peer: Peer, home = meshHome(), initialGrant?: Grant): MeshState {
   // Read first: a node's first grants read writes its pairings from before grants down as such, which this new one is not.
   const known = grants(home);
-  if (!(peer.id in known)) updateGrants((current) => ({ ...current, [peer.id]: DEFAULT_GRANT }), home);
+  if (!(peer.id in known)) updateGrants((current) => ({ ...current, [peer.id]: initialGrant ?? DEFAULT_GRANT }), home);
   return updateMesh((state) => ({ ...state, peers: [...state.peers.filter((item) => item.id !== peer.id), peer],
     removed: state.removed.filter((item) => item.id !== peer.id),
     forgotten: state.forgotten.filter((item) => item.id !== peer.id) }), home);
@@ -373,9 +386,17 @@ export function withdrawForgotten(author: string, held: ReadonlySet<string>, hom
   return updateMesh((state) => ({ ...state, forgotten: state.forgotten.filter((item) => item.by !== author || held.has(item.id)) }), home);
 }
 
+/** The peer and key that match the TLS PSK identity (primary key first, then previousKey during key rotation). */
+export function peerKeyByIdentity(state: MeshState, identity: string): { peer: Peer; key: string; usedPrevious: boolean } | undefined {
+  const primary = state.peers.find((peer) => pskIdentity(peer.key) === identity);
+  if (primary) return { peer: primary, key: primary.key, usedPrevious: false };
+  const previous = state.peers.find((peer) => peer.previousKey !== undefined && pskIdentity(peer.previousKey) === identity);
+  return previous?.previousKey ? { peer: previous, key: previous.previousKey, usedPrevious: true } : undefined;
+}
+
 /** The peer that shares the key TLS named, if any. */
 export function peerByIdentity(state: MeshState, identity: string): Peer | undefined {
-  return state.peers.find((peer) => pskIdentity(peer.key) === identity);
+  return peerKeyByIdentity(state, identity)?.peer;
 }
 
 /** `host:port` from either form a person may give: an address, or a URL such as an older advertised one. */

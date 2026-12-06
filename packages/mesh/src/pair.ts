@@ -24,6 +24,7 @@ import {
   DEFAULT_RELAY, INVITE_MINUTES, dropInvite, isInviteCode, liveInvite, meshHome, parseInvite, readMesh, refuses, relayName, relayOf, relaysOf, savePeer, tombstones,
   type MeshState, type Peer
 } from "./state.js";
+import type { Grant } from "./surfaces.js";
 
 /** Wrong codes one invite takes before it is cancelled. */
 export const ATTEMPTS = 3;
@@ -34,18 +35,22 @@ const DSI = "swarm-mesh/pair/v1";
 
 export interface PairingCode { mailbox: string; password: string; relay?: string }
 
-/** Reads a short code as a person may type it: any case, with or without the dash, O for 0 and I or L for 1. */
+/** Reads a short code as a person may type it: 8-char legacy (2+6) or 9-char (3+6), any case, with or without dashes, O->0 and I/L->1. */
 export function parseCode(text: string): PairingCode | undefined {
   const [body = "", host] = text.trim().split("@");
   const normalized = body.toUpperCase().replace(/[\s-]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
-  if (normalized.length !== 8 || [...normalized].some((character) => !CODE_ALPHABET.includes(character))) return undefined;
-  return { mailbox: normalized.slice(0, 2), password: normalized.slice(2),
+  if ((normalized.length !== 8 && normalized.length !== 9) || [...normalized].some((character) => !CODE_ALPHABET.includes(character))) return undefined;
+  const mailboxLen = normalized.length - 6;
+  return { mailbox: normalized.slice(0, mailboxLen), password: normalized.slice(mailboxLen),
     ...(host ? { relay: host.includes("://") ? host.replace(/\/$/, "") : `wss://${host}` } : {}) };
 }
 
 export const formatCode = (mailbox: string, password: string, relay?: string): string => {
   const code = `${mailbox}${password}`;
-  return `${code.slice(0, 4)}-${code.slice(4)}${relay ? `@${relay.replace(/^wss:\/\//, "")}` : ""}`;
+  const formatted = code.length === 9
+    ? `${code.slice(0, 3)}-${code.slice(3, 6)}-${code.slice(6)}`
+    : `${code.slice(0, 4)}-${code.slice(4)}`;
+  return `${formatted}${relay ? `@${relay.replace(/^wss:\/\//, "")}` : ""}`;
 };
 
 /** What two pairing devices tell each other about themselves. */
@@ -157,17 +162,33 @@ function open<T>(key: Buffer, sealed: unknown, aad = ""): T {
   return JSON.parse(Buffer.concat([decipher.update(bytes.subarray(12, bytes.length - 16)), decipher.final()]).toString("utf8")) as T;
 }
 
+export const pairFingerprint = (key: Buffer): string => {
+  const hex = derive(key, "fingerprint").toString("hex").slice(0, 8).toUpperCase();
+  return `${hex.slice(0, 4)}-${hex.slice(4)}`;
+};
+
 export class WrongCode extends Error {
   constructor() {
     super("The code is wrong");
   }
 }
 
+export class PairingDeclined extends Error {
+  constructor(message = "The inviting device declined the pairing") {
+    super(message);
+  }
+}
+
+export interface AnswerPairingOptions {
+  grant?: Grant;
+  approve?: (joiner: NodeInfo, fingerprint: string) => boolean | Promise<boolean>;
+}
+
 /**
  * The inviting side, after the opener: CPace with `password`, then the joiner's details for this node's and its members'.
  * Returns the joiner once it has stored what it was given. A wrong code throws WrongCode.
  */
-export async function answerPairing(stream: Duplex, password: string, mailbox: string, home = meshHome()): Promise<Peer> {
+export async function answerPairing(stream: Duplex, password: string, mailbox: string, home = meshHome(), options: AnswerPairingOptions = {}): Promise<Peer> {
   const lines = new Lines(stream);
   try {
     const hello = await lines.next<{ nonce?: string }>();
@@ -196,6 +217,13 @@ export async function answerPairing(stream: Duplex, password: string, mailbox: s
       lines.send({ sealed: seal(toJoiner, { error: `This device is already in the swarm as ${member.name}; remove it with swarm mesh remove ${member.name} to pair it again` }) });
       throw new Error(`${member.name} tried to join again`);
     }
+    if (options.approve) {
+      const allowed = await options.approve(joiner, pairFingerprint(key));
+      if (!allowed) {
+        lines.send({ sealed: seal(toJoiner, { error: "The inviting device declined the pairing" }) });
+        throw new PairingDeclined();
+      }
+    }
     const members: Member[] = state.peers.filter((peer) => peer.id !== joiner.id).map((peer) => {
       const pairKey = randomBytes(32).toString("base64url");
       const expiresAt = new Date(Date.now() + VOUCHER_DAYS * 86_400_000).toISOString();
@@ -206,7 +234,7 @@ export async function answerPairing(stream: Duplex, password: string, mailbox: s
     });
     // Saved before the joiner hears back, so it may call this node the moment it has stored the answer.
     const peer = peerOf(joiner, derive(key, "pair-key").toString("base64url"));
-    savePeer(peer, home);
+    savePeer(peer, home, options.grant);
     lines.send({ sealed: seal(toJoiner, { node: await nodeInfo(state), members }) });
     await lines.next<{ stored?: boolean }>();
     return peer;
@@ -308,7 +336,7 @@ export async function answerDirectInvite(stream: Duplex, inviteId: string, home 
     return;
   }
   try {
-    const peer = await answerPairing(stream, invite.secret, invite.id, home);
+    const peer = await answerPairing(stream, invite.secret, invite.id, home, invite.grant ? { grant: invite.grant } : {});
     dropInvite(invite.id, home);
     onJoin(peer);
   } catch (error) {
@@ -348,47 +376,87 @@ export interface Invitation {
   close(): void;
 }
 
+export interface InviteOptions {
+  home?: string;
+  minutes?: number;
+  /** Maximum devices that may join with this code; defaults to 1 (single-use). */
+  maxUses?: number;
+  /** Convenience flag for unlimited joins during the window. */
+  multi?: boolean;
+  /** Initial grant for peers joining through this code (defaults to member). */
+  grant?: Grant;
+  /** Optional interactive approval callback invoked after CPace verification and before admitting the peer. */
+  approve?: (joiner: NodeInfo, fingerprint: string) => boolean | Promise<boolean>;
+  onJoin?: (peer: Peer) => void;
+  onRefused?: (left: number) => void;
+  log?: (message: string) => void;
+}
+
 /**
- * Opens a short pairing code at the relay for `minutes`: every device that joins with it is paired with this node and
- * introduced to its members, and reported to `onJoin`. Three wrong codes cancel it.
+ * Opens a short pairing code at the relay for `minutes`: single-use by default (`multi: true` or `maxUses > 1` for
+ * batch pairing), signed with this node's Ed25519 key on upgraded relays. Three wrong codes cancel it.
  */
-export async function inviteWithCode(options: { home?: string; minutes?: number; onJoin?: (peer: Peer) => void; onRefused?: (left: number) => void; log?: (message: string) => void } = {}): Promise<Invitation> {
+export async function inviteWithCode(options: InviteOptions = {}): Promise<Invitation> {
   const home = options.home ?? meshHome();
   const minutes = options.minutes ?? INVITE_MINUTES;
-  const relay = relayOf(readMesh(home).node);
+  const limit = options.multi ? Infinity : Math.max(1, options.maxUses ?? 1);
+  const { node } = readMesh(home);
+  const relay = relayOf(node);
   if (!relay) throw new Error("The relay is off here, so a short code cannot work; swarm mesh invite --direct makes a code with this node's address");
   const password = codeCharacters(6);
   let failures = 0;
-  let cancel: (reason: string) => void = () => {};
-  const cancelled = new Promise<string>((resolve) => { cancel = resolve; });
+  let joined = 0;
+  let inFlight = 0;
+  let stopReason: string | undefined;
+  const stopWith = (reason: string): void => {
+    stopReason ??= reason;
+    mailbox.close();
+  };
   const mailbox = await openMailbox(relay, minutes, (stream) => {
     void (async () => {
       const opener = await readOpener(stream);
       if (opener !== `${OPENER}pair ${mailboxName}`) return void stream.destroy();
+      if (joined + inFlight >= limit) {
+        new Lines(stream).send({ error: "This pairing code is already being used" });
+        stream.end();
+        return;
+      }
+      inFlight += 1;
       try {
-        const peer = await answerPairing(stream, password, mailboxName, home);
+        const peer = await answerPairing(stream, password, mailboxName, home, {
+          ...(options.grant ? { grant: options.grant } : {}),
+          ...(options.approve ? { approve: options.approve } : {})
+        });
+        joined += 1;
         options.onJoin?.(peer);
+        if (joined >= limit) stopWith("The pairing code was used");
       } catch (error) {
+        if (error instanceof PairingDeclined) {
+          options.log?.("pairing declined");
+          return;
+        }
         if (!(error instanceof WrongCode)) return void options.log?.(`pairing failed: ${error instanceof Error ? error.message : String(error)}`);
         failures += 1;
         options.onRefused?.(ATTEMPTS - failures);
-        if (failures >= ATTEMPTS) { mailbox.close(); cancel("Someone tried wrong codes three times, so the code was cancelled"); }
+        if (failures >= ATTEMPTS) stopWith("Someone tried wrong codes three times, so the code was cancelled");
+      } finally {
+        inFlight -= 1;
       }
     })().catch((error: Error) => options.log?.(`pairing: ${error.message}`));
-  }, options.log);
+  }, options.log, node.keys);
   const mailboxName = mailbox.mailbox;
   // The relay closes the mailbox when the minutes are up, and so does this side; whichever close lands, it expired.
   let expired = false;
   const timer = setTimeout(() => { expired = true; mailbox.close(); }, minutes * 60_000);
   timer.unref();
-  const ended = Promise.race([cancelled, mailbox.closed.then((reason) =>
-    expired || /expired/.test(reason) ? `The code expired after ${minutes} minutes` : reason === "The invite ended" ? "The invite was closed" : reason)]);
+  const ended = mailbox.closed.then((reason) =>
+    stopReason ?? (expired || /expired/.test(reason) ? `The code expired after ${minutes} minutes` : reason === "The invite ended" ? "The invite was closed" : reason));
   void ended.then(() => clearTimeout(timer));
   return {
     // A code for any relay but the default one says which, so the joining device needs no setting to use it.
     code: formatCode(mailboxName, password, relay === DEFAULT_RELAY ? undefined : relay),
     expiresAt: new Date(Date.now() + minutes * 60_000), ended,
-    close: () => { mailbox.close(); cancel("The invite was closed"); }
+    close: () => stopWith("The invite was closed")
   };
 }
 
@@ -424,7 +492,7 @@ export async function joinWithCode(text: string, home = meshHome()): Promise<{ i
     return joinPairing(stream, invite.secret, invite.invite, home);
   }
   const code = parseCode(text);
-  if (!code) throw new Error(`"${text}" is not a pairing code: it looks like K7QM-4ZX2`);
+  if (!code) throw new Error(`"${text}" is not a pairing code: it looks like K7A-QM4-ZX2`);
   const relay = code.relay ?? relayOf(readMesh(home).node);
   if (!relay) throw new Error("The relay is off here; turn it on with swarm mesh relay on, or join with the inviting device's swarm-mesh: code");
   const stream = await relayDial(relay, `code:${code.mailbox}`).catch((error: Error) => {

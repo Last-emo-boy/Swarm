@@ -15,7 +15,7 @@ import { Duplex, Readable } from "node:stream";
 import { connect as tlsConnect, createServer as createTlsServer, type TLSSocket, type Server as TlsServer } from "node:tls";
 import { parseListen } from "./listen.js";
 import { RelayError, relayDial, type RelayStream } from "./relay.js";
-import { meshHome, peerByIdentity, peerRelays, pskIdentity, readMesh, relayName, type Peer } from "./state.js";
+import { meshHome, peerKeyByIdentity, peerRelays, pskIdentity, readMesh, relayName, updateMesh, type Peer } from "./state.js";
 
 const TLS = { ciphers: "ECDHE-PSK-CHACHA20-POLY1305", minVersion: "TLSv1.2", maxVersion: "TLSv1.2" } as const;
 export const OPENER = "SWARM/1 ";
@@ -81,10 +81,21 @@ export class LinkServer {
       ...TLS,
       pskIdentityHint: relayName(readMesh(home).node.keys.publicKey),
       pskCallback: (socket: TLSSocket, identity: string) => {
-        const peer = peerByIdentity(readMesh(this.home), identity);
-        if (!peer) return null;
-        this.callers.set(socket, peer);
-        return Buffer.from(peer.key, "base64url");
+        const matched = peerKeyByIdentity(readMesh(this.home), identity);
+        if (!matched) return null;
+        this.callers.set(socket, { ...matched.peer, key: matched.key });
+        if (!matched.usedPrevious && matched.peer.previousKey) {
+          // Peer proved it has cut over to its rotated primary key; drop previousKey immediately.
+          updateMesh((state) => ({
+            ...state,
+            peers: state.peers.map((item) => {
+              if (item.id !== matched.peer.id || !item.previousKey) return item;
+              const { previousKey: _dropped, ...rest } = item;
+              return rest;
+            })
+          }), this.home);
+        }
+        return Buffer.from(matched.key, "base64url");
       }
     }, (socket) => this.http.emit("connection", socket));
     // A caller that is not a paired peer fails the handshake; there is nothing more to do about it.
@@ -290,6 +301,17 @@ function agentFor(peer: Peer): PeerAgent {
   if (!agent) agents.set(key, agent = new PeerAgent(peer));
   agent.peer = peer;
   return agent;
+}
+
+/** Closes pooled links for one peer, e.g. right after rotating its pair key. */
+export function closePeerLink(peerId: string): void {
+  const prefix = `${peerId}|`;
+  for (const [key, agent] of agents) {
+    if (key.startsWith(prefix)) {
+      agent.destroy();
+      agents.delete(key);
+    }
+  }
 }
 
 /** Closes every pooled link, so a command that is done can exit. */

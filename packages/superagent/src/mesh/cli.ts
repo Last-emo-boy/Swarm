@@ -7,10 +7,11 @@ import { getSwarmPaths } from "@swarm/config";
 import { mcpToolName } from "@swarm/tooling/extensions";
 import type { TicketRow } from "../views.js";
 import { connect } from "node:net";
-import { MeshAdmin, askAdmin } from "@swarm/mesh";
-import { DEFAULT_RELAY, INVITE_MINUTES, createInvite, findPeer, grantOf, hostPort, membersSummary, meshHome, readMesh, relayOf, relaysOf, setGrant, updateMesh, type Lend, type Peer, type Pull } from "@swarm/mesh";
+import { createInterface } from "node:readline/promises";
+import { MeshAdmin, askAdmin, cancelAdmin, statusAdmin } from "@swarm/mesh";
+import { DEFAULT_RELAY, INVITE_MINUTES, clearInvites, createInvite, findPeer, grantOf, hostPort, membersSummary, meshHome, readMesh, relayOf, relaysOf, setGrant, updateMesh, type Lend, type Peer, type Pull } from "@swarm/mesh";
 import { advertisedAddresses, detectAbilities, membersMismatch, nodeCard, thisSwarm, versionMismatch, type NodeCard, type NodeLoad } from "@swarm/mesh";
-import { closePeerLinks, meet, peerHealth, removeFromSwarm, type PeerHealth } from "@swarm/mesh";
+import { closePeerLinks, meet, peerHealth, rekeyPeer, removeFromSwarm, type PeerHealth } from "@swarm/mesh";
 import { LEND_KINDS, lendFolders, lentTools, registerLending, stopLending, type LendKind } from "@swarm/mesh";
 import { parseListen } from "@swarm/mesh";
 import { inviteWithCode, joinWithCode } from "@swarm/mesh";
@@ -23,19 +24,22 @@ import { registerUsage } from "@swarm/mesh";
 const USAGE = `Usage: swarm mesh <command>
 
 Commands:
-  invite [--minutes N]       Print a pairing code such as K7QM-4ZX2 and wait: each device that joins with it is
-                             paired with this node and every member of its swarm
-  invite --direct [--minutes N]
+  invite [--minutes N] [--multi] [--grant viewer|member|operator] [--confirm]
+                             Print a single-use pairing code such as K7A-QM4-ZX2 (--multi allows multiple devices;
+                             --grant sets initial role; --confirm prompts with peer fingerprint before admitting)
+  invite status|cancel       Inspect or cancel the open pairing code held by this node (and clear pending direct invites)
+  invite --direct [--minutes N] [--grant viewer|member|operator]
                              Print a long one-time code with this node's address, for when there is no relay
   join <code>                Join the swarm of the device that printed the code
   status [--json]            This node and its peers: how each is reached, version, abilities, load
+  rekey <peer|--all>         Atomically rotate the shared pair key with one peer or all reachable peers
   remove <peer>              Remove a device from the swarm: every member forgets it
   grant <peer> viewer|member|operator
                              What a paired node may do here: view (viewer); file requests and take waiting work
                              (member, what a new pairing gets); everything (operator, what older pairings keep)
   name <name>                Rename this node
   relay [<url>|on|off]       Where devices meet when they cannot reach each other directly; alone, shows it
-  relay serve [--listen <host:port>]
+  relay serve [--listen <host:port>] [--require-signed-mailbox]
                              Run a relay (put it behind a TLS proxy for wss://)
   listen <host:port>         Where this node takes direct links (0.0.0.0:38172 by default)
   advertise <host:port>|--clear
@@ -128,9 +132,25 @@ async function meshCommand(input: string[]): Promise<void> {
   }
   if (command === "status" || command === "peers") return status(flag(args, "json"));
   if (command === "invite") {
+    const sub = args[0];
+    if (sub === "cancel" || sub === "stop") return cancelInvite();
+    if (sub === "status") return showInviteStatus();
     const direct = flag(args, "direct");
-    return invite(Number(value(args, "minutes") ?? INVITE_MINUTES), direct);
+    const multi = flag(args, "multi");
+    const confirm = flag(args, "confirm");
+    const grantArg = value(args, "grant");
+    if (grantArg && !(GRANT_PRESETS as readonly string[]).includes(grantArg)) {
+      throw new Error(`Unknown grant "${grantArg}": choose ${GRANT_PRESETS.join(", ")}`);
+    }
+    return invite({
+      minutes: Number(value(args, "minutes") ?? INVITE_MINUTES),
+      direct,
+      multi,
+      confirm,
+      grant: grantArg as GrantPreset | undefined
+    });
   }
+  if (command === "rekey") return rekey(args);
   if (command === "join") {
     const code = args.join(" ").trim();
     if (!code) throw new Error("Usage: swarm mesh join <code>");
@@ -314,33 +334,102 @@ async function status(json: boolean): Promise<void> {
   if (pulled.length) console.log(`Pulled work:\n${pulled.map((row) => `  ${row.short}  ${row.label.padEnd(22)} ${row.title}  (pulled by ${row.pulledBy})`).join("\n")}`);
 }
 
-async function invite(minutes: number, direct: boolean): Promise<void> {
+async function cancelInvite(): Promise<void> {
+  const cancelled = await cancelAdmin(meshHome());
+  const droppedDirect = clearInvites(meshHome());
+  if (cancelled?.closed) {
+    console.log(`Closed pairing code ${cancelled.code}.${droppedDirect ? ` Also cleared ${droppedDirect} direct invite(s).` : ""}`);
+    return;
+  }
+  if (droppedDirect) {
+    console.log(`Cleared ${droppedDirect} pending direct invite(s).`);
+    return;
+  }
+  console.log(cancelled ? "No pairing code is open." : "No node runs here and no direct invites are pending.");
+}
+
+async function showInviteStatus(): Promise<void> {
+  const active = await statusAdmin(meshHome());
+  if (!active) {
+    console.log("No node runs here to hold a background pairing code.");
+    return;
+  }
+  if (!active.active) {
+    console.log("No pairing code is open.");
+    return;
+  }
+  const mode = active.multi ? "multi-use" : `single-use${active.maxUses && active.maxUses > 1 ? ` (max ${active.maxUses})` : ""}`;
+  const grant = active.grant ? describeGrant(active.grant) : "member";
+  console.log(`Pairing code: ${active.code} (${mode}, grant ${grant}, expires ${active.expiresAt})`);
+}
+
+async function confirmJoiner(joiner: { id: string; name: string }, fingerprint: string, grant: GrantPreset): Promise<boolean> {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const answer = await rl.question(`Allow "${joiner.name}" (${joiner.id.slice(0, 8)}, fingerprint ${fingerprint}) to join as ${grant}? [y/N] `);
+    return /^y(es)?$/i.test(answer.trim());
+  } finally {
+    rl.close();
+  }
+}
+
+async function invite(options: { minutes: number; direct: boolean; multi: boolean; confirm: boolean; grant?: GrantPreset }): Promise<void> {
+  const { minutes, direct, multi, confirm, grant } = options;
   if (!Number.isFinite(minutes) || minutes <= 0 || minutes > 60) throw new Error("--minutes takes 1 to 60");
+  const effectiveGrant = grant ?? "member";
   const { node } = readMesh();
   if (direct) {
     const addresses = await advertisedAddresses(node);
     if (!addresses.length) throw new Error("This node has no address another device can reach; use a pairing code, or swarm mesh advertise <host:port>");
-    console.log(createInvite(addresses, minutes));
-    console.log(`\nOn the other device: swarm mesh join <the code above>. It works once, for ${minutes} minutes, at ${addresses.join(" or ")}.`);
+    console.log(createInvite(addresses, minutes, meshHome(), new Date(), grant));
+    console.log(`\nOn the other device: swarm mesh join <the code above>. It works once (grant: ${effectiveGrant}), for ${minutes} minutes, at ${addresses.join(" or ")}.`);
     if (!await serving(node.listen)) console.log("No node runs here yet: start swarm node run, or the join fails.");
     return;
   }
-  // A node runs here: it opens and keeps the code, so this command can return instead of waiting for the joiners.
-  const answered = await askAdmin(meshHome(), minutes);
-  if (answered) {
-    console.log(`Pairing code: ${answered.code}`);
-    console.log(`\nOn each device to add: swarm mesh join ${answered.code}\nIt works until ${answered.expiresAt}, for any number of devices; the node keeps it open.`);
-    return;
+  // A node runs here: delegate unless interactive --confirm was requested.
+  if (!confirm) {
+    const answered = await askAdmin(meshHome(), { minutes, ...(multi ? { multi: true } : {}), ...(grant ? { grant } : {}) });
+    if (answered) {
+      console.log(`Pairing code: ${answered.code}`);
+      console.log(`\nOn the device to add: swarm mesh join ${answered.code}\nIt works until ${answered.expiresAt} (${multi ? "multiple devices" : "single-use"}, grant: ${effectiveGrant}); \`swarm mesh invite cancel\` closes it sooner.`);
+      return;
+    }
   }
   const invitation = await inviteWithCode({
     minutes,
-    onJoin: (peer) => console.log(`${peer.name} joined.`),
+    multi,
+    ...(grant ? { grant } : {}),
+    ...(confirm ? { approve: (joiner, fingerprint) => confirmJoiner(joiner, fingerprint, effectiveGrant) } : {}),
+    onJoin: (peer) => console.log(`${peer.name} joined (grant: ${effectiveGrant}).`),
     onRefused: (left) => console.log(`Someone tried a wrong code; ${left} more wrong ${left === 1 ? "try cancels" : "tries cancel"} it.`)
   });
   console.log(`Pairing code: ${invitation.code}`);
-  console.log(`\nOn each device to add: swarm mesh join ${invitation.code}\nIt works for ${minutes} minutes, for any number of devices. Ctrl+C ends it sooner.`);
+  console.log(`\nOn the device to add: swarm mesh join ${invitation.code}\nIt works for ${minutes} minutes (${multi ? "multiple devices" : "single-use"}, grant: ${effectiveGrant}${confirm ? ", interactive approval on" : ""}). Ctrl+C ends it sooner.`);
   process.once("SIGINT", () => invitation.close());
   console.log(await invitation.ended);
+}
+
+async function rekey(args: string[]): Promise<void> {
+  const all = flag(args, "all");
+  const handle = args[0];
+  if (!all && !handle) throw new Error("Usage: swarm mesh rekey <peer|--all>");
+  const state = readMesh();
+  const targets = all ? state.peers : [findPeer(state, handle!)];
+  if (!targets.length) {
+    console.log("No paired devices to rekey.");
+    return;
+  }
+  let failed = 0;
+  for (const peer of targets) {
+    try {
+      const { rotatedAt } = await rekeyPeer(peer);
+      console.log(`${peer.name.padEnd(16)} rekeyed (${rotatedAt})`);
+    } catch (error) {
+      failed += 1;
+      console.error(`${peer.name.padEnd(16)} failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  if (failed) process.exitCode = 1;
 }
 
 async function join(code: string): Promise<void> {
@@ -355,9 +444,10 @@ async function join(code: string): Promise<void> {
 async function relay(args: string[]): Promise<void> {
   if (args[0] === "serve") {
     const listen = value(args, "listen") ?? "0.0.0.0:8443";
-    const server = new RelayServer((message) => process.stderr.write(`${message}\n`));
+    const requireSignedMailbox = flag(args, "require-signed-mailbox") || process.env.SWARM_RELAY_REQUIRE_SIGNED_MAILBOX === "1";
+    const server = new RelayServer((message) => process.stderr.write(`${message}\n`), {}, { requireSignedMailbox });
     const { url } = await server.start(listen);
-    console.log(`Swarm relay listening at ${url} (on ${listen}). Nodes use it with swarm mesh relay <its wss:// URL>. Ctrl+C stops it.`);
+    console.log(`Swarm relay listening at ${url} (on ${listen}${requireSignedMailbox ? ", signed mailboxes required" : ""}). Nodes use it with swarm mesh relay <its wss:// URL>. Ctrl+C stops it.`);
     await new Promise<void>((resolve) => {
       const stop = () => { void server.stop().then(resolve); };
       process.once("SIGINT", stop);

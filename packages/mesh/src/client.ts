@@ -1,8 +1,8 @@
 /** Calling peers over their links, pairing with a code, peer health, and leaving or removing devices. */
 import type { NodeCard } from "./card.js";
-import { MeshError, describePath, pathTo, peerRequest } from "./link.js";
+import { MeshError, closePeerLink, describePath, pathTo, peerRequest } from "./link.js";
 import { joinWithCode, nodeInfo, peerOf, type Member } from "./pair.js";
-import { forgetDevice, grantOf, membersDigest, meshHome, readMesh, removePeer, savePeer, tombstones, updateMesh, withdrawForgotten, type Peer, type Tombstone } from "./state.js";
+import { forgetDevice, grantOf, membersDigest, meshHome, newPairKey, readMesh, removePeer, savePeer, tombstones, updateMesh, withdrawForgotten, type Peer, type Tombstone } from "./state.js";
 import { authorizes } from "./surfaces.js";
 
 export { MeshError, closePeerLinks } from "./link.js";
@@ -144,6 +144,44 @@ export async function peerHealth(home = meshHome(), timeoutMs = 5000): Promise<P
     }) }), home);
   }
   return health;
+}
+
+/**
+ * Two-phase atomic pair key rotation with `peer`: proposes a fresh 32-byte key over the current TLS link, switches
+ * locally, drops the old pooled link, and verifies a fresh TLS handshake with the new key (which tells the responder
+ * to drop its `previousKey`). If the peer runs an older Swarm without `/mesh/v1/rekey`, leaves both keys untouched.
+ */
+export async function rekeyPeer(peer: Peer, home = meshHome(), timeoutMs = 10_000): Promise<{ peer: Peer; rotatedAt: string }> {
+  const newKey = newPairKey();
+  let response: { rotated?: boolean; rotatedAt?: string };
+  try {
+    response = await callPeer<{ rotated?: boolean; rotatedAt?: string }>(peer, "POST", "/mesh/v1/rekey", { key: newKey }, timeoutMs);
+  } catch (error) {
+    if (error instanceof MeshError && error.status === 404) {
+      throw new Error(`${peer.name} does not support pair key rotation yet; run swarm update on ${peer.name} first`);
+    }
+    throw error;
+  }
+  const rotatedAt = response.rotatedAt ?? new Date().toISOString();
+  updateMesh((state) => ({
+    ...state,
+    peers: state.peers.map((item) => item.id === peer.id ? { ...item, previousKey: item.key, key: newKey, rekeyedAt: rotatedAt } : item)
+  }), home);
+  closePeerLink(peer.id);
+  const rotated = readMesh(home).peers.find((item) => item.id === peer.id);
+  if (!rotated) throw new Error(`${peer.name} was removed during key rotation`);
+  // Verify the fresh key over a brand-new TLS handshake; this also clears `previousKey` on the responder.
+  await callPeer<NodeCard>(rotated, "GET", "/mesh/v1/node", undefined, timeoutMs);
+  updateMesh((state) => ({
+    ...state,
+    peers: state.peers.map((item) => {
+      if (item.id !== peer.id || !item.previousKey) return item;
+      const { previousKey: _dropped, ...rest } = item;
+      return rest;
+    })
+  }), home);
+  const finalPeer = readMesh(home).peers.find((item) => item.id === peer.id) ?? rotated;
+  return { peer: finalPeer, rotatedAt };
 }
 
 /** Forgets a peer, telling it first so it forgets this node too; returns whether the peer heard. */

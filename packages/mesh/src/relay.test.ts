@@ -210,3 +210,31 @@ test("a node reaches a peer through the relay signed as itself, whichever home i
   }
   assert.deepEqual(relay.stats().refused, { signature: 0, limit: 0 });
 });
+
+test("relay enforces Ed25519 signed mailboxes with per-key limits, optional strict mode, and tight unsigned cap", async () => {
+  const { relay, url } = await relayWith({ mailboxesPerKey: 2, unsignedMailboxesPerAddress: 2, maxUnsignedMailboxes: 2 });
+  await freshMinute();
+  const keys = nodeKeys();
+  const m1 = await openMailbox(url, 5, () => {}, () => {}, keys);
+  const m2 = await openMailbox(url, 5, () => {}, () => {}, keys);
+  cleanup.push(() => m1.close(), () => m2.close());
+  assert.equal(m1.mailbox.length, 3, "allocates 3-char mailbox");
+  await assert.rejects(openMailbox(url, 5, () => {}, () => {}, keys), (error: RelayError) =>
+    error.code === 4429 && /allows 2 at a time/.test(error.message));
+
+  // Unsigned legacy mailboxes are capped globally so anonymous callers cannot exhaust the 32,768-slot pool.
+  const u1 = await openMailbox(url, 5, () => {});
+  const u2 = await openMailbox(url, 5, () => {});
+  cleanup.push(() => u1.close(), () => u2.close());
+  await assert.rejects(openMailbox(url, 5, () => {}), (error: RelayError) => error.code === 4429);
+  assert.equal(relay.stats().mailboxes, 4);
+
+  // Strict requireSignedMailbox mode rejects unsigned opens with 4403.
+  const strictRelay = new RelayServer(() => {}, {}, { requireSignedMailbox: true });
+  const { url: strictUrl } = await strictRelay.start("127.0.0.1:0");
+  cleanup.push(() => strictRelay.stop());
+  await assert.rejects(openMailbox(strictUrl, 5, () => {}), (error: RelayError) => error.code === 4403);
+  const signedOk = await openMailbox(strictUrl, 5, () => {}, () => {}, keys);
+  cleanup.push(() => signedOk.close());
+  assert.equal(signedOk.mailbox.length, 3);
+});

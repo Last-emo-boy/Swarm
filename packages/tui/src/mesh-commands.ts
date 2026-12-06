@@ -2,15 +2,17 @@
  * The TUI's mesh commands: `/mesh` shows this device's swarm and how each member is reached, `/mesh invite` opens a pairing
  * code that other devices join with while the TUI runs, and `/mesh join <code>` joins another device's swarm.
  */
-import type { Invitation } from "@swarm/mesh";
+import type { GrantPreset, Invitation } from "@swarm/mesh";
 
 export interface MeshCommandResult { brief: string; detail?: string }
 
 const USAGE = [
   "/mesh                      This device's swarm: each member and how it is reached",
-  "/mesh invite               Open a pairing code; every device that joins with it joins this swarm",
-  "/mesh invite stop          Close the open code",
-  "/mesh join <code>          Join the swarm of the device that showed the code"
+  "/mesh invite [--multi] [--grant viewer|member|operator]",
+  "                           Open a single-use pairing code (--multi allows multiple devices)",
+  "/mesh invite stop|cancel   Close the open code",
+  "/mesh join <code>          Join the swarm of the device that showed the code",
+  "/mesh rekey <peer>         Rotate the shared pair key with a paired device"
 ].join("\n");
 
 export class TuiMesh {
@@ -23,11 +25,16 @@ export class TuiMesh {
     const [first, ...rest] = args;
     if (!first) return this.status();
     if (first === "help") return { brief: "Mesh commands.", detail: USAGE };
-    if (first === "invite") return rest[0] === "stop" ? this.stopInvite() : this.invite();
+    if (first === "invite") return rest[0] === "stop" || rest[0] === "cancel" ? this.stopInvite() : this.invite(rest);
     if (first === "join") {
       const code = rest.join(" ").trim();
       if (!code) throw new Error("Usage: /mesh join <code>");
       return this.join(code);
+    }
+    if (first === "rekey") {
+      const handle = rest[0]?.trim();
+      if (!handle) throw new Error("Usage: /mesh rekey <peer>");
+      return this.rekey(handle);
     }
     throw new Error(`Unknown mesh command "${first}".\n${USAGE}`);
   }
@@ -59,12 +66,21 @@ export class TuiMesh {
     };
   }
 
-  private async invite(): Promise<MeshCommandResult> {
+  private async invite(args: string[] = []): Promise<MeshCommandResult> {
     if (this.invitation) return { brief: `Pairing code ${this.invitation.code} is open until ${this.invitation.expiresAt.toLocaleTimeString()}. /mesh invite stop closes it.` };
-    const { inviteWithCode } = await import("@swarm/mesh");
+    const multi = args.includes("--multi");
+    const grantIndex = args.indexOf("--grant");
+    const grantArg = grantIndex >= 0 ? args[grantIndex + 1] : undefined;
+    const { GRANT_PRESETS, inviteWithCode } = await import("@swarm/mesh");
+    if (grantArg && !(GRANT_PRESETS as readonly string[]).includes(grantArg)) {
+      throw new Error(`Unknown grant "${grantArg}": choose ${GRANT_PRESETS.join(", ")}`);
+    }
+    const grant = grantArg as GrantPreset | undefined;
     const invitation = await inviteWithCode({
       ...(this.options.meshHome ? { home: this.options.meshHome } : {}),
-      onJoin: (peer) => this.options.notify(`${peer.name} joined your swarm.`),
+      multi,
+      ...(grant ? { grant } : {}),
+      onJoin: (peer) => this.options.notify(`${peer.name} joined your swarm${grant ? ` (grant: ${grant})` : ""}.`),
       onRefused: (left) => this.options.notify(`Someone tried a wrong pairing code; ${left} more wrong ${left === 1 ? "try closes" : "tries close"} it.`)
     });
     this.invitation = invitation;
@@ -74,9 +90,16 @@ export class TuiMesh {
       this.options.notify(`Pairing code ${invitation.code} closed: ${reason}.`);
     });
     return {
-      brief: `Pairing code: ${invitation.code}. On each device to add, run swarm mesh join ${invitation.code} or /mesh join ${invitation.code}.`,
-      detail: `The code stays open for 15 minutes while this TUI runs, for any number of devices; each one is paired with every member of this swarm.\n/mesh invite stop closes it sooner.`
+      brief: `Pairing code: ${invitation.code}. (${multi ? "multi-use" : "single-use"}, grant: ${grant ?? "member"}) On the device to add, run swarm mesh join ${invitation.code} or /mesh join ${invitation.code}.`,
+      detail: `The code stays open for 15 minutes while this TUI runs (${multi ? "for multiple devices" : "closes automatically after 1 device joins"}).\n/mesh invite stop closes it sooner.`
     };
+  }
+
+  private async rekey(handle: string): Promise<MeshCommandResult> {
+    const { findPeer, readMesh, rekeyPeer } = await import("@swarm/mesh");
+    const peer = findPeer(readMesh(this.options.meshHome), handle);
+    const { rotatedAt } = await rekeyPeer(peer, this.options.meshHome);
+    return { brief: `Rotated pair key with ${peer.name} (${rotatedAt}).` };
   }
 
   private stopInvite(): MeshCommandResult {

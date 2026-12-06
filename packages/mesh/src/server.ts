@@ -13,7 +13,7 @@ import { LinkServer } from "./link.js";
 import { parseListen } from "./listen.js";
 import { acceptVoucher, answerDirectInvite, brokerPeer } from "./pair.js";
 import { RelayListener } from "./relay.js";
-import { forgetDevice, grantOf, meshHome, readMesh, removePeer, tombstones, type Peer } from "./state.js";
+import { forgetDevice, grantOf, meshHome, readMesh, removePeer, tombstones, updateMesh, type Peer } from "./state.js";
 import { mintLease } from "./leases.js";
 import { authorizes, describeGrant, surfaceOf, type MeshSurface } from "./surfaces.js";
 
@@ -40,6 +40,7 @@ export interface MeshRouteOptions {
 export interface MeshRoute { method: string; path: string; parts: string[]; surface: MeshSurface; handler: MeshHandler; admits?: MeshRouteOptions["admits"] }
 
 const ForgetSchema = z.object({ id: z.string().min(1), name: z.string().max(64).optional(), at: z.iso.datetime().optional() });
+const RekeySchema = z.object({ key: z.string().min(43).max(128) });
 
 /** The most removal records one answer carries; a swarm that removed more carries the rest on a later pass. */
 const TOMBSTONES_MAX = 500;
@@ -74,6 +75,17 @@ export class MeshServer {
     this.route("GET", "/mesh/v1/peers", () => readMesh(this.home).peers.map(({ id, name, addresses, pairedAt }) => ({ id, name, addresses, pairedAt })));
     // A peer that unpairs tells this node, so both forget each other.
     this.route("POST", "/mesh/v1/unpair", (request) => { removePeer(request.peer.id, this.home); return { removed: true }; });
+    // Two-phase pair key rotation: keep the previous key until the caller verifies a fresh TLS handshake with the new key.
+    this.route("POST", "/mesh/v1/rekey", (request) => {
+      const { key } = RekeySchema.parse(request.body);
+      if (Buffer.from(key, "base64url").length !== 32) throw new HttpError(400, "A rotated pair key must be 32 bytes (base64url)");
+      const rotatedAt = new Date().toISOString();
+      updateMesh((state) => ({
+        ...state,
+        peers: state.peers.map((item) => item.id === request.peer.id ? { ...item, previousKey: item.key, key, rekeyedAt: rotatedAt } : item)
+      }), this.home);
+      return { rotated: true, rotatedAt };
+    });
     // A device removed from the swarm: every member forgets it and refuses introductions of it from then on.
     // A peer asks to be introduced to another of this node's peers: any common peer can bring two devices together,
     // so joining never depends on one particular node being online when the others are.
@@ -219,7 +231,7 @@ export class MeshServer {
    */
   private caller(request: IncomingMessage): Peer {
     const linked = this.link.caller(request.socket);
-    const peer = linked && readMesh(this.home).peers.find((item) => item.id === linked.id && item.key === linked.key);
+    const peer = linked && readMesh(this.home).peers.find((item) => item.id === linked.id && (item.key === linked.key || item.previousKey === linked.key));
     if (!peer) throw new HttpError(401, "Not a paired node: pair with swarm mesh invite and swarm mesh join first");
     return peer;
   }

@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
-import { MeshAdmin, adminSocket, askAdmin } from "./admin.js";
+import { MeshAdmin, adminSocket, askAdmin, cancelAdmin, statusAdmin } from "./admin.js";
 import { nodeCard } from "./card.js";
 import { callPeer, joinMesh, meet, peerHealth } from "./client.js";
 import { MeshServer } from "./server.js";
@@ -54,11 +54,25 @@ test("a running node opens a pairing code itself, and asking twice keeps the one
   admins.push(admin);
   await admin.start();
   assert.equal(existsSync(adminSocket(home)), true, "the control socket is there while the node runs");
+  assert.deepEqual(await statusAdmin(home), { active: false });
   assert.deepEqual(await askAdmin(home, 15), { code: "AB12-CD34", expiresAt: (await askAdmin(home, 15))!.expiresAt });
   assert.deepEqual(started_, ["opened for 15"], "a second ask during the same code opens nothing");
+  const active = await statusAdmin(home);
+  assert.equal(active?.active, true);
+  assert.equal(active?.active ? active.code : undefined, "AB12-CD34");
+  assert.deepEqual(await cancelAdmin(home), { closed: true, code: "AB12-CD34" });
+  assert.deepEqual(await statusAdmin(home), { active: false });
+  assert.deepEqual(await cancelAdmin(home), { closed: false });
+  // Re-opening with multi + grant creates a fresh invite and reports its policy.
+  const multiCode = await askAdmin(home, { minutes: 10, multi: true, grant: "viewer" });
+  assert.equal(multiCode?.code, "AB12-CD34");
+  const multiStatus = await statusAdmin(home);
+  assert.equal(multiStatus?.active, true);
+  assert.equal(multiStatus?.active ? multiStatus.multi : false, true);
+  assert.equal(multiStatus?.active ? multiStatus.grant : undefined, "viewer");
   await admin.stop();
   assert.equal(existsSync(adminSocket(home)), false, "the socket goes with the node");
-  assert.equal(closed, 1);
+  assert.equal(closed, 2);
   assert.equal(await askAdmin(home, 15), undefined, "no node answers once it stopped");
 });
 
