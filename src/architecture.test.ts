@@ -6,7 +6,7 @@ import ts from "typescript";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..");
 const PACKAGES_DIR = join(REPO_ROOT, "packages");
-const MAX_SOURCE_FILE_LINES = 1_000;
+const MAX_SOURCE_FILE_LINES = 900;
 
 function walkSourceFiles(dir: string, includeTests = false): string[] {
   if (!existsSync(dir)) return [];
@@ -214,12 +214,9 @@ test("packages/tooling internal sub-domains stay strictly acyclic (lsp -> tools 
   assert.deepEqual(violations, [], `packages/tooling layering violations: ${violations.join("; ")}`);
 });
 
-test("internal file value-import graphs stay acyclic across workspace packages and root src", () => {
+test("internal file value-import graphs stay acyclic across all workspace packages and root src", () => {
   const strictlyAcyclicRoots = [
-    ...listWorkspacePackages()
-      .filter((pkg) => pkg.dirName !== "superagent")
-      .map((pkg) => join(pkg.pkgDir, "src")),
-    join(PACKAGES_DIR, "superagent", "src", "core"),
+    ...listWorkspacePackages().map((pkg) => join(pkg.pkgDir, "src")),
     join(REPO_ROOT, "src")
   ];
 
@@ -240,25 +237,47 @@ test("internal file value-import graphs stay acyclic across workspace packages a
     allViolations.push(...findDirectedCycles(adj));
   }
   assert.deepEqual(allViolations, [], `internal value-import cycles detected:\n${allViolations.join("\n")}`);
+});
 
-  // Also guard packages/superagent/src against introducing any new cycles beyond the 2 pre-existing untouched ones.
-  const superagentFiles = walkSourceFiles(join(PACKAGES_DIR, "superagent", "src"), false);
-  const superagentAdj = new Map<string, Set<string>>();
-  for (const file of superagentFiles) {
-    const relFile = relative(REPO_ROOT, file).replace(/\\/g, "/");
-    const deps = new Set<string>();
+test("packages/superagent/src/core stays pure (only core-relative imports and node:crypto)", () => {
+  const coreDir = join(PACKAGES_DIR, "superagent", "src", "core");
+  const files = walkSourceFiles(coreDir, false);
+  assert.ok(files.length > 0, "expected source files under packages/superagent/src/core");
+
+  const violations: string[] = [];
+  for (const file of files) {
     for (const edge of parseModuleEdges(file)) {
-      if (edge.isTypeOnly || !edge.specifier.startsWith(".")) continue;
-      const resolved = resolveRelativeSource(file, edge.specifier);
-      if (resolved) deps.add(relative(REPO_ROOT, resolved).replace(/\\/g, "/"));
+      if (edge.specifier.startsWith(".")) {
+        const resolved = resolve(dirname(file), edge.specifier);
+        if (relative(coreDir, resolved).startsWith("..")) {
+          violations.push(`${relative(REPO_ROOT, file)} escapes core/ via ${edge.specifier}`);
+        }
+      } else if (edge.specifier !== "node:crypto") {
+        violations.push(`${relative(REPO_ROOT, file)} imports disallowed external module ${edge.specifier}`);
+      }
     }
-    superagentAdj.set(relFile, deps);
   }
-  const superagentCycles = findDirectedCycles(superagentAdj);
-  assert.ok(
-    superagentCycles.length <= 2,
-    `new internal cycle introduced in packages/superagent/src (${superagentCycles.length}):\n${superagentCycles.join("\n")}`
-  );
+  assert.deepEqual(violations, [], `superagent core purity violations:\n${violations.join("\n")}`);
+});
+
+test("every workspace package exposes build, check, and test scripts and owns at least one test file", () => {
+  const missing: string[] = [];
+  for (const pkg of listWorkspacePackages()) {
+    const pkgJson = JSON.parse(readFileSync(join(pkg.pkgDir, "package.json"), "utf8")) as {
+      scripts?: Record<string, string>;
+    };
+    for (const scriptName of ["build", "check", "test"] as const) {
+      const value = pkgJson.scripts?.[scriptName];
+      if (typeof value !== "string" || !value.trim()) {
+        missing.push(`${pkg.name} missing scripts.${scriptName}`);
+      }
+    }
+    const testFiles = walkSourceFiles(join(pkg.pkgDir, "src"), true).filter((file) => /\.test\.tsx?$/.test(file));
+    if (testFiles.length === 0) {
+      missing.push(`${pkg.name} has no *.test.ts(x) files under src/`);
+    }
+  }
+  assert.deepEqual(missing, [], `workspace package contract violations:\n${missing.join("\n")}`);
 });
 
 test(`all non-test TypeScript source files stay at or below ${MAX_SOURCE_FILE_LINES} lines`, () => {
