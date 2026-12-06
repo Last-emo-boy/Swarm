@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { loadSwarmVersion } from "@swarm/runtime";
 import "@swarm/symphony";
 import "@swarm/superagent/directory";
@@ -161,6 +162,7 @@ if (!command) {
   });
   const started = await server.start();
   console.log(`Swarm Gateway listening on ${started.url}`);
+  console.log(`Swarm Dashboard available at ${started.url}/dashboard`);
   console.log("Press Ctrl+C to stop.");
   const shutdown = async () => {
     await server.stop();

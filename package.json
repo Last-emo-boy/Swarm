@@ -18,7 +18,7 @@
     "swarm": "./dist/index.js"
   },
   "scripts": {
-    "build": "tsc -b tsconfig.build.json",
+    "build": "tsc -b tsconfig.build.json && node -e \"import('node:fs').then(m=>m.chmodSync('dist/index.js',0o755))\"",
     "dev": "npm run build && node dist/index.js",
     "check": "tsc -p tsconfig.check.json --noEmit",
     "test": "node --conditions=@swarm/source --import tsx --import ./src/testing/env.ts --test \"src/**/*.test.ts\" \"src/**/*.test.tsx\" \"packages/*/src/**/*.test.ts\" \"packages/*/src/**/*.test.tsx\"",

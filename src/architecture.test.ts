@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import test from "node:test";
 import ts from "typescript";
@@ -326,4 +327,21 @@ test("dead ink dependency and obsolete node-sqlite.d.ts shim remain removed", ()
     false,
     "obsolete src/types/node-sqlite.d.ts must remain removed"
   );
+});
+
+test("CLI entrypoint keeps #!/usr/bin/env node shebang and built dist/index.js executes directly", () => {
+  const srcIndex = readFileSync(join(REPO_ROOT, "src", "index.ts"), "utf8");
+  assert.ok(srcIndex.startsWith("#!/usr/bin/env node\n"), "src/index.ts must start with #!/usr/bin/env node");
+
+  const distIndex = join(REPO_ROOT, "dist", "index.js");
+  if (!existsSync(distIndex)) return;
+  const distText = readFileSync(distIndex, "utf8");
+  assert.ok(distText.startsWith("#!/usr/bin/env node\n"), "dist/index.js must start with #!/usr/bin/env node");
+  if (process.platform !== "win32") {
+    assert.notEqual(statSync(distIndex).mode & 0o111, 0, "dist/index.js must be executable");
+    const cleanEnv = { ...process.env };
+    delete cleanEnv.NODE_OPTIONS;
+    const output = execFileSync(distIndex, ["--version"], { encoding: "utf8", timeout: 10_000, env: cleanEnv }).trim();
+    assert.ok(output.length > 0, "direct execution of dist/index.js --version must print version");
+  }
 });
