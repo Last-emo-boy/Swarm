@@ -7,6 +7,7 @@ import { checkedImText } from '../text.js'
 import type { ChannelLink, ChannelLinks, SendHost } from './kind.js'
 import { feishuTriggerId } from './feishu-trigger.js'
 import type { FeishuConfig } from './feishu.js'
+import { parseRichCard, renderFeishuCard } from './feishu-cards.js'
 
 /** Feishu or Lark AppLink that opens a chat; used when the message's own link was not delivered with the event. */
 export const feishuChatLink = (brand: 'feishu' | 'lark', chatId: string): string =>
@@ -53,7 +54,7 @@ function tellPosted(host: Pick<SendHost<never>, 'posted'>, answer: unknown, chat
   if (typeof data.message_id === 'string') host.posted?.({ messageId: data.message_id, ...chat ? { chatId: chat } : {} })
 }
 export async function sendFeishu(host: SendHost<FeishuConfig>, message: OutboundMessage): Promise<'sent' | 'gone'> {
-  const { messageId, chatId, mode, userId } = message.channel.address
+  const { messageId, chatId, mode, userId, direct } = message.channel.address
   if (mode === 'user') return sendToUser(host, message, userId)
   const inChat = mode === 'chat'
   if (inChat && !messageId && !chatId) throw new Error('Missing Feishu chat')
@@ -63,7 +64,22 @@ export async function sendFeishu(host: SendHost<FeishuConfig>, message: Outbound
   const post = (content: string[], key: string, cwd?: string) => host.commands.lark([...target, ...content,
     ...inChat ? [] : ['--reply-in-thread'], '--idempotency-key', key], cwd)
   try {
-    if (text.trim()) tellPosted(host, await post(['--markdown', cliText(text)], message.id), chatId)
+    let sentCard = false
+    const parsedCard = message.card ? parseRichCard(message.card) : undefined
+    const maySendCard = parsedCard && (direct === 'true' || parsedCard.allowInGroup)
+    if (maySendCard) {
+      const rendered = renderFeishuCard(parsedCard)
+      if (rendered) {
+        try {
+          tellPosted(host, await post(['--card', JSON.stringify(rendered)], message.id), chatId)
+          sentCard = true
+        } catch (error) {
+          if (gone(error)) return 'gone'
+          // Card rejected by Feishu: degrade gracefully to plain Markdown text below.
+        }
+      }
+    }
+    if (!sentCard && text.trim()) tellPosted(host, await post(['--markdown', cliText(text)], sentCard ? `${message.id}-text` : message.id), chatId)
     if (message.attachment && existsSync(message.attachment)) {
       await post(['--file', basename(message.attachment)], `${message.id}-file`, dirname(message.attachment)).catch(async (error: unknown) => {
         if (!(error instanceof CliError) || error.code === undefined || gone(error)) throw error

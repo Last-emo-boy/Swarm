@@ -1,6 +1,6 @@
 # Swarm Workspace Architecture
 
-`agent-swarm-cli` is organized as an acyclic npm workspaces monorepo with 14 focused `@swarm/*` packages and a thin root CLI shell (`src/index.ts`).
+`agent-swarm-cli` is organized as an acyclic npm workspaces monorepo with 16 focused `@swarm/*` packages and a thin root CLI shell (`src/index.ts`).
 
 ## Workspace Package Topology
 
@@ -18,6 +18,8 @@ flowchart TD
   PROV["@swarm/providers"]
   USAGE["@swarm/usage"]
   STORE["@swarm/storage"]
+  KB["@swarm/knowledge"]
+  BRK["@swarm/broker"]
   REN["@swarm/tui-renderer"]
   PROTO["@swarm/protocol"]
   CFG["@swarm/config"]
@@ -37,11 +39,19 @@ flowchart TD
 
   GW --> SYM
   GW --> RT
+  GW --> KB
+  GW --> BRK
   SA --> RT
   SA --> DIR
   SA --> MESH
   SA --> TOOL
+  SA --> KB
+  SA --> BRK
   SYM --> RT
+  KB --> BRK
+  KB --> CFG
+  BRK --> PROTO
+  BRK --> CFG
 
   RT --> TOOL
   RT --> MESH
@@ -74,13 +84,15 @@ flowchart TD
 | Core Infra | `@swarm/storage` | SQLite persistence (`node:sqlite`) for sessions, tasks, traces, envelopes, blackboard, approvals, workers, handoffs, memory |
 | Core Infra | `@swarm/usage` | Token usage ledger, pricing resolution, budget tracking, and usage summaries |
 | Core Infra | `@swarm/providers` | Model provider adapters (`OpenAIProvider`, chat/messages protocols, streaming, usage reporting) |
+| Core Infra | `@swarm/broker` | Spaces isolation, AES-256-GCM credential vault, taint disclosure guard, immutable capability policy table, blocking action approvals, idempotency ledger, SSRF/read-only egress policy |
+| Core Infra | `@swarm/knowledge` | Git-backed Markdown knowledge base per scope, automatic `INDEX.md`, CJK-friendly SQLite trigram search (`node:sqlite`), taint-enforced reads/writes, background `distill` |
 | Core Infra | `@swarm/mesh` | Paired-node identity, Ed25519 grants, peer RPC/health, lending & borrowing tool surfaces |
 | Capabilities | `@swarm/tooling` | Four layered sub-domains: `lsp` → `tools` → `extensions` & `harness` (LSP clients, local tools, sandbox/permissions, MCP/skills/plugins, external harnesses) |
 | Capabilities | `@swarm/directory` | Pure deterministic capability directory builder and prompt/card renderers |
 | Orchestration | `@swarm/runtime` | `SwarmRuntime`, envelope router, coding agent loop, orchestrator, live control, worker/handoff lifecycle, checkpoints |
 | Domains | `@swarm/symphony` | Workflow parser, local WorkItem scheduler, preview/daemon lifecycle, workspace manager |
-| Domains | `@swarm/superagent` | Pure ticket state core (`src/core/`), host daemon, router/assessor, memory/chatter, Feishu/GitHub sources, ticket VM gateway |
-| Surfaces | `@swarm/gateway` | Local HTTP/SSE control-plane server, auth/CORS guards, session/run/approval/doctor/checkpoint/Symphony endpoints |
+| Domains | `@swarm/superagent` | Pure ticket state core (`src/core/`), host daemon, router/assessor, memory/chatter, unified Channel Adapters (Feishu Card 2.0/Reactions/Scopes/Workspace Tools, QQ, WeChat, WebChat, GitHub), Harness failover, taint-guarded outbox, ticket VM gateway |
+| Surfaces | `@swarm/gateway` | Local HTTP/SSE control-plane server, auth/CORS guards, session/run/approval/doctor/checkpoint/Symphony/Broker/Knowledge/Channels/Failover APIs, and self-contained Web Control Dashboard (`/dashboard`) |
 | Surfaces | `@swarm/tui` | Interactive terminal UI (`SwarmChatApp`), conversation viewport, slash commands, approval overlays, tickets/kernel panes |
 | Entrypoint | `src/` (root) | Thin CLI dispatcher (`src/index.ts`), smoke runner (`src/smoke.ts`), local evals (`src/evals/`), architecture & doc contract tests |
 

@@ -5,6 +5,7 @@ import type { Commands } from '../commands.js'
 import type { Deployment } from '../setup.js'
 import type { SourceContext, SourceHost } from './host.js'
 import type { ChatKind } from './chat.js'
+import type { CardActionEvent, CardActionResult, ChannelAdapterCapabilities, ChannelScopeAudit } from './adapter-contract.js'
 
 export interface VariableSpec { key: string; description: string }
 /** A receiving scope of the admission table, and which of its cells apply there: unaddressed cells only where the Source receives every message. */
@@ -33,6 +34,8 @@ export type SendHost<C = Record<string, unknown>> = Pick<SourceContext, 'command
 }
 /** Outbound messaging adapter for a source kind's threads. */
 export interface SourceChannel<C> {
+  /** Declared capabilities of this channel adapter (reactions, rich cards, approvals, workspace tools, etc.). */
+  capabilities?: ChannelAdapterCapabilities
   /** Whether a reply may still go to `address`; without it, every address may receive replies. */
   allowed?(address: Record<string, string>, config: C): boolean
   /**
@@ -40,6 +43,12 @@ export interface SourceChannel<C> {
    * @throws when delivery failed but may succeed on a later retry.
    */
   send(host: SendHost<C>, message: OutboundMessage): Promise<'sent' | 'gone'>
+  /** Optional instant acknowledgment emoji reaction on an inbound message. */
+  react?(host: SendHost<C>, messageId: string, emoji?: string): Promise<boolean>
+  /** Optional interactive card button callback handler. */
+  handleCardAction?(host: SendHost<C>, event: CardActionEvent): Promise<CardActionResult>
+  /** Optional platform scope/permission diagnostic audit. */
+  auditScopes?(commands: Commands, config: C): Promise<ChannelScopeAudit>
   link(address: Record<string, string>, links: ChannelLinks): ChannelLink
 }
 /** One cheap check a kind can run on demand: a CLI status read, never a poll loop. */

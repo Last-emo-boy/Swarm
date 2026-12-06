@@ -30,9 +30,11 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@noble/curves": "^2.4.0",
+    "@swarm/broker": "*",
     "@swarm/config": "*",
     "@swarm/directory": "*",
     "@swarm/gateway": "*",
+    "@swarm/knowledge": "*",
     "@swarm/mesh": "*",
     "@swarm/protocol": "*",
     "@swarm/providers": "*",

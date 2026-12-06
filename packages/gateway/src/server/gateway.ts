@@ -6,7 +6,12 @@ import { handleApprovalsImpl, handleWorkersImpl, handleHandoffsImpl, waitForAppr
 import { recordAndBroadcastImpl, openEventStreamImpl, parseLastEventIdImpl, computeReplayStateImpl } from "./routes/sse-hub.js";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { randomUUID } from "node:crypto";
+import { dirname, join } from "node:path";
 import { URL } from "node:url";
+import { createGatewayPlatformContext, handleBrokerRoutes, type GatewayPlatformContext } from "./routes/broker-routes.js";
+import { handleKnowledgeRoutes } from "./routes/knowledge-routes.js";
+import { handleChannelRoutes, handleHarnessFailoverRoutes } from "./routes/channels-routes.js";
+import { serveDashboardUi } from "./routes/dashboard-ui.js";
 import { createEnvelope } from "@swarm/protocol";
 import type { SwarmEnvelope, WorkItem } from "@swarm/protocol";
 import { SwarmRuntime } from "@swarm/runtime";
@@ -28,6 +33,7 @@ export type { GatewayOptions } from "./routes/types.js";
 
 export class SwarmGatewayServer {
   readonly runtime: SwarmRuntime;
+  readonly platform: GatewayPlatformContext;
   private readonly server: Server;
   private readonly runs = new Map<string, GatewayRun>();
   private readonly pendingApprovals = new Map<string, PendingApproval>();
@@ -47,6 +53,9 @@ export class SwarmGatewayServer {
       approvalHandler
     });
     this.registerGatewayActors(options);
+    this.platform = createGatewayPlatformContext({
+      stateRoot: options.platformStateDir ?? (options.databasePath ? join(dirname(options.databasePath), "platform") : undefined)
+    });
     this.symphonyDaemons = new SymphonyDaemonManager(this.runtime);
     this.server = createServer((request, response) => {
       void this.handle(request, response);
@@ -89,6 +98,7 @@ export class SwarmGatewayServer {
       client.response.end();
     }
     this.clients.clear();
+    this.platform.dispose();
     this.runtime.dispose();
     if (!this.listening) {
       return;
@@ -249,6 +259,11 @@ export class SwarmGatewayServer {
         return;
       }
 
+      if (request.method === "GET" && (url.pathname === "/dashboard" || url.pathname === "/ui")) {
+        serveDashboardUi(response);
+        return;
+      }
+
       if (request.method === "GET" && url.pathname === "/health") {
         sendJson(response, 200, { ok: true, service: "swarm-gateway", routes: PUBLIC_API_SURFACE });
         return;
@@ -367,6 +382,26 @@ export class SwarmGatewayServer {
 
     if (resource === "symphony") {
       await this.handleSymphony(request, response, url, id, child);
+      return;
+    }
+
+    if (resource === "broker") {
+      await handleBrokerRoutes(this.platform, request, response, url, id, child, childId);
+      return;
+    }
+
+    if (resource === "knowledge") {
+      await handleKnowledgeRoutes(this.platform, request, response, url, id);
+      return;
+    }
+
+    if (resource === "channels") {
+      await handleChannelRoutes(this.platform, request, response, url, id, child);
+      return;
+    }
+
+    if (resource === "harnesses") {
+      await handleHarnessFailoverRoutes(this.platform, request, response, id);
       return;
     }
 

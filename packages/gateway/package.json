@@ -51,7 +51,9 @@
     "test": "node --conditions=@swarm/source --import tsx --import ../../src/testing/env.ts --test \"src/**/*.test.{ts,tsx}\""
   },
   "dependencies": {
+    "@swarm/broker": "*",
     "@swarm/config": "*",
+    "@swarm/knowledge": "*",
     "@swarm/protocol": "*",
     "@swarm/providers": "*",
     "@swarm/runtime": "*",

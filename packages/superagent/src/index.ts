@@ -18,5 +18,7 @@ export * from "./environment.js";
 export * from "./policy.js";
 export * from "./setup.js";
 export * from "./ticket-tools.js";
+export * from "./ticket-tools-platform.js";
 export * from "./sources/local.js";
+export * from "./sources/builtins.js";
 export * from "./vm/guest.js";

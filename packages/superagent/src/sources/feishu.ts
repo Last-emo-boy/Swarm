@@ -2,6 +2,8 @@
 import { z } from 'zod/v4'
 import { FeishuBotSchema } from '../setup.js'
 import { feishuLink, sendFeishu } from './feishu-channel.js'
+import { feishuReactor } from './feishu-reactions.js'
+import { auditFeishuScopes } from './feishu-scopes.js'
 import { feishuThreadContext } from './feishu-read.js'
 import { runFeishu } from './feishu-loops.js'
 import { SOURCE, feishuChannel, feishuTriggerId, feishuUserChannel } from './feishu-trigger.js'
@@ -16,6 +18,11 @@ export { REPLY_STYLES, SOURCE, feishuRef, feishuThreadId, feishuTime, feishuTrig
 export type { FeishuEvent } from './feishu-trigger.js'
 export { backfillChat, consumerRetry, pollThreads, refreshChatNames, threadRef } from './feishu-loops.js'
 export { feishuChatKind } from './feishu-chat.js'
+export * from './adapter-contract.js'
+export * from './feishu-cards.js'
+export * from './feishu-reactions.js'
+export * from './feishu-scopes.js'
+export * from './feishu-workspace-tool.js'
 const MembersSchema = z.looseObject({
   users: z.array(z.looseObject({ member_id: z.string(), name: z.string() })),
   has_more: z.boolean(), truncations: z.array(z.unknown()).optional(),
@@ -32,6 +39,8 @@ const FeishuConfigSchema = FeishuBotSchema.extend({
    * there is read, so attached files are fetched even when nobody @s the bot. `none`: only the groups in `chats`.
    */
   otherChats: z.enum(['none', 'mentions', 'all']).default('mentions'),
+  /** Optional instant acknowledgment emoji reaction posted on addressed human messages (e.g. "OnIt"). */
+  ackEmoji: z.string().trim().max(40).optional(),
 }).strict()
 export type FeishuConfig = z.infer<typeof FeishuConfigSchema>
 export const feishuKind: SourceKind<FeishuConfig> = {
@@ -49,9 +58,21 @@ export const feishuKind: SourceKind<FeishuConfig> = {
   },
   // A reply goes only to a chat the Source still receives.
   channel: {
+    capabilities: {
+      reactions: true,
+      cards: true,
+      interactiveApprovals: true,
+      threads: true,
+      directMessages: true,
+      attachments: true,
+      workspaceTools: true
+    },
     allowed: (address, config) =>
       feishuKind.scope!({ meta: { chatId: address.chatId ?? '', direct: address.direct === 'true' } }, config).listened,
-    send: sendFeishu, link: feishuLink,
+    send: sendFeishu,
+    react: (host, messageId, emoji) => feishuReactor.react(host.commands, messageId, emoji),
+    auditScopes: (commands) => auditFeishuScopes(commands),
+    link: feishuLink,
   },
   threadContext: feishuThreadContext,
   find: query => ({ threads: [], terms: [...new Set(query.match(/om_[A-Za-z0-9_-]+/g) ?? [])] }),

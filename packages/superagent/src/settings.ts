@@ -119,6 +119,7 @@ export const ExecutorConfigSchema = z.object({
   blockedCommands: z.array(CommandNameSchema).default([]),
   permissionMode: z.enum(["full-auto", "yolo"]).default("full-auto"),
   harness: HarnessIdSchema.nullable().default(null),
+  harnessFallbacks: z.array(HarnessIdSchema).default([]),
   harnesses: z.record(HarnessIdSchema, HarnessProfileSchema).default({}),
   isolation: z.enum(["process", "vm"]).default("process"),
   vm: VmSchema.default(VmSchema.parse({}))

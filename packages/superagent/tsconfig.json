@@ -18,6 +18,12 @@
       "path": "../protocol"
     },
     {
+      "path": "../broker"
+    },
+    {
+      "path": "../knowledge"
+    },
+    {
       "path": "../storage"
     },
     {

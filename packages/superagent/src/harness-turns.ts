@@ -1,17 +1,31 @@
 /**
  * A ticket's worker turns on an agent harness (harness.ts) instead of Swarm's coding loop. Each turn is one headless run of
  * the harness in the ticket's directory, with Swarm's ticket tools as its MCP server and Swarm's worker instructions; later
- * turns resume its session, whose id is kept under Swarm's state on the machine that runs the worker. Each turn's token
- * usage goes to Swarm's usage records with the harness and its model.
+ * turns resume its session, whose id is kept under Swarm's state on the machine that runs the worker. Supports ordered
+ * multi-harness failover when a harness hits quota, auth expiration, budget limits, outages, or safety refusals.
  */
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { getSwarmPaths, loadSwarmSettings } from "@swarm/config";
-import { SwarmDatabase } from "@swarm/storage";
-import { UsageStore } from "@swarm/storage";
-import { assertBudget } from "@swarm/usage";
-import { checkHarness, harnessUsageRows, HarnessSetupError, readOnlyProblem, resolveHarness, runTurn, SessionLost, type Harness, type HarnessKind, type TurnLimits,
-  type TurnOutcome } from "@swarm/tooling/harness";
+import { SwarmDatabase, UsageStore } from "@swarm/storage";
+import { assertBudget, BudgetReached } from "@swarm/usage";
+import {
+  buildHandoffPrompt,
+  checkHarness,
+  classifyFailover,
+  HarnessFailoverManager,
+  HarnessSetupError,
+  harnessUsageRows,
+  readOnlyProblem,
+  resolveHarness,
+  runTurn,
+  SessionLost,
+  type Harness,
+  type HarnessKind,
+  type TurnLimits,
+  type TurnOutcome
+} from "@swarm/tooling/harness";
 import { transient, workerSessionId } from "./messages.js";
 import { readSettings, settingsPath } from "./settings.js";
 import type { WorkLink, WorkStart } from "./work-link.js";
@@ -50,6 +64,14 @@ function writeSaved(ticketId: string, saved: Saved): void {
   renameSync(temporary, path);
 }
 
+function worktreeSummary(directory: string): string | undefined {
+  try {
+    return execFileSync("git", ["status", "--short"], { cwd: directory, encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Writes a turn's usage as Swarm's provider calls write theirs: one count row and its token rows, with the harness and model. */
 function recordUsage(directory: string, sessionId: string, ticketId: string, harness: Harness, outcome: TurnOutcome): void {
   const rows = harnessUsageRows(harness, outcome, { purpose: "superagent_worker", sessionId, ticketId });
@@ -63,74 +85,181 @@ function recordUsage(directory: string, sessionId: string, ticketId: string, har
   }
 }
 
+export interface HarnessTurnsRunner {
+  resolve: (id: string) => Harness;
+  check: (harness: Harness) => Promise<void>;
+  run: typeof runTurn;
+  checkBudget?: (harnessId: string, directory: string) => void;
+}
+
 export interface HarnessTurnsInput {
   ticketId: string;
   link: WorkLink;
   start: WorkStart;
   /** How to start the ticket tools' MCP server: the Node binary and the Swarm entry point. */
   entry: readonly string[];
-  /** The harness profile the ticket's execution names. */
+  /** The primary harness profile the ticket's execution names. */
   harness: string;
+  /** Optional ordered fallback harness profiles when the active harness fails over. */
+  fallbacks?: readonly string[];
+  /** Optional shared failover health/cooldown manager. */
+  failover?: HarnessFailoverManager;
+  /** Injectable test hooks for harness resolution and execution. */
+  runner?: HarnessTurnsRunner;
   limits: TurnLimits;
 }
 
+const defaultFailover = new HarnessFailoverManager();
+
 /**
  * A worker's turns on the ticket's harness, resolved with this machine's settings and checked to be installed and signed
- * in; a harness that cannot run here gives the failure the ticket reports.
+ * in; automatically fails over through `fallbacks` / `executor.harnessFallbacks` on quota, auth, outage, budget, or refusal.
  */
 export async function harnessTurns(input: HarnessTurnsInput): Promise<WorkerTurns | { failure: string }> {
   const { ticketId, link, start } = input;
   const where = settingsPath();
-  let harness: Harness;
-  try {
-    harness = resolveHarness(input.harness, readSettings(where).settings.executor.harnesses, where);
-    await checkHarness(harness);
-  } catch (error) {
-    if (error instanceof HarnessSetupError) return { failure: error.message };
-    throw error;
+  const executorSettings = readSettings(where).settings.executor;
+  const failover = input.failover ?? defaultFailover;
+  const fallbackIds = input.fallbacks ?? executorSettings.harnessFallbacks ?? [];
+  const runner: HarnessTurnsRunner = input.runner ?? {
+    resolve: (id) => resolveHarness(id, executorSettings.harnesses, where),
+    check: (h) => checkHarness(h),
+    run: runTurn,
+    checkBudget: (harnessId, directory) => assertBudget({ harness: harnessId }, directory)
+  };
+
+  const candidates = failover.selectOrder(input.harness, fallbackIds);
+  const setupErrors: string[] = [];
+
+  async function pickReady(ids: readonly string[]): Promise<Harness | undefined> {
+    for (const id of ids) {
+      try {
+        const resolved = runner.resolve(id);
+        await runner.check(resolved);
+        const ro = start.write === "read-only" ? readOnlyProblem(resolved) : undefined;
+        if (ro) {
+          setupErrors.push(`${id}: ${ro}`);
+          continue;
+        }
+        return resolved;
+      } catch (error) {
+        if (error instanceof HarnessSetupError) {
+          const reason = classifyFailover({ error, isSetupError: true }) ?? "setup_unavailable";
+          failover.markDegraded(id, reason, error.message);
+          setupErrors.push(`${id}: ${error.message}`);
+          continue;
+        }
+        throw error;
+      }
+    }
+    return undefined;
   }
-  // A read-only ticket runs only on a harness that keeps a turn read-only.
-  const readOnly = start.write === "read-only" ? readOnlyProblem(harness) : undefined;
-  if (readOnly) return { failure: readOnly };
+
+  let active = await pickReady(candidates);
+  if (!active) {
+    return { failure: setupErrors.join("; ") || `No usable harness found among: ${candidates.join(", ")}` };
+  }
+
   const { directory } = start;
   const sessionId = workerSessionId(ticketId);
   const [node, ...entry] = input.entry;
   const tools = { command: node!, args: [...entry, ...link.tools.args], env: link.tools.env };
-  const request = {
-    directory, instructions: `${start.prompt}\n\n${harnessSection(harness.kind)}`, tools,
+  const buildRequest = (h: Harness) => ({
+    directory,
+    instructions: `${start.prompt}\n\n${harnessSection(h.kind)}`,
+    tools,
     permission: start.write === "read-only" ? "read-only" as const : process.env.SWARM_PERMISSION_MODE === "yolo" ? "yolo" as const : "full-auto" as const,
     blockedCommands: start.blockedCommands,
-    variables: Object.keys(harness.env).filter((name) => harness.env[name] !== undefined)
-  };
-  let session = readSaved(ticketId, harness.id, directory);
+    variables: Object.keys(h.env).filter((name) => h.env[name] !== undefined)
+  });
+
+  let session = readSaved(ticketId, active.id, directory);
   const abort = new AbortController();
+
   return {
-    fresh: !session,
+    get fresh() { return !session; },
+    get unreported() { return unreported(active!.kind.tool("report")); },
     run: async (prompt) => {
-      // A harness's turns stop at its budget (usage.budgets.harnesses), as model calls stop at their provider's.
-      assertBudget({ harness: harness.id }, directory);
-      const outcome = await runTurn(harness, { ...request, ...(session ? { session } : {}) }, prompt, input.limits, abort.signal);
-      try { recordUsage(directory, sessionId, ticketId, harness, outcome); }
-      catch (error) { process.stderr.write(`superagent: could not record the harness turn's usage: ${String(error)}\n`); }
-      if (outcome.lost) {
-        const gone = session;
-        session = undefined;
-        rmSync(savedPath(ticketId), { force: true });
-        throw new SessionLost(`${harness.kind.label} no longer has session ${gone}`);
+      const tried = new Set<string>();
+      let currentPrompt = prompt;
+
+      while (active) {
+        const harness = active;
+        tried.add(harness.id);
+        let outcome: TurnOutcome | undefined;
+        let caughtError: unknown;
+
+        try {
+          runner.checkBudget?.(harness.id, directory);
+          outcome = await runner.run(harness, { ...buildRequest(harness), ...(session ? { session } : {}) }, currentPrompt, input.limits, abort.signal);
+          try { recordUsage(directory, sessionId, ticketId, harness, outcome); }
+          catch (error) { process.stderr.write(`superagent: could not record the harness turn's usage: ${String(error)}\n`); }
+        } catch (error) {
+          caughtError = error;
+        }
+
+        if (!caughtError && outcome) {
+          if (outcome.lost) {
+            const gone = session;
+            session = undefined;
+            rmSync(savedPath(ticketId), { force: true });
+            throw new SessionLost(`${harness.kind.label} no longer has session ${gone}`);
+          }
+          if (outcome.session && outcome.session !== session) {
+            session = outcome.session;
+            writeSaved(ticketId, { harness: harness.id, session, directory, at: new Date().toISOString() });
+          }
+          if (!outcome.toolsDown && outcome.status === "completed") {
+            failover.markHealthy(harness.id);
+            return { failed: false, words: outcome.text.slice(0, 4000) };
+          }
+        }
+
+        const label = harness.kind.label;
+        const why = caughtError
+          ? (caughtError instanceof Error ? caughtError.message : String(caughtError))
+          : outcome?.toolsDown
+            ? `The ticket tools' MCP server did not connect in ${label} (${outcome.toolsDown}).`
+            : `${label}: ${outcome?.error ?? "the turn failed"}`;
+
+        const reason = classifyFailover({
+          error: caughtError,
+          text: why,
+          toolsDown: Boolean(outcome?.toolsDown),
+          isBudgetReached: caughtError instanceof BudgetReached
+        });
+
+        if (reason && !abort.signal.aborted) {
+          failover.markDegraded(harness.id, reason, why);
+          const remaining = failover.selectOrder(input.harness, fallbackIds).filter((id) => !tried.has(id));
+          const replacement = await pickReady(remaining);
+          if (replacement) {
+            active = replacement;
+            session = readSaved(ticketId, replacement.id, directory);
+            currentPrompt = buildHandoffPrompt({
+              fromHarness: harness.id,
+              toHarness: replacement.id,
+              reason,
+              originalPrompt: prompt,
+              lastWords: outcome?.text || why,
+              gitSummary: worktreeSummary(directory)
+            });
+            continue;
+          }
+        }
+
+        if (caughtError instanceof BudgetReached) throw caughtError;
+        if (caughtError) {
+          if (!abort.signal.aborted && transient(caughtError)) throw caughtError;
+          return { failed: true, words: why.slice(0, 4000) };
+        }
+        if (!abort.signal.aborted && !outcome?.toolsDown && transient(new Error(why))) throw new Error(why);
+        return { failed: true, words: why.slice(0, 4000) };
       }
-      if (outcome.session && outcome.session !== session) {
-        session = outcome.session;
-        writeSaved(ticketId, { harness: harness.id, session, directory, at: new Date().toISOString() });
-      }
-      const label = harness.kind.label;
-      if (outcome.toolsDown) return { failed: true, words: `The ticket tools' MCP server did not connect in ${label} (${outcome.toolsDown}).` };
-      if (outcome.status === "completed") return { failed: false, words: outcome.text.slice(0, 4000) };
-      const why = `${label}: ${outcome.error ?? "the turn failed"}`;
-      if (!abort.signal.aborted && transient(new Error(why))) throw new Error(why);
-      return { failed: true, words: why.slice(0, 4000) };
+
+      return { failed: true, words: "All configured harnesses failed." };
     },
     settle: async () => [],
-    unreported: unreported(harness.kind.tool("report")),
     stop: () => abort.abort(),
     dispose: () => {}
   };

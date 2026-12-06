@@ -5,6 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { z } from 'zod/v4'
 import { threadKey, type Thread, type Trigger } from '../core/index.js'
 import { feishuChatLink } from './feishu-channel.js'
+import { feishuReactor } from './feishu-reactions.js'
 import type { FeishuBot } from '../setup.js'
 import { validItems, type Tally } from '../commands.js'
 import { readFeishu, type FeishuRef } from './feishu-read.js'
@@ -86,6 +87,10 @@ async function receive(ctx: SourceContext, message: Trigger): Promise<void> {
   // The message carries its sender's name, as the directory knows it, and teaches it the names it mentions (people.ts).
   const trigger = noticed(ctx.state, message)
   await ctx.receive(trigger)
+  const cfg = enabled(ctx)
+  if (cfg?.ackEmoji && trigger.human && trigger.addressed && typeof trigger.meta.messageId === 'string') {
+    void feishuReactor.react(ctx.commands, trigger.meta.messageId, cfg.ackEmoji).catch(() => {})
+  }
   const chatId = String(trigger.meta.chatId ?? '')
   if (!chatId) return
   const name = ctx.state.get(KV.sources.labels(SOURCE))?.[chatId] ?? chatId

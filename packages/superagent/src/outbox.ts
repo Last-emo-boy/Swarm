@@ -1,5 +1,6 @@
 /** Reliable outbound message delivery backed by persistent receipts and retried reply effects (from dsh-superagent's app/outbox.ts). */
-import type { OutboundMessage, Outbox as OutboxPort, ReplyStatus } from './core/index.js'
+import type { ChannelRef, OutboundMessage, Outbox as OutboxPort, ReplyStatus } from './core/index.js'
+import { checkDisclosure, type SpaceRegistry, type TaintLabel, type TaintTracker } from '@swarm/broker'
 import type { Commands } from './commands.js'
 import { checkedImText } from './text.js'
 import { posted, said, saidTo } from './people.js'
@@ -8,11 +9,19 @@ import type { SourceRegistry } from './sources/registry.js'
 import { FAILURES_BEFORE_ERROR, Later, type Effects } from './effects.js'
 import type { Store } from './store.js'
 
+export interface OutboxDisclosureGuard {
+  tracker: TaintTracker
+  spaces: SpaceRegistry
+  /** Resolves the owner's private/direct channel for rerouting tainted group replies. */
+  ownerChannel?(source: string): ChannelRef | undefined
+}
+
 export interface OutboxHost {
   readonly store: Pick<Store, 'atomic' | 'receipts' | 'get' | 'set'>
   readonly effects: Pick<Effects, 'enqueue' | 'cancel' | 'handle' | 'idle'>
   readonly sources: Pick<SourceRegistry, 'instance' | 'channelAllowed' | 'send' | 'chatKind'>
   readonly commands: Commands
+  readonly disclosure?: OutboxDisclosureGuard
   paused(): boolean
 }
 
@@ -71,7 +80,37 @@ export class Outbox implements OutboxPort {
       const chat = chatId ?? receipt.channel.address.chatId
       if (speaksInChat && chat) posted(store, chat, messageId)
     }
-    const result = await sources.send(receipt, commands, postedIn)
+    let outbound: OutboundMessage = receipt
+    if (this.host.disclosure) {
+      const { tracker, spaces, ownerChannel } = this.host.disclosure
+      const labels: TaintLabel[] = [
+        ...(receipt.ticketId ? tracker.labelsOf(receipt.ticketId) : []),
+        ...((receipt.taintLabels ?? []) as TaintLabel[])
+      ]
+      if (labels.length > 0) {
+        const isDirect = receipt.channel.address.direct === 'true' || receipt.channel.address.mode === 'user'
+        const resolved = spaces.resolveSpaceForChat(receipt.channel.source, receipt.channel.address.chatId, isDirect)
+        const decision = checkDisclosure(labels, {
+          ownerSeat: isDirect && resolved.space.kind === 'personal',
+          globalEntry: resolved.globalEntry,
+          spaceId: resolved.space.kind === 'company' ? resolved.space.id : undefined,
+          guest: resolved.space.kind === 'guest'
+        })
+        if (!decision.allowed) {
+          const ownerDest = ownerChannel?.(receipt.channel.source)
+          if (ownerDest) {
+            await sources.send({ ...receipt, id: `${receipt.id}-owner`, channel: ownerDest }, commands)
+          }
+          outbound = {
+            ...receipt,
+            text: `结果包含受限资料（${decision.blockedLabels.join(', ')}），已按防泄密策略${ownerDest ? '私信发送给管理员' : '拦截外发'}。`,
+            card: undefined,
+            attachment: undefined
+          }
+        }
+      }
+    }
+    const result = await sources.send(outbound, commands, postedIn)
     if (result === 'waiting') throw new Later('The Source is not installed')
     // The receipt keeps when the platform took the message and under which id, for `ticket` and `why` to show.
     store.receipts.settle(receipt, result === 'gone' ? 'channelGone' : 'sent',

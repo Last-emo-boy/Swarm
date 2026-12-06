@@ -93,7 +93,11 @@ export interface OutboundMessage { id: string; channel: ChannelRef; text: string
   triggerId?: string
   attachment?: string
   /** People the message @s, by id and name: the text names them as `@name`, and the Channel turns that into a real mention. */
-  mentions?: { id: string; name: string }[] }
+  mentions?: { id: string; name: string }[]
+  /** Optional structured card payload rendered natively by adapters that support interactive cards (e.g. Feishu Card 2.0). */
+  card?: Record<string, unknown>
+  /** Optional taint labels carried on this outbound message for disclosure checks before delivery. */
+  taintLabels?: string[] }
 /** A queued message waits (`pending`), went out (`sent`), or was dropped because its conversation can never receive it (`dropped`). */
 export type ReplyStatus = 'pending' | 'sent' | 'dropped'
 /** The messages queued for Channels; the Engine queues them inside its commands, and a sender delivers them later. */

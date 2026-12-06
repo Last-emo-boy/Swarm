@@ -3,6 +3,8 @@
   "references": [
     { "path": "./packages/config" },
     { "path": "./packages/protocol" },
+    { "path": "./packages/broker" },
+    { "path": "./packages/knowledge" },
     { "path": "./packages/tui-renderer" },
     { "path": "./packages/storage" },
     { "path": "./packages/usage" },

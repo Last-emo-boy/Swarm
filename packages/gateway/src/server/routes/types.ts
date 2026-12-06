@@ -21,6 +21,7 @@ export type GatewayOptions = {
   port?: number;
   workspace?: string;
   databasePath?: string;
+  platformStateDir?: string;
   authToken?: string;
   allowRemote?: boolean;
   allowedOrigins?: string[];
@@ -203,7 +204,23 @@ export const PUBLIC_API_SURFACE = [
   "/v1/symphony/cleanup",
   "/v1/symphony/daemon",
   "/v1/symphony/daemon/start",
-  "/v1/symphony/daemon/stop"
+  "/v1/symphony/daemon/stop",
+  "/dashboard",
+  "/v1/broker/spaces",
+  "/v1/broker/credentials",
+  "/v1/broker/capabilities",
+  "/v1/broker/approvals",
+  "/v1/broker/taint",
+  "/v1/broker/egress/check",
+  "/v1/knowledge/search",
+  "/v1/knowledge/pages",
+  "/v1/knowledge/page",
+  "/v1/knowledge/reindex",
+  "/v1/knowledge/distill",
+  "/v1/channels",
+  "/v1/channels/feishu/card-action",
+  "/v1/channels/webchat/messages",
+  "/v1/harnesses/failover"
 ] as const;
 
 export interface GatewayHost {

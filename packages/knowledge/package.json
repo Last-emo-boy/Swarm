@@ -1,0 +1,23 @@
+{
+  "name": "@swarm/knowledge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "@swarm/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "check": "tsc -p tsconfig.json --noEmit --composite false --customConditions @swarm/source",
+    "test": "node --conditions=@swarm/source --import tsx --import ../../src/testing/env.ts --test \"src/**/*.test.{ts,tsx}\""
+  },
+  "dependencies": {
+    "@swarm/broker": "*",
+    "@swarm/config": "*",
+    "zod": "^3.25.76"
+  }
+}
