@@ -9,28 +9,10 @@ import { attachRuntimeDebugEventLogger, recordRuntimeEventImpl, recordProviderUs
 import { invokeAgentImpl } from "./runtime/worker-invocation.js";
 import { dispatchWorkerOwnershipAssignmentImpl, emitWorkerProtocolEnvelopeImpl, compactWorkerResultForParentImpl, checkWorkerBudgetImpl, workerLimitsImpl, listActiveWorkersImpl, workerSlotBlockedReasonImpl, waitForWorkerSlotImpl, decideAgentSpawnImpl, spawnBuiltinsImpl, spawnAgentImpl, forwardToAddressedAgentImpl, markActiveWorkStoppedImpl } from "./runtime/worker-lifecycle.js";
 import { renderDurableContextForSessionImpl, renderAgentMemoryForActorImpl, recordAgentMemoryFromWorkerResultImpl, renderTuiChatMemoryForPromptImpl, mirrorResultToTuiChatMemoryImpl, renderAgentDurableContextImpl, renderPriorWorkerSessionContextImpl, renderWorkspaceFreshnessContractImpl, recordSessionContextImpl, recordWorkspaceChangeImpl, recordFileLockImpl } from "./runtime/memory-context.js";
+import { createCheckpointImpl, getHandoffContractImpl, getWorkerContractImpl, getWorkspaceContractSnapshotImpl, listBlackboardEntriesImpl, listCheckpointsImpl, listHandoffContractsImpl, listRecentApprovalsForWorkspaceImpl, listRecentAttemptsForWorkspaceImpl, listRecentBlackboardForWorkspaceImpl, listRecentHandoffsForWorkspaceImpl, listRecentLeasesForWorkspaceImpl, listRecentSessionsForWorkspaceImpl, listRecentWorkersForWorkspaceImpl, listWorkerContractsImpl, listWorkspaceChangesImpl, revertCheckpointImpl, workspaceForRecordSessionImpl, workspaceForSessionImpl } from "./runtime/workspace-queries.js";
 import { type ChildProcess } from "node:child_process";
-import type { AgentCard, BlackboardEntry, ReviewResult, SwarmEnvelope, SwarmSession, TaskContractRecord, TaskContractSummary, WorkContractHandoff, WorkContractSnapshot, WorkContractWorker, WorkSnapshot } from "@swarm/protocol";
-import { ArtifactStore } from "@swarm/storage";
-import { BlackboardStore } from "@swarm/storage";
-import { SwarmDatabase } from "@swarm/storage";
-import { SessionStore } from "@swarm/storage";
-import { TaskStateStore } from "@swarm/storage";
-import { TraceStore } from "@swarm/storage";
-import { EnvelopeDeliveryStore } from "@swarm/storage";
-import { AgentActorStore } from "@swarm/storage";
-import { AgentMemoryStore } from "@swarm/storage";
-import { WorkerStateStore } from "@swarm/storage";
-import { HandoffStore } from "@swarm/storage";
-import { ApprovalStore } from "@swarm/storage";
-import { AuditStore } from "@swarm/storage";
-import { TaskGraphStore, type TaskGraph } from "@swarm/storage";
-import { UsageStore } from "@swarm/storage";
-import { RunAttemptStore } from "@swarm/storage";
-import { WorkspaceLeaseStore } from "@swarm/storage";
-import { SymphonyClaimStore } from "@swarm/storage";
-import { SessionContextStore, type SessionContextBudget } from "@swarm/storage";
-import { ToolContentReplacementStore } from "@swarm/storage";
+import type { AgentCard, BlackboardEntry, BlackboardListAction, BlackboardReadAction, BlackboardSearchAction, BlackboardToolContext, BlackboardWriteAction, CapabilityDescriptor, CapabilityFilter, CapabilityProviderSnapshot, FileLockEvent, LocalToolContext, ReviewResult, SwarmEnvelope, SwarmSession, TaskContractRecord, TaskContractSummary, ToolResult, WorkContractHandoff, WorkContractSnapshot, WorkContractWorker, WorkSnapshot, WorkspaceChangeMetadata } from "@swarm/protocol";
+import { AgentActorStore, AgentMemoryStore, ApprovalStore, ArtifactStore, AuditStore, BlackboardStore, EnvelopeDeliveryStore, HandoffStore, RunAttemptStore, SessionContextStore, SessionStore, SwarmDatabase, SymphonyClaimStore, TaskGraphStore, TaskStateStore, ToolContentReplacementStore, TraceStore, UsageStore, WorkerStateStore, WorkspaceLeaseStore, type ApprovalRecord, type HandoffSessionRecord, type SessionContextBudget, type TaskGraph, type WorkerRecord } from "@swarm/storage";
 import { OpenAIProvider, type ProviderUsageReport } from "@swarm/providers";
 import { ensureSwarmHome, formatModelReadinessProblems, getSwarmPaths, loadSwarmSettings, type SwarmSettings } from "@swarm/config";
 import { RuntimeEvents, type SessionOutcome } from "./events.js";
@@ -43,25 +25,13 @@ import { CodingAgentLoop, type CodingLoopSwarm } from "./coding-agent-loop.js";
 import type { ExecutionRoute, RunOptions, RunSandboxMode } from "./execution-router.js";
 import { SwarmController, type ControllerLiveDecision } from "./swarm-controller.js";
 import { type SelfReviewResult } from "./self-review.js";
-import { getAgentSpec, listAgentSpecs, renderAgentSpec, type AgentInvocationRequest, type AgentSpawnDecision, type AgentSpec, type AgentTaskPacket } from "@swarm/tooling/extensions";
-import type { BlackboardListAction, BlackboardReadAction, BlackboardSearchAction, BlackboardToolContext, BlackboardWriteAction, FileLockEvent, LocalToolContext, ToolResult, WorkspaceChangeMetadata } from "@swarm/protocol";
-import type { HandoffSessionRecord } from "@swarm/storage";
-import type { ApprovalRecord } from "@swarm/storage";
-import type { WorkerRecord } from "@swarm/storage";
-import { createCapabilityPlane, type CapabilityPlane } from "@swarm/tooling/extensions";
-import { CapabilityBroker, type CapabilityInvokeOptions } from "@swarm/tooling/extensions";
-import { applyRuntimeMcpConfig, type McpServerRecord, type RuntimeMcpConfigOptions } from "@swarm/tooling/extensions";
-import type { PluginRecord } from "@swarm/tooling/extensions";
-import type { ActivatedSkill, SkillRecord } from "@swarm/tooling/extensions";
-import type { CustomCommandRecord } from "@swarm/tooling/extensions";
-import type { CapabilityDescriptor, CapabilityFilter, CapabilityProviderSnapshot } from "@swarm/protocol";
+import { applyRuntimeMcpConfig, CapabilityBroker, createCapabilityPlane, getAgentSpec, listAgentSpecs, renderAgentSpec, type ActivatedSkill, type AgentInvocationRequest, type AgentSpawnDecision, type AgentSpec, type AgentTaskPacket, type CapabilityInvokeOptions, type CapabilityPlane, type CustomCommandRecord, type McpServerRecord, type PluginRecord, type RuntimeMcpConfigOptions, type SkillRecord } from "@swarm/tooling/extensions";
 import { ensureWorkspaceIndex, type WorkspaceIndex } from "@swarm/tooling/tools";
-import { createCheckpoint as createWorkspaceCheckpoint, revertCheckpoint as revertWorkspaceCheckpoint, listCheckpoints as listWorkspaceCheckpoints, type CheckpointSummary } from "./checkpoints.js";
+import type { CheckpointSummary } from "./checkpoints.js";
 import { promptCacheTrendFromUsage, type PromptCacheRuntimeStatus, type PromptCacheTrend } from "./prompt-cache-status.js";
 import { type SourceAdapterTrustLevel } from "./source-adapter.js";
-import { buildTaskContractSnapshot, buildWorkContractHandoff, buildWorkContractSnapshot, buildWorkContractWorker } from "./work-contracts.js";
+import { buildTaskContractSnapshot } from "./work-contracts.js";
 import { createRegisteredSystemLoop, type RuntimeSystemLoopPort, type RuntimeSystemLoopRunResultLike } from "./hooks.js";
-import { blackboardEntryMatches } from "./blackboard-live-control.js";
 import { writeBlackboardEvidence as writeBlackboardEvidenceImpl, writeBlackboardViaEnvelope as writeBlackboardViaEnvelopeImpl, readBlackboardViaEnvelope as readBlackboardViaEnvelopeImpl, searchBlackboardViaEnvelope as searchBlackboardViaEnvelopeImpl, listBlackboardViaEnvelope as listBlackboardViaEnvelopeImpl } from "./blackboard-envelope-operator.js";
 import { handleRuntimeChildTransportMessage } from "./child-transport.js";
 import { postChangeExecutionStatus } from "./review-verification.js";
@@ -147,21 +117,15 @@ export class SwarmRuntime {
     this.debug = getDebugLogger(getSwarmPaths().logsDir, { sessionId: this.debugSessionId });
     this.debug?.info("runtime", `SwarmRuntime init. workspace=${workspace} pid=${process.pid}`);
     this.database = new SwarmDatabase(options.databasePath ?? this.settings.runtime.databasePath);
-    const traceStore = new TraceStore(this.database);
-    this.traceStore = traceStore;
-    const envelopeDeliveryStore = new EnvelopeDeliveryStore(this.database);
-    this.envelopeDeliveryStore = envelopeDeliveryStore;
-    const agentActorStore = new AgentActorStore(this.database);
-    this.agentActorStore = agentActorStore;
+    this.traceStore = new TraceStore(this.database);
+    this.envelopeDeliveryStore = new EnvelopeDeliveryStore(this.database);
+    this.agentActorStore = new AgentActorStore(this.database);
     this.agentMemoryStore = new AgentMemoryStore(this.database);
-    const sessionStore = new SessionStore(this.database);
-    this.sessionStore = sessionStore;
-    const taskStateStore = new TaskStateStore(this.database);
-    this.taskStateStore = taskStateStore;
-    this.workerStateStore = new WorkerStateStore(this.database, agentActorStore);
+    this.sessionStore = new SessionStore(this.database);
+    this.taskStateStore = new TaskStateStore(this.database);
+    this.workerStateStore = new WorkerStateStore(this.database, this.agentActorStore);
     this.handoffStore = new HandoffStore(this.database);
-    const blackboardStore = new BlackboardStore(this.database);
-    this.blackboardStore = blackboardStore;
+    this.blackboardStore = new BlackboardStore(this.database);
     this.approvalStore = new ApprovalStore(this.database);
     this.auditStore = new AuditStore(this.database);
     this.usageStore = new UsageStore(this.database);
@@ -170,12 +134,11 @@ export class SwarmRuntime {
     this.symphonyClaimStore = new SymphonyClaimStore(this.database);
     this.sessionContextStore = new SessionContextStore(this.database);
     this.toolContentReplacementStore = new ToolContentReplacementStore(this.database);
-    this.taskGraphStore = new TaskGraphStore(this.database, taskStateStore);
-    const artifactStore = new ArtifactStore(this.database);
-    this.artifactStore = artifactStore;
-    this.registry = new AgentRegistry(this.events, agentActorStore);
-    this.registerCoreActors(agentActorStore, this.registry);
-    this.router = new EnvelopeRouter(this.registry, traceStore, this.events, blackboardStore, artifactStore, taskStateStore, envelopeDeliveryStore, agentActorStore, this.handoffStore);
+    this.taskGraphStore = new TaskGraphStore(this.database, this.taskStateStore);
+    this.artifactStore = new ArtifactStore(this.database);
+    this.registry = new AgentRegistry(this.events, this.agentActorStore);
+    this.registerCoreActors(this.agentActorStore, this.registry);
+    this.router = new EnvelopeRouter(this.registry, this.traceStore, this.events, this.blackboardStore, this.artifactStore, this.taskStateStore, this.envelopeDeliveryStore, this.agentActorStore, this.handoffStore);
     this.router.on("incoming", (envelope: SwarmEnvelope) => {
       if (envelope.from.agent_id === "router") {
         this.forwardToAddressedAgent(envelope);
@@ -186,10 +149,10 @@ export class SwarmRuntime {
     this.capabilityBroker = createRuntimeCapabilityBroker(this as unknown as RuntimeHost);
     this.orchestrator = new Orchestrator(
       this.router,
-      sessionStore,
-      blackboardStore,
-      artifactStore,
-      taskStateStore,
+      this.sessionStore,
+      this.blackboardStore,
+      this.artifactStore,
+      this.taskStateStore,
       new PlanGenerator(provider, workspace),
       this.events,
       this.settings,
@@ -244,22 +207,16 @@ export class SwarmRuntime {
     return this.workspaceIndexPromise;
   }
 
-  async createCheckpoint(name: string, reason?: string): Promise<CheckpointSummary> {
-    const checkpoint = await createWorkspaceCheckpoint(this.workspace, name, reason);
-    this.lastCheckpoint = checkpoint;
-    return checkpoint;
+  createCheckpoint(name: string, reason?: string): Promise<CheckpointSummary> {
+    return createCheckpointImpl(this as unknown as RuntimeHost, name, reason);
   }
 
-  async listCheckpoints(limit = 20): Promise<CheckpointSummary[]> {
-    return listWorkspaceCheckpoints(this.workspace, limit);
+  listCheckpoints(limit = 20): Promise<CheckpointSummary[]> {
+    return listCheckpointsImpl(this as unknown as RuntimeHost, limit);
   }
 
-  async revertCheckpoint(checkpointId?: string): Promise<CheckpointSummary | undefined> {
-    const checkpoint = await revertWorkspaceCheckpoint(this.workspace, checkpointId);
-    if (checkpoint) {
-      this.lastCheckpoint = checkpoint;
-    }
-    return checkpoint;
+  revertCheckpoint(checkpointId?: string): Promise<CheckpointSummary | undefined> {
+    return revertCheckpointImpl(this as unknown as RuntimeHost, checkpointId);
   }
 
   createPlan(objective: string): Promise<PlannedSession> {
@@ -307,13 +264,7 @@ export class SwarmRuntime {
     return buildResumePromptImpl(this as unknown as RuntimeHost, sessionId, instruction);
   }
 
-  renderResumePreflight(input: {
-    sessionId: string;
-    instruction?: string;
-    sandboxMode?: RunSandboxMode;
-    command?: "resume" | "continue";
-    route?: "stored_plan" | "coding_loop";
-  }): string {
+  renderResumePreflight(input: Parameters<typeof renderResumePreflightImpl>[1]): string {
     return renderResumePreflightImpl(this as unknown as RuntimeHost, input);
   }
 
@@ -329,29 +280,11 @@ export class SwarmRuntime {
     return getActiveLiveTargetImpl(this as unknown as RuntimeHost);
   }
 
-  sendUserMessage(content: string, options: {
-    sessionId?: string;
-    requestId?: string;
-    source?: string;
-    sourceId?: string;
-    sourceRoute?: string;
-    sourceMode?: string;
-    sourceMetadata?: Record<string, unknown>;
-    correlationId?: string;
-  } = {}): Promise<ActiveLiveControlResult> {
+  sendUserMessage(content: string, options: Parameters<typeof sendUserMessageImpl>[2] = {}): Promise<ActiveLiveControlResult> {
     return sendUserMessageImpl(this as unknown as RuntimeHost, content, options);
   }
 
-  requestInterrupt(content = "User requested an interrupt. Reassess the current work before continuing.", options: {
-      sessionId?: string;
-      requestId?: string;
-      source?: string;
-      sourceId?: string;
-      sourceRoute?: string;
-      sourceMode?: string;
-      sourceMetadata?: Record<string, unknown>;
-      correlationId?: string;
-    } = {}): ActiveLiveControlResult {
+  requestInterrupt(content = "User requested an interrupt. Reassess the current work before continuing.", options: Parameters<typeof requestInterruptImpl>[2] = {}): ActiveLiveControlResult {
     return requestInterruptImpl(this as unknown as RuntimeHost, content, options);
   }
 
@@ -371,17 +304,7 @@ export class SwarmRuntime {
     return rememberLiveControlResultImpl(this as unknown as RuntimeHost, requestId, result);
   }
 
-  private recordSourceUserMessage(content: string, input: {
-    source: "cli" | "gateway" | string;
-    route: string;
-    mode?: string;
-    sessionId?: string;
-    requestId?: string;
-    sourceId?: string;
-    trustLevel?: SourceAdapterTrustLevel;
-    correlationId?: string;
-    metadata?: Record<string, unknown>;
-  }): Promise<SwarmEnvelope<Record<string, unknown>> | undefined> {
+  private recordSourceUserMessage(content: string, input: Parameters<typeof recordSourceUserMessageImpl>[2]): Promise<SwarmEnvelope<Record<string, unknown>> | undefined> {
     return recordSourceUserMessageImpl(this as unknown as RuntimeHost, content, input);
   }
 
@@ -427,33 +350,23 @@ export class SwarmRuntime {
   }
 
   listRecentSessionsForWorkspace(limit = 10, workspace = this.workspace): ReturnType<SessionStore["listRecent"]> {
-    return this.sessionStore.listRecent(Math.max(limit * 4, limit))
-      .filter((session) => this.workspaceForSession(session.session_id) === workspace)
-      .slice(0, limit);
+    return listRecentSessionsForWorkspaceImpl(this as unknown as RuntimeHost, limit, workspace);
   }
 
   listRecentAttemptsForWorkspace(limit = 20, workspace = this.workspace): ReturnType<RunAttemptStore["listRecent"]> {
-    return this.runAttemptStore.listRecent(Math.max(limit * 8, limit))
-      .filter((attempt) => this.workspaceForRecordSession(attempt.session_id, attempt.workspace_path) === workspace)
-      .slice(0, limit);
+    return listRecentAttemptsForWorkspaceImpl(this as unknown as RuntimeHost, limit, workspace);
   }
 
   listRecentLeasesForWorkspace(limit = 20, workspace = this.workspace): ReturnType<WorkspaceLeaseStore["listRecent"]> {
-    return this.workspaceLeaseStore.listRecent(Math.max(limit * 4, limit))
-      .filter((lease) => lease.workspace_path === workspace)
-      .slice(0, limit);
+    return listRecentLeasesForWorkspaceImpl(this as unknown as RuntimeHost, limit, workspace);
   }
 
   listRecentBlackboardForWorkspace(limit = 20, workspace = this.workspace): BlackboardEntry[] {
-    return this.blackboardStore.listRecent(Math.max(limit * 8, limit))
-      .filter((entry) => this.workspaceForRecordSession(entry.session_id) === workspace)
-      .slice(0, limit);
+    return listRecentBlackboardForWorkspaceImpl(this as unknown as RuntimeHost, limit, workspace);
   }
 
   listRecentApprovalsForWorkspace(limit = 20, workspace = this.workspace): ApprovalRecord[] {
-    return this.approvalStore.list(undefined, Math.max(limit * 8, limit))
-      .filter((approval) => approval.session_id ? this.workspaceForRecordSession(approval.session_id) === workspace : false)
-      .slice(0, limit);
+    return listRecentApprovalsForWorkspaceImpl(this as unknown as RuntimeHost, limit, workspace);
   }
 
   sessionFamilyRootSessionId(sessionId: string): string {
@@ -469,46 +382,31 @@ export class SwarmRuntime {
   }
 
   listRecentWorkersForWorkspace(limit = 20, workspace = this.workspace): WorkerRecord[] {
-    return this.workerStateStore.listRecent(Math.max(limit * 8, limit))
-      .filter((worker) => this.workspaceForRecordSession(worker.parent_session_id) === workspace)
-      .slice(0, limit);
+    return listRecentWorkersForWorkspaceImpl(this as unknown as RuntimeHost, limit, workspace);
   }
 
   listRecentHandoffsForWorkspace(limit = 20, workspace = this.workspace): HandoffSessionRecord[] {
-    return this.handoffStore.listRecent(Math.max(limit * 8, limit))
-      .filter((handoff) => this.workspaceForRecordSession(handoff.parent_session_id) === workspace)
-      .slice(0, limit);
+    return listRecentHandoffsForWorkspaceImpl(this as unknown as RuntimeHost, limit, workspace);
   }
 
   getWorkspaceContractSnapshot(limit = 20, workspace = this.workspace): WorkContractSnapshot {
-    return buildWorkContractSnapshot({
-      workers: this.listRecentWorkersForWorkspace(limit, workspace),
-      handoffs: this.listRecentHandoffsForWorkspace(limit, workspace)
-    });
+    return getWorkspaceContractSnapshotImpl(this as unknown as RuntimeHost, limit, workspace);
   }
 
   listWorkerContracts(parentSessionId?: string, limit = 20): WorkContractWorker[] {
-    const workers = parentSessionId
-      ? this.workerStateStore.listByParent(parentSessionId)
-      : this.workerStateStore.listRecent(limit);
-    return workers.map((worker) => buildWorkContractWorker(worker));
+    return listWorkerContractsImpl(this as unknown as RuntimeHost, parentSessionId, limit);
   }
 
   getWorkerContract(workerId: string): WorkContractWorker | undefined {
-    const worker = this.workerStateStore.get(workerId);
-    return worker ? buildWorkContractWorker(worker) : undefined;
+    return getWorkerContractImpl(this as unknown as RuntimeHost, workerId);
   }
 
   listHandoffContracts(parentSessionId?: string, limit = 20): WorkContractHandoff[] {
-    const handoffs = parentSessionId
-      ? this.handoffStore.listByParent(parentSessionId)
-      : this.handoffStore.listRecent(limit);
-    return handoffs.map((handoff) => buildWorkContractHandoff(handoff));
+    return listHandoffContractsImpl(this as unknown as RuntimeHost, parentSessionId, limit);
   }
 
   getHandoffContract(handoffId: string): WorkContractHandoff | undefined {
-    const handoff = this.handoffStore.get(handoffId);
-    return handoff ? buildWorkContractHandoff(handoff) : undefined;
+    return getHandoffContractImpl(this as unknown as RuntimeHost, handoffId);
   }
 
   getCapability(id: string): Promise<CapabilityDescriptor | undefined> {
@@ -650,15 +548,11 @@ export class SwarmRuntime {
   }
 
   listBlackboardEntries(sessionId?: string, query: { type?: BlackboardEntry["type"]; tag?: string; keyPrefix?: string; taskId?: string; agentId?: string } = {}): BlackboardEntry[] {
-    if (!sessionId) {
-      return this.listRecentBlackboardForWorkspace(80).filter((entry) => blackboardEntryMatches(entry, query));
-    }
-    return this.blackboardStore.query(sessionId, query);
+    return listBlackboardEntriesImpl(this as unknown as RuntimeHost, sessionId, query);
   }
 
   listWorkspaceChanges(sessionId?: string): BlackboardEntry[] {
-    const entries = sessionId ? this.blackboardStore.query(sessionId, { tag: "workspace-change" }) : this.listRecentBlackboardForWorkspace(100);
-    return entries.filter((entry) => (entry.tags ?? []).includes("workspace-change"));
+    return listWorkspaceChangesImpl(this as unknown as RuntimeHost, sessionId);
   }
 
   getTaskGraph(sessionId: string): TaskGraph {
@@ -717,14 +611,7 @@ export class SwarmRuntime {
     return invokeAgentImpl(this as unknown as RuntimeHost, request);
   }
 
-  private dispatchWorkerOwnershipAssignment(input: {
-    worker: WorkerRecord;
-    spec: AgentSpec;
-    request: AgentInvocationRequest;
-    decision: AgentSpawnDecision;
-    taskPacket: AgentTaskPacket;
-    handoffId?: string;
-  }): Promise<WorkerOwnershipProtocol> {
+  private dispatchWorkerOwnershipAssignment(input: Parameters<typeof dispatchWorkerOwnershipAssignmentImpl>[1]): Promise<WorkerOwnershipProtocol> {
     return dispatchWorkerOwnershipAssignmentImpl(this as unknown as RuntimeHost, input);
   }
 
@@ -745,34 +632,15 @@ export class SwarmRuntime {
   }
 
   private workspaceForSession(sessionId: string): string {
-    const override = this.sessionWorkspaceOverrides.get(sessionId);
-    if (override) {
-      return override;
-    }
-    const row = this.sessionStore.get(sessionId);
-    const lease = row?.workspace_lease_id
-      ? this.workspaceLeaseStore.get(row.workspace_lease_id)
-      : this.workspaceLeaseStore.getBySession(sessionId);
-    return lease?.workspace_path ?? this.workspace;
+    return workspaceForSessionImpl(this as unknown as RuntimeHost, sessionId);
   }
 
-  private compactWorkerResultForParent(input: {
-    parentSessionId: string;
-    workerId: string;
-    workerSessionId: string;
-    specId: string;
-    status: string;
-    content: string;
-    outcome?: SessionOutcome;
-  }): Promise<{ summary: string; content: string; outputRef: string }> {
+  private compactWorkerResultForParent(input: Parameters<typeof compactWorkerResultForParentImpl>[1]): Promise<{ summary: string; content: string; outputRef: string }> {
     return compactWorkerResultForParentImpl(this as unknown as RuntimeHost, input);
   }
 
   private workspaceForRecordSession(sessionId: string | undefined, persistedWorkspace?: string): string {
-    if (persistedWorkspace) {
-      return persistedWorkspace;
-    }
-    return sessionId ? this.workspaceForSession(sessionId) : this.workspace;
+    return workspaceForRecordSessionImpl(this as unknown as RuntimeHost, sessionId, persistedWorkspace);
   }
 
   private renderDurableContextForSession(sessionId: string, budget: Partial<SessionContextBudget> = {}): string {
@@ -804,20 +672,7 @@ export class SwarmRuntime {
     });
   }
 
-  private recordAgentMemoryFromWorkerResult(input: {
-    actorId: string;
-    sessionId: string;
-    parentSessionId: string;
-    taskId: string;
-    sourceEnvelopeId: string;
-    correlationId?: string;
-    status: string;
-    summary: string;
-    content: string;
-    capability: string;
-    specId: string;
-    outcome?: SessionOutcome;
-  }): void {
+  private recordAgentMemoryFromWorkerResult(input: Parameters<typeof recordAgentMemoryFromWorkerResultImpl>[1]): void {
     return recordAgentMemoryFromWorkerResultImpl(this as unknown as RuntimeHost, input);
   }
 
@@ -904,14 +759,7 @@ export class SwarmRuntime {
     return normalizeReviewResultImpl(this as unknown as RuntimeHost, tool, sessionId);
   }
 
-  private writeBlackboardEvidence(sessionId: string, input: {
-      key: string;
-      type: BlackboardEntry["type"];
-      value: unknown;
-      tags: string[];
-      created_by: BlackboardEntry["created_by"];
-      task_id?: string;
-    }): BlackboardEntry {
+  private writeBlackboardEvidence(sessionId: string, input: Parameters<typeof writeBlackboardEvidenceImpl>[2]): BlackboardEntry {
     return writeBlackboardEvidenceImpl(this as unknown as RuntimeHost, sessionId, input);
   }
 

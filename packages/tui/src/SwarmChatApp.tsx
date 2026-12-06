@@ -9,7 +9,7 @@ import { handleMainUseInput, handleViewInputImpl, handleTicketsPaneInputImpl, ha
 import { submitObjectiveImpl, executePendingPlanImpl, advanceOnboardImpl, saveOnboardingImpl, handleSlashCommandImpl, runPluginSlashCommandImpl, runCustomSlashCommandImpl, executeSlashToolImpl, renderTaskDetailImpl, openStatusItemImpl } from "./app/session-actions.js";
 import { resolve } from "node:path";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Text, useApp, useInput, useStdout } from "@swarm/tui-renderer";
+import { useApp, useInput, useStdout } from "@swarm/tui-renderer";
 import { ensureSwarmHome, loadSwarmSettings } from "@swarm/config";
 import { OpenAIProvider } from "@swarm/providers";
 import { SwarmRuntime } from "@swarm/runtime";
@@ -23,40 +23,31 @@ import type { WorkerRecord } from "@swarm/storage";
 import type { HandoffSessionRecord } from "@swarm/storage";
 import "@swarm/superagent/directory";
 import { SymphonyDaemonManager, type SymphonyDaemonRecord } from "@swarm/symphony";
-import { mainPaneLabels, type MainPaneId } from "./main-panes.js";
-import { ChatCommandCandidates, ChatInputArea, emptyChatCompletionState, type ChatCompletionState, type ChatInputTelemetryEvent } from "./ChatInputArea.js";
+import { type MainPaneId } from "./main-panes.js";
+import { emptyChatCompletionState, type ChatCompletionState, type ChatInputTelemetryEvent } from "./ChatInputArea.js";
 import { createChatInputControllerState, type ChatInputControllerState } from "./chat-input-controller.js";
 import { emptyIdlePaneSnapshot, idlePaneSnapshotSignature, readIdlePaneSnapshot, symphonyDaemonRecordsSignature, type IdlePaneSnapshot } from "./idle-pane-snapshot.js";
 import { messageToActionRow, renderActionRowDetail, type TuiActionRow } from "./action-log.js";
 import type { TuiWorkState } from "./work-state.js";
-import { ActionLog } from "./components/ActionLog.js";
 import { ApprovalOverlay, approvalCardRows, approvalExpandedRows, type ApprovalOverlayDecision } from "./components/ApprovalOverlay.js";
 import { PlanApprovalOverlay } from "./components/PlanApprovalOverlay.js";
-import { ConversationFirstPane } from "./components/ConversationFirstPane.js";
-import { ConversationFullscreenLayout, ConversationStatusLine } from "./components/ConversationFullscreenLayout.js";
-import { ConversationHeader } from "./components/ConversationHeader.js";
-import { StatusLine } from "./components/StatusLine.js";
-import { buildStatusLine, type StatusItemId } from "./status-line.js";
+import { type StatusItemId } from "./status-line.js";
 import { usageStatus } from "./usage-view.js";
-import { TicketsPane } from "./components/TicketsPane.js";
-import { ViewFrame, viewBodyRows } from "./components/ViewFrame.js";
+import { viewBodyRows } from "./components/ViewFrame.js";
 import { TuiTickets, type TicketSnapshot } from "./tickets/controller.js";
 import { TuiMesh } from "./mesh-commands.js";
-import { paneOrder, ticketsPillValue } from "./tickets/view-model.js";
-import { visualTokenColor } from "./theme.js";
 import { appendTranscriptMessage, applyRuntimeEventToTranscript } from "./conversation-transcript.js";
-import { conversationBottomStatusRows, conversationPromptRows, conversationBottomRows as conversationBottomRowsForTerminal, conversationInputCapacity, conversationRenderedLineCount, conversationViewportAfterAppend, detailTitleForSource, fullscreenConversationRows, resetConversationViewport, tuiFocusTransitionForInput, resolveTuiDensity, type TuiDensityPreference, type ConversationViewportState, type TuiFocusTransitionDecision } from "./conversation-layout.js";
+import { conversationBottomStatusRows, conversationPromptRows, conversationBottomRows as conversationBottomRowsForTerminal, conversationInputCapacity, conversationRenderedLineCount, conversationViewportAfterAppend, fullscreenConversationRows, resetConversationViewport, tuiFocusTransitionForInput, resolveTuiDensity, type TuiDensityPreference, type ConversationViewportState, type TuiFocusTransitionDecision } from "./conversation-layout.js";
 import { type PluginRecord } from "@swarm/tooling/extensions";
 import { type CustomCommandRecord } from "@swarm/tooling/extensions";
 import { getGlobalLspManager, type LspStatusReport } from "@swarm/tooling/lsp";
 import { buildTranscriptSearchIndex, closeTranscriptSearch, createTranscriptSearchState, currentTranscriptSearchMatch, refreshTranscriptSearch, updateTranscriptSearch, type TranscriptSearchState } from "./transcript-search.js";
-import { appendDetailShortcut, KEYS_VIEW } from "./shortcuts.js";
+import { appendDetailShortcut } from "./shortcuts.js";
 import { createMessageCursorState, messageCursorReducer, selectedConversationMessage, type MessageCursorState } from "./message-folding.js";
-import { displayWidth } from "@swarm/tui-renderer";
 import { type ChatMessage, CONVERSATION_HEADER_ROWS, LOOP_ACTIVITY_TIMELINE_LIMIT, type LoopActivityState, type OnboardState, type Props, type RouteState, type SlashCommandResult, type ToolResultState } from "./app/types.js";
-import { approvalSessionRuleKey, createChatSessionId, createOnboardState, customSlashCommandCandidates, detailPreview, displayWorkspace, formatConversationActivityLine, headerModeSpans, mergeWorkerRecords, pluginSlashCommandCandidates, renderConversationMessageDetail, routeStateFromControllerEvent, runtimeAgentLabel, safeSwarmSurface, safeWorkSnapshot, shouldOfferAiDetail, workerListLines } from "./app/helpers.js";
+import { approvalSessionRuleKey, createChatSessionId, createOnboardState, customSlashCommandCandidates, detailPreview, pluginSlashCommandCandidates, renderConversationMessageDetail, routeStateFromControllerEvent, runtimeAgentLabel, safeSwarmSurface, safeWorkSnapshot, shouldOfferAiDetail, workerListLines } from "./app/helpers.js";
 import { formatKernelStatusView, formatLspStatusReport, lspStatusReportSignature } from "./app/formatters.js";
-import { IdleKernelView, OnboardView } from "./app/idle-views.js";
+import { ChatPaneView, DetailOverlayView, KeysOverlayView, OnboardScreenView, SecondaryPaneView, TicketsScreenView } from "./app/app-views.js";
 
 export type { CompactIdleRowData } from "./app/types.js";
 export { headerModeSpans } from "./app/helpers.js";
@@ -743,76 +734,45 @@ export function SwarmChatApp({ forceOnboarding = false }: Props): React.ReactEle
   const decisionCardRows = decisionCard ? conversationBottomRows() : undefined;
 
   if (detailOpen) {
-    const lines = (latestDetail || "No detail output yet.").split(/\r?\n/u);
-    const bodyRows = viewBodyRows(terminalRows, decisionCardRows);
-    const first = Math.min(detailScroll + 1, lines.length);
-    const last = Math.min(detailScroll + bodyRows, lines.length);
     return (
-      <ViewFrame
-        title={detailTitleForSource(latestDetailSource === "none" ? undefined : latestDetailSource)}
-        summary={`lines ${first}-${last} of ${lines.length}${lastSessionId ? ` · ${lastSessionId}` : ""}`}
-        columns={terminalColumns}
-        height={terminalRows}
-        keys="↑↓ scroll · PgUp/PgDn page · Esc back"
-        bottom={decisionCard}
-        bottomRows={decisionCardRows}
-      >
-        {lines.slice(detailScroll, detailScroll + bodyRows).map((line, index) => (
-          <Text key={`${detailScroll + index}`} wrap="truncate" color={visualTokenColor("text.primary")}>{line || " "}</Text>
-        ))}
-      </ViewFrame>
+      <DetailOverlayView
+        latestDetail={latestDetail}
+        latestDetailSource={latestDetailSource}
+        detailScroll={detailScroll}
+        lastSessionId={lastSessionId}
+        terminalColumns={terminalColumns}
+        terminalRows={terminalRows}
+        decisionCard={decisionCard}
+        decisionCardRows={decisionCardRows}
+      />
     );
   }
 
   if (keysOpen) {
-    const keyWidth = Math.max(...KEYS_VIEW.flatMap((group) => group.keys.map(([keys]) => displayWidth(keys)))) + 2;
-    const lines = KEYS_VIEW.flatMap((group, index) => [
-      ...(index ? [{ kind: "blank" as const, text: "" }] : []),
-      { kind: "where" as const, text: group.where },
-      ...group.keys.map(([keys, does]) => ({ kind: "key" as const, text: `${keys}${" ".repeat(Math.max(1, keyWidth - displayWidth(keys)))}${does}` }))
-    ]);
     return (
-      <ViewFrame
-        title="Keys"
-        columns={terminalColumns}
-        height={terminalRows}
-        keys="Esc back"
-        bottom={decisionCard}
-        bottomRows={decisionCardRows}
-      >
-        {lines.slice(0, viewBodyRows(terminalRows, decisionCardRows)).map((line, index) => (
-          <Text
-            key={`keys:${index}`}
-            wrap="truncate"
-            bold={line.kind === "where"}
-            color={visualTokenColor(line.kind === "where" ? "text.primary" : "text.muted")}
-          >
-            {line.kind === "key" ? `  ${line.text}` : line.text || " "}
-          </Text>
-        ))}
-      </ViewFrame>
+      <KeysOverlayView
+        terminalColumns={terminalColumns}
+        terminalRows={terminalRows}
+        decisionCard={decisionCard}
+        decisionCardRows={decisionCardRows}
+      />
     );
   }
 
   if (onboard.enabled) {
-    return (
-      <Box width={terminalColumns} height={terminalRows} flexDirection="column" overflow="hidden" paddingX={1}>
-        <OnboardView state={onboard} />
-      </Box>
-    );
+    return <OnboardScreenView terminalColumns={terminalColumns} terminalRows={terminalRows} onboard={onboard} />;
   }
 
   if (mainPane === "tickets") {
     return (
-      <TicketsPane
-        rows={paneOrder(ticketSnapshot?.rows ?? [])}
-        selected={ticketSelection}
-        columns={terminalColumns}
-        height={terminalRows}
-        summary={`${ticketsPillValue(ticketSnapshot?.status)}${ticketSnapshot?.unreachable?.length ? ` · ${ticketSnapshot.unreachable.join(", ")} unreachable` : ""}`}
+      <TicketsScreenView
+        ticketSnapshot={ticketSnapshot}
+        ticketSelection={ticketSelection}
+        terminalColumns={terminalColumns}
+        terminalRows={terminalRows}
         hosting={ticketsRef.current?.hosting() ?? false}
-        bottom={decisionCard}
-        bottomRows={decisionCardRows}
+        decisionCard={decisionCard}
+        decisionCardRows={decisionCardRows}
       />
     );
   }
@@ -820,154 +780,75 @@ export function SwarmChatApp({ forceOnboarding = false }: Props): React.ReactEle
   const latestSnapshot = runtime && lastSessionId ? safeWorkSnapshot(runtime, lastSessionId) : undefined;
   const swarmSurface = runtime ? safeSwarmSurface(runtime, 12) : undefined;
   const activeSearchMatch = currentTranscriptSearchMatch(transcriptSearch);
-  const statusLine = (promptEmpty: boolean) => buildStatusLine({
-    search: transcriptSearch.active
-      ? {
-        query: transcriptSearch.query.trim(),
-        position: !transcriptSearch.query.trim() ? undefined : transcriptSearch.matches.length
-          ? `${transcriptSearch.currentIndex + 1}/${transcriptSearch.matches.length}`
-          : "no matches"
-      }
-      : undefined,
-    budgetsReached: usageLine.budgetsReached,
-    approvalsWaiting: idlePaneSnapshot.approvals.filter((record) => record.status === "pending").length - (approval ? 1 : 0),
-    tickets: ticketSnapshot ? { needYou: ticketSnapshot.status.counts.person, working: ticketSnapshot.status.counts.working } : undefined,
-    spentToday: usageLine.spentToday,
-    promptEmpty,
-    transcriptFocus
-  });
-  const renderStatusLine = ({ promptEmpty }: { promptEmpty: boolean }) => (
-    <StatusLine {...statusLine(promptEmpty)} columns={terminalColumns} onItemClick={openStatusItem} />
-  );
-  const runningWorkerRecords = [...workers.values()].filter((worker) => worker.status === "running");
-  const runningWorkers = runningWorkerRecords.length;
-  const workerLines = busy && showActivityRail ? workerListLines(runningWorkerRecords) : [];
-  const activityRows = 1 + workerLines.length;
-  const activityLine = busy ? (
-    <Box flexDirection="column" width="100%">
-      {workerLines.map((line, index) => (
-        <Text key={`worker:${index}`} wrap="truncate" color={visualTokenColor("text.muted")}>{line}</Text>
-      ))}
-      <ConversationStatusLine
-      message={loopActivityTimeline.at(-1) ? formatConversationActivityLine(loopActivityTimeline.at(-1)!) : "Starting"}
-      motionFrame={shouldAnimate ? motionTick : undefined}
-      elapsedMs={busySinceRef.current ? Date.now() - busySinceRef.current : undefined}
-      extra={[runningWorkers ? `${runningWorkers} worker${runningWorkers === 1 ? "" : "s"} (Ctrl+R)` : "", "Ctrl+C interrupts"].filter(Boolean).join(" · ")}
-    />
-    </Box>
-  ) : undefined;
   if (mainPane === "chat") {
     const bottomRows = conversationBottomRows();
-    const conversationRows = fullscreenConversationRows(terminalRows - CONVERSATION_HEADER_ROWS, bottomRows);
     const inputCapacity = chatInputCapacity();
-    const bottom = decisionCard ?? (
-      <ChatInputArea
-        onSubmit={submitObjective}
-        onCompletionRowsChange={setCompletionRows}
-        onCompletionStateChange={setChatCompletion}
-        controllerStateRef={chatInputState}
-        extraCommands={extensionCommandCandidates}
-        activity={activityLine}
-        activityRows={activityRows}
-        status={renderStatusLine}
-        inputActive={!transcriptFocus && !transcriptSearch.active}
-        yieldKey={(character, key, value) => value.length === 0 && !key.ctrl && !key.meta && (character === "?" || Boolean(key.escape))}
-        onInputTelemetry={logTuiInputTelemetry}
-        completionPlacement="overlay"
-        maxRows={bottomRows}
-        maxInputRows={inputCapacity.maxInputRows}
-        columns={terminalColumns}
-      />
-    );
-    const completionOverlay = !approval && !pendingPlan && chatCompletion.candidates.length > 0
-      ? (
-        <ChatCommandCandidates
-          candidates={chatCompletion.candidates}
-          selectedIndex={chatCompletion.selectedIndex}
-          maxRows={chatCompletionOverlayRows(terminalRows, bottomRows)}
-          columns={terminalColumns}
-          overlay
-        />
-      )
-      : undefined;
     return (
-      <ConversationFullscreenLayout
-        columns={terminalColumns}
-        rows={terminalRows}
+      <ChatPaneView
+        terminalColumns={terminalColumns}
+        terminalRows={terminalRows}
         bottomRows={bottomRows}
-        headerRows={CONVERSATION_HEADER_ROWS}
-        header={
-          <ConversationHeader
-            columns={terminalColumns}
-            model={settingsSnapshot.models.worker || settingsSnapshot.models.planner || "no model"}
-            workspace={displayWorkspace(process.cwd())}
-            right={headerModeSpans({ runMode, permissionMode: settingsSnapshot.permissions.defaultMode, sandboxMode: runSandboxMode })}
-          />
-        }
-        completionOverlay={completionOverlay}
+        maxInputRows={inputCapacity.maxInputRows}
         completionOverlayRows={chatCompletionOverlayRows(terminalRows, bottomRows)}
-        scrollable={
-          <ConversationFirstPane
-            messages={messages}
-            rows={conversationRows}
-            columns={conversationTextColumns()}
-            scrollOffset={conversationViewport.scrollOffset}
-            newMessageCount={conversationViewport.newMessageCount}
-            unseenStartIndex={conversationViewport.unseenStartIndex}
-            expandedMessageKeys={messageCursor.expandedKeys}
-            selectedMessageIndex={messageCursor.selectedIndex}
-            searchMatchMessageIndex={activeSearchMatch?.messageIndex}
-            searchMatchQuery={transcriptSearch.query}
-            workspace={displayWorkspace(process.cwd())}
-          />
-        }
-        bottom={bottom}
+        conversationTextColumns={conversationTextColumns()}
+        model={settingsSnapshot.models.worker || settingsSnapshot.models.planner || "no model"}
+        runMode={runMode}
+        permissionMode={settingsSnapshot.permissions.defaultMode}
+        runSandboxMode={runSandboxMode}
+        messages={messages}
+        conversationViewport={conversationViewport}
+        messageCursor={messageCursor}
+        activeSearchMatchMessageIndex={activeSearchMatch?.messageIndex}
+        transcriptSearch={transcriptSearch}
+        usageLine={usageLine}
+        approvalsWaiting={idlePaneSnapshot.approvals.filter((record) => record.status === "pending").length - (approval ? 1 : 0)}
+        ticketSnapshot={ticketSnapshot}
+        transcriptFocus={transcriptFocus}
+        openStatusItem={openStatusItem}
+        workers={workers}
+        busy={busy}
+        showActivityRail={showActivityRail}
+        loopActivityTimeline={loopActivityTimeline}
+        shouldAnimate={shouldAnimate}
+        motionTick={motionTick}
+        busySince={busySinceRef.current}
+        decisionCard={decisionCard}
+        showCompletionOverlay={!approval && !pendingPlan && chatCompletion.candidates.length > 0}
+        chatCompletion={chatCompletion}
+        submitObjective={submitObjective}
+        setCompletionRows={setCompletionRows}
+        setChatCompletion={setChatCompletion}
+        chatInputState={chatInputState}
+        extensionCommandCandidates={extensionCommandCandidates}
+        logTuiInputTelemetry={logTuiInputTelemetry}
       />
     );
   }
-  const viewBody = viewBodyRows(terminalRows, decisionCardRows);
   return (
-    <ViewFrame
-      title={mainPaneLabels[mainPane]}
-      summary={mainPane === "log" ? `${actionLogRows.length} actions` : lastSessionId ? `session ${lastSessionId}` : undefined}
-      columns={terminalColumns}
-      height={terminalRows}
-      keys={mainPane === "log" ? "↑↓ select · Enter details · PgUp/PgDn page · Esc back · / command" : "Esc back · / command"}
-      bottom={decisionCard}
-      bottomRows={decisionCardRows}
-    >
-      {mainPane === "log" ? (
-        <ActionLog
-          rows={actionLogRows}
-          height={viewBody}
-          columns={terminalColumns - 2}
-          scrollOffset={actionLogScrollOffset}
-          onScrollOffsetChange={setActionLogScrollOffset}
-          motionFrame={shouldAnimate ? motionTick : undefined}
-          selectedIndex={selectedActionIndex}
-          header={false}
-        />
-      ) : (
-        <IdleKernelView
-          pane={mainPane}
-          rows={viewBody}
-          columns={terminalColumns - 2}
-          messages={messages.slice(-4)}
-          toolOutputs={toolResults.slice(-4)}
-          sessions={idlePaneSnapshot.sessions}
-          attempts={idlePaneSnapshot.attempts}
-          leases={idlePaneSnapshot.leases}
-          approvals={idlePaneSnapshot.approvals}
-          workers={mergeWorkerRecords(workers, idlePaneSnapshot.workers, 6)}
-          blackboard={idlePaneSnapshot.blackboard}
-          swarmSurface={swarmSurface}
-          symphonyDaemons={symphonyDaemons.slice(0, 4)}
-          lastSessionId={lastSessionId}
-          lastRoute={lastRoute}
-          lastSnapshot={latestSnapshot}
-          work={{ taskStates, taskCompleted, taskTotal }}
-        />
-      )}
-    </ViewFrame>
+    <SecondaryPaneView
+      mainPane={mainPane}
+      terminalColumns={terminalColumns}
+      terminalRows={terminalRows}
+      decisionCard={decisionCard}
+      decisionCardRows={decisionCardRows}
+      actionLogRows={actionLogRows}
+      actionLogScrollOffset={actionLogScrollOffset}
+      setActionLogScrollOffset={setActionLogScrollOffset}
+      shouldAnimate={shouldAnimate}
+      motionTick={motionTick}
+      selectedActionIndex={selectedActionIndex}
+      messages={messages}
+      toolResults={toolResults}
+      idlePaneSnapshot={idlePaneSnapshot}
+      workers={workers}
+      swarmSurface={swarmSurface}
+      symphonyDaemons={symphonyDaemons}
+      lastSessionId={lastSessionId}
+      lastRoute={lastRoute}
+      latestSnapshot={latestSnapshot}
+      taskStates={taskStates}
+      taskCompleted={taskCompleted}
+      taskTotal={taskTotal}
+    />
   );
 }
