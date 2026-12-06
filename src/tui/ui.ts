@@ -35,11 +35,13 @@ export type TuiRenderInstance = {
   waitUntilExit(): Promise<void>;
 };
 
+/** @deprecated DOM renderer is the only renderer; retained for facade compatibility. */
 export function resolveTuiRendererMode(input: string | undefined = process.env.SWARM_TUI_RENDERER): TuiRendererMode {
   void input;
   return "dom-renderer";
 }
 
+/** @deprecated DOM renderer is the only renderer; retained for facade compatibility. */
 export function withTuiRendererMode<T>(mode: TuiRendererModeInput, run: () => T): T {
   void mode;
   return run();

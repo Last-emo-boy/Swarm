@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Box, Text, resolveTuiRendererMode, useInput } from "./ui.js";
+import { Box, Text, useInput } from "./ui.js";
 import {
   applyChatInputKey,
   CHAT_INPUT_COMPLETION_VISIBLE_ROWS,
@@ -97,9 +97,8 @@ export function ChatInputArea({
   const commandCandidates = chatInputCompletionCandidates(controllerState.current, completionOptions);
   const selectedCompletionIndex = selectedChatInputCompletionIndex(controllerState.current, completionOptions);
   const completionSignature = completionStateSignature(commandCandidates, selectedCompletionIndex);
-  const domRendererActive = resolveTuiRendererMode() === "dom-renderer";
   const [domFocused, setDomFocused] = useState(false);
-  const promptFocused = inputActive && (!domRendererActive || domFocused);
+  const promptFocused = inputActive && domFocused;
   const promptTone = promptFocused ? visualTokenColor("brand.focus") : visualTokenColor("surface.line");
 
   function handlePromptInput(character: string | undefined, key: ChatInputKey): boolean {
@@ -123,7 +122,7 @@ export function ChatInputArea({
       changed,
       submitted: Boolean(result.submit),
       completionOpen: commandCandidates.length > 0,
-      source: domRendererActive ? "dom-renderer" : "hook"
+      source: "dom-renderer"
     });
     if (result.submit) {
       void onSubmit(result.submit);
@@ -131,18 +130,16 @@ export function ChatInputArea({
     return true;
   }
 
-  const rendererInputProps = domRendererActive
-    ? ({
-      focusable: inputActive,
-      onFocus: () => setDomFocused(true),
-      onBlur: () => setDomFocused(false),
-      onKeydown: (event: { input?: string; key?: ChatInputKey; preventDefault: () => void }) => {
-        if (handlePromptInput(event.input, event.key ?? {})) {
-          event.preventDefault();
-        }
+  const rendererInputProps: Record<string, unknown> = {
+    focusable: inputActive,
+    onFocus: () => setDomFocused(true),
+    onBlur: () => setDomFocused(false),
+    onKeydown: (event: { input?: string; key?: ChatInputKey; preventDefault: () => void }) => {
+      if (handlePromptInput(event.input, event.key ?? {})) {
+        event.preventDefault();
       }
-    } as never)
-    : {};
+    }
+  };
 
   useEffect(() => {
     onCompletionRowsChange(bottomExtraRows);

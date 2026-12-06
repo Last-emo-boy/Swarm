@@ -1,5 +1,5 @@
 import React from "react";
-import { Box, Text, resolveTuiRendererMode } from "../ui.js";
+import { Box, Text } from "../ui.js";
 import type { ToolApprovalRequest } from "../../tools/types.js";
 import { approvalInputDecision, type ApprovalInputKey } from "../approval-input.js";
 import { approvalRiskToken, compactValue, visualTokenColor, type TuiVisualToken } from "../theme.js";
@@ -29,7 +29,7 @@ export function ApprovalOverlay(props: {
 }): React.ReactElement {
   const request = props.request;
   const card = approvalCardModel(request);
-  const rendererInputProps = resolveTuiRendererMode() === "dom-renderer" && props.onDecision
+  const rendererInputProps = props.onDecision
     ? ({
       focusable: true,
       onKeydown: (event: { input?: string; key?: ApprovalInputKey; preventDefault: () => void }) => {
