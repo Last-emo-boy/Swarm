@@ -1,8 +1,101 @@
-import { defaultModelListProtocol, deriveModelListURL, expandEnv, expandPath, isObject, normalizeMcpToolRiskOverrides, normalizeModelRef, nullablePositiveInteger, positiveInteger, positiveIntegerOrUndefined } from "../settings.js";
+import { join } from "node:path";
+import { defaultModelListProtocol, deriveModelListURL, expandEnv, expandPath, getSwarmPaths, isObject, normalizeMcpToolRiskOverrides, normalizeModelRef, nullablePositiveInteger, positiveInteger, positiveIntegerOrUndefined } from "./helpers.js";
 import { type BudgetCap, type McpServerSettings, MODEL_MAX_OUTPUT_TOKENS_UPPER_LIMIT, type ModelPrice, type ProviderDefinition, type SwarmSettings, type UsageSettings } from "./types.js";
-import { defaultSwarmSettings } from "./io.js";
-import { shellAutoBackgroundMs } from "./model-selection.js";
 import { defaultProviderRegistry } from "./providers-catalog.js";
+
+export function defaultSwarmSettings(paths = getSwarmPaths()): SwarmSettings {
+  return {
+    version: 1,
+    models: {
+      defaultProvider: "",
+      planner: "",
+      worker: "",
+      aggregator: "",
+      apiKeyEnv: "",
+      maxOutputTokens: null
+    },
+    providers: defaultProviderRegistry(),
+    enabledProviders: [],
+    disabledProviders: [],
+    runtime: {
+      maxAgents: 8,
+      maxParallelTasks: 3,
+      taskTimeoutMs: 120_000,
+      databasePath: join(paths.stateDir, "swarm.db"),
+      projectArtifactDir: ".swarm/artifacts"
+    },
+    tools: {
+      webSearch: true,
+      directWrite: true
+    },
+    permissions: {
+      defaultMode: "ask",
+      allow: ["Read(**)", "LS(**)", "Grep(**)", "Glob(**)", "Stat(**)", "WebSearch(*)"],
+      ask: [
+        "Write(**)",
+        "Edit(**)",
+        "Bash(*)",
+        "WebFetch(*)",
+        "CodeTest(*)",
+        "CodeLint(*)",
+        "CodeBuild(*)",
+        "GitBranch(*)",
+        "GitShow(*)",
+        "PackageInstall(*)",
+        "Exec(*)",
+        "Agent(*)"
+      ],
+      deny: [
+        "Read(.env)",
+        "Read(.env.*)",
+        "Read(secrets/**)",
+        "Read(config/credentials.json)",
+        "Read(**/.swarm/config.json)"
+      ],
+      additionalDirectories: []
+    },
+    ui: {
+      theme: "default"
+    },
+    telemetry: {
+      enabled: false
+    },
+    extensions: {
+      capabilities: {
+        disabled: [],
+        hiddenFromModel: []
+      },
+      skills: {
+        enabled: true,
+        loadProjectSkills: "trustedWorkspaces",
+        roots: [],
+        maxSkills: 100
+      },
+      commands: {
+        enabled: true,
+        loadProjectCommands: "trustedWorkspaces",
+        roots: [],
+        maxCommands: 100
+      },
+      mcp: {
+        enabled: false,
+        exposeGatewayServer: false,
+        servers: {}
+      },
+      plugins: {
+        enabled: true,
+        loadProjectPlugins: "trustedWorkspaces",
+        roots: [],
+        disabled: [],
+        maxPlugins: 100
+      }
+    },
+    usage: {
+      prices: {},
+      budgets: { providers: {}, harnesses: {} }
+    }
+  };
+}
 
 export function deepMerge(...values: unknown[]): unknown {
   const result: Record<string, unknown> = {};

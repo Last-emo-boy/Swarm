@@ -4,7 +4,7 @@ import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { executable } from "@swarm/protocol";
-import { type Harness, harnessIds, type HarnessProfile, harnessProfiles, resolveHarness } from "./harness.js";
+import { type Harness, harnessIds, type HarnessProfile, harnessProfiles, resolveHarness } from "./profiles.js";
 import { CHECK_TIMEOUT_MS, type Event, exec, HarnessSetupError, type HarnessStatus, type Prepared, STOP_GRACE_MS, TAIL_CHARS, type TurnEvents, type TurnLimits, type TurnOutcome, type TurnRequest } from "./shared.js";
 import { HARNESS_KINDS } from "./kinds.js";
 

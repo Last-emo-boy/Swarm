@@ -1,5 +1,3 @@
-import { codingLoopThinking, shellAutoBackgroundMs } from "./model-selection.js";
-
 export const MODEL_MAX_OUTPUT_TOKENS_DEFAULT = 32_000;
 
 export const MODEL_MAX_OUTPUT_TOKENS_UPPER_LIMIT = 128_000;

@@ -1,14 +1,14 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { defaultSwarmSettings, loadSwarmConfig, loadSwarmSettings, readJsonIfExists, saveSwarmConfig, saveSwarmSettings } from "./settings/io.js";
-import type { McpServerSettings, ModelListProtocol, PermissionMode, ProviderDefinition, ProviderModelInfo, ProviderProtocol, SwarmPaths, SwarmSettings } from "./settings/types.js";
-import { deepMerge, expandSettings, normalizeSwarmSettings } from "./settings/normalize.js";
+import { loadSwarmConfig, loadSwarmSettings, saveSwarmConfig, saveSwarmSettings } from "./settings/io.js";
+import type { PermissionMode, ProviderDefinition, ProviderModelInfo, SwarmSettings } from "./settings/types.js";
+import { expandSettings, normalizeSwarmSettings } from "./settings/normalize.js";
 import { assertSupportedModelSelection } from "./settings/model-selection.js";
+import { deriveModelListURL, normalizeClaudeMessagesURL, normalizeModelRef, normalizeProviderId, resolveExistingDirectory, resolvePathLike } from "./settings/helpers.js";
 
 export { MODEL_MAX_OUTPUT_TOKENS_DEFAULT, MODEL_MAX_OUTPUT_TOKENS_UPPER_LIMIT, type ExtensionSettings, type McpServerSettings, type SwarmSettings, type ModelPrice, type BudgetCap, type UsageSettings, type PermissionMode, type ProviderProtocol, type ModelListProtocol, type ProviderModelInfo, type ProviderDefinition, type SwarmConfig, type ProviderReadiness, type SwarmPaths } from "./settings/types.js";
 export { defaultProviderRegistry } from "./settings/providers-catalog.js";
-export { resolveModelRef, getProviderModels, providerKnowsModel, formatUnknownModelReason, formatModelReadinessProblems, getProviderApiKey, getModelReadiness, getSelectedModelReadiness, codingLoopThinking, shellAutoBackgroundMs } from "./settings/model-selection.js";
+export { resolveModelRef, getProviderModels, providerKnowsModel, formatUnknownModelReason, formatModelReadinessProblems, getProviderApiKey, getModelReadiness, getSelectedModelReadiness } from "./settings/model-selection.js";
+export { codingLoopThinking, shellAutoBackgroundMs } from "./settings/helpers.js";
 export { getSwarmPaths, defaultSwarmSettings, ensureSwarmHome, defaultSwarmConfig, loadSwarmConfig, saveSwarmConfig, saveSwarmSettings, loadSwarmSettings } from "./settings/io.js";
 
 export function setPrimaryApiKey(apiKey: string): void {
@@ -291,12 +291,6 @@ export function setCapabilityModelVisible(capabilityId: string, visible: boolean
   updateCapabilityListSetting(capabilityId, "hiddenFromModel", !visible);
 }
 
-function loadUserSwarmSettings(paths: SwarmPaths): SwarmSettings {
-  const defaults = defaultSwarmSettings(paths);
-  const userSettings = readJsonIfExists(paths.settingsPath);
-  return normalizeSwarmSettings(expandSettings(deepMerge(defaults, userSettings) as SwarmSettings));
-}
-
 function updateCapabilityListSetting(
   capabilityId: string,
   key: keyof SwarmSettings["extensions"]["capabilities"],
@@ -323,126 +317,4 @@ function updateCapabilityListSetting(
       }
     }
   });
-}
-
-export const STALE_ATOMIC_TEMP_FILE_AGE_MS = 5 * 60_000;
-
-export function readTextIfExists(path: string): string | undefined {
-  if (!existsSync(path)) {
-    return undefined;
-  }
-  return readFileSync(path, "utf8");
-}
-
-export function isRetryableAtomicWriteError(error: unknown): boolean {
-  if (typeof error !== "object" || error === null || !("code" in error)) {
-    return false;
-  }
-  const code = String((error as { code?: unknown }).code ?? "");
-  return code === "EPERM" || code === "EACCES" || code === "EBUSY";
-}
-
-export function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-export function normalizeMcpToolRiskOverrides(value: unknown): McpServerSettings["toolRiskOverrides"] {
-  if (!isObject(value)) {
-    return undefined;
-  }
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(([, risk]) => risk === "r0" || risk === "r1" || risk === "r2" || risk === "r3" || risk === "r4")
-  ) as McpServerSettings["toolRiskOverrides"];
-}
-
-export function positiveInteger(value: unknown, fallback: number): number {
-  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
-  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
-}
-
-export function nullablePositiveInteger(value: unknown, upperLimit: number): number | null {
-  if (value === null || value === undefined || value === "") {
-    return null;
-  }
-  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
-  if (!Number.isFinite(parsed) || parsed <= 0) {
-    return null;
-  }
-  return Math.min(Math.floor(parsed), upperLimit);
-}
-
-export function normalizeModelRef(model: string, defaultProvider: string): string {
-  const trimmed = model?.trim() ?? "";
-  if (!trimmed || trimmed.includes("/") || !defaultProvider.trim()) {
-    return trimmed;
-  }
-  return `${defaultProvider}/${trimmed}`;
-}
-
-function normalizeProviderId(id: string): string {
-  return id.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
-}
-
-export function expandPath(path: string): string {
-  const expanded = expandEnv(path);
-  if (expanded === "~") {
-    return homedir();
-  }
-  if (expanded.startsWith("~/") || expanded.startsWith("~\\")) {
-    return resolve(homedir(), expanded.slice(2));
-  }
-  return resolve(expanded);
-}
-
-function resolvePathLike(path: string): string {
-  return resolve(expandPath(path));
-}
-
-function resolveExistingDirectory(path: string, label: string): string {
-  const trimmed = path.trim();
-  if (!trimmed) {
-    throw new Error(`${label} path is required.`);
-  }
-  const resolved = resolvePathLike(trimmed);
-  const info = statSync(resolved);
-  if (!info.isDirectory()) {
-    throw new Error(`${label} must be an existing directory: ${path}`);
-  }
-  return resolved;
-}
-
-export function expandEnv(value: string): string {
-  return value.replace(/\$\{?([A-Z0-9_]+)\}?/gi, (_, name: string) => process.env[name] ?? "");
-}
-
-export function defaultModelListProtocol(protocol: ProviderProtocol): ModelListProtocol {
-  if (protocol === "anthropic-messages") {
-    return "anthropic";
-  }
-  if (protocol === "google-gemini") {
-    return "none";
-  }
-  return "openai";
-}
-
-export function deriveModelListURL(protocol: ProviderProtocol, baseURL: string): string | undefined {
-  const normalized = baseURL.trim().replace(/\/$/, "");
-  if (protocol === "anthropic-messages") {
-    return normalized.endsWith("/messages") ? normalized.slice(0, -"/messages".length) + "/models" : `${normalized}/models`;
-  }
-  if (protocol === "google-gemini") {
-    return undefined;
-  }
-  return `${normalized}/models`;
-}
-
-function normalizeClaudeMessagesURL(baseURL: string): string {
-  const normalized = baseURL.trim().replace(/\/$/, "");
-  return normalized.endsWith("/messages") ? normalized : `${normalized}/messages`;
-}
-
-export function positiveIntegerOrUndefined(value: unknown): number | undefined {
-  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
-  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : undefined;
 }

@@ -9,7 +9,57 @@ import { normalizeToolAction } from "../../tools/local-tools.js";
 import type { ToolApprovalRequest, ToolResult } from "@swarm/protocol";
 import { SKILL_ACTIVATE_CAPABILITY_ID } from "../skills.js";
 import type { CapabilityDescriptor } from "@swarm/protocol";
-import { type CapabilityInvokeOptions, capabilityStringMetadata, LONG_OUTPUT_PREVIEW_BYTES, LONG_OUTPUT_THRESHOLD_BYTES, participantIdForCapability, rollbackPlanForCapability, wildcardMatch } from "../broker.js";
+
+export type CapabilityInvokeOptions = {
+  taskId?: string;
+  title?: string;
+  allowDelegate?: boolean;
+  source?: "coding_loop" | "gateway" | "runtime";
+  writePolicy?: SandboxWritePolicy;
+  fileScope?: string[];
+};
+
+export const LONG_OUTPUT_THRESHOLD_BYTES = 32_000;
+
+export const LONG_OUTPUT_PREVIEW_BYTES = 18_000;
+
+export function rollbackPlanForCapability(capability: CapabilityDescriptor): string {
+  if (capability.kind === "local_tool") {
+    return "Use recorded tool output, workspace change audit, and git diff to revert any workspace changes.";
+  }
+  if (capability.kind === "mcp_tool") {
+    return "No automatic rollback is guaranteed for external MCP behavior; inspect provider output and audit records.";
+  }
+  if (capability.id === SKILL_ACTIVATE_CAPABILITY_ID) {
+    return "Start a new session or deactivate/avoid the skill in subsequent turns if the context is no longer desired.";
+  }
+  return "No automatic rollback is guaranteed; inspect audit and follow up with a corrective action.";
+}
+
+export function capabilityStringMetadata(capability: CapabilityDescriptor, key: string): string | undefined {
+  const value = capability.metadata?.[key];
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+export function participantIdForCapability(capability: CapabilityDescriptor): string {
+  if (capability.providerId.startsWith("mcp:")) {
+    return `capability:mcp:${capability.providerId.slice("mcp:".length)}`;
+  }
+  if (capability.providerId.startsWith("lsp:")) {
+    return `capability:lsp:${capability.providerId.slice("lsp:".length)}`;
+  }
+  if (capability.kind === "skill" && capability.id !== SKILL_ACTIVATE_CAPABILITY_ID) {
+    return `capability:skill:${capability.name}`;
+  }
+  return `capability:${capability.providerId}`;
+}
+
+export function wildcardMatch(value: string, pattern: string): boolean {
+  const source = pattern
+    .replace(/[\\^$+?.()|[\]{}]/g, "\\$&")
+    .replace(/\*/g, ".*");
+  return new RegExp(`^${source}$`).test(value);
+}
 
 export function taskContractForCapability(
   capability: CapabilityDescriptor,

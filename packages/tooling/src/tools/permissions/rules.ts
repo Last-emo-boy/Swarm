@@ -1,9 +1,12 @@
 import { basename, relative, resolve } from "node:path";
 import { homedir } from "node:os";
 import { defaultSwarmSettings, type PermissionMode, type SwarmSettings } from "@swarm/config";
-import type { ToolAction } from "@swarm/protocol";
+import { displayPath, resolveToolPath, type ToolAction } from "@swarm/protocol";
 import { isWriteLikeAction, riskClassForAction } from "./command-risk.js";
-import { displayPath, type PermissionMatchContext, resolveToolPath } from "../permissions.js";
+
+export type PermissionMatchContext = {
+  workspace?: string;
+};
 
 const DEFAULT_PERMISSION_ASK_RULES = new Set(defaultSwarmSettings().permissions.ask);
 

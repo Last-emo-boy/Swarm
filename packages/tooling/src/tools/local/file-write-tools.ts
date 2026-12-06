@@ -1,8 +1,8 @@
 import { cp, mkdir, readFile, rm, stat, writeFile, rename } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { assertReadableByDenyRules, displayPath, resolveReadablePath, resolveWritablePath } from "../permissions.js";
+import { displayPath, resolveReadablePath, resolveWritablePath } from "../permissions.js";
 import type { LocalToolContext, ToolAction, ToolResult, WorkspaceChangeMetadata } from "@swarm/protocol";
-import { hashText, readSnapshots, rememberReadSnapshot, snapshotKey } from "./file-read-tools.js";
+import { classifyFsError, fileTargetKind, hashText, invalidFileTargetResult, readSnapshots, rememberReadSnapshot, snapshotKey } from "./file-shared.js";
 import { recoverySuggestionForToolFailure } from "./shell-process-tools.js";
 
 const writeLocks = new Map<string, { holder: string; acquiredAt: string }>();
@@ -424,48 +424,6 @@ export async function editLocalFile(action: Extract<ToolAction, { type: "file.ed
   }
 }
 
-export function invalidFileTargetResult(
-  action: ToolAction["type"],
-  resolved: string,
-  requestedPath: string,
-  context: LocalToolContext,
-  targetType: string
-): ToolResult {
-  const path = displayPath(resolved, context.workspace);
-  return {
-    action,
-    status: "failed",
-    summary: `${action} target is a ${targetType}, not a file: ${path}`,
-    errors: [`target is a ${targetType}, not a file: ${path}`],
-    errorCode: "INVALID_INPUT",
-    retryable: false,
-    recoverable: action !== "file.read",
-    recoverySuggestion: invalidFileTargetRecovery(action),
-    data: {
-      path,
-      requestedPath,
-      targetType
-    }
-  };
-}
-
-function invalidFileTargetRecovery(action: ToolAction["type"]): string {
-  if (action === "file.read") {
-    return "Use file.list, file.glob, or file.grep to select a concrete file, then retry file.read with that file path.";
-  }
-  return `Use file.stat or file.list to inspect the target, then retry ${action} with a full file path including a filename.`;
-}
-
-export function fileTargetKind(info: Pick<Awaited<ReturnType<typeof stat>>, "isDirectory" | "isFile">): string {
-  if (info.isDirectory()) {
-    return "directory";
-  }
-  if (info.isFile()) {
-    return "file";
-  }
-  return "non-file";
-}
-
 export async function assertWritePrecondition(path: string, context: LocalToolContext): Promise<void> {
   const currentInfo = await stat(path).catch(() => undefined);
   if (!currentInfo?.isFile()) {
@@ -537,15 +495,6 @@ export function createWorkspaceChange(input: {
   };
 }
 
-export function permissionCheck(check: () => string): { allowed: boolean; reason?: string } {
-  try {
-    check();
-    return { allowed: true };
-  } catch (error) {
-    return { allowed: false, reason: error instanceof Error ? error.message : String(error) };
-  }
-}
-
 export function fsFailureResult(
   action: ToolAction["type"],
   resolved: string,
@@ -599,21 +548,4 @@ export function createSimpleDiff(path: string, before: string, after: string): s
     }
   }
   return lines.join("\n");
-}
-
-export function classifyFsError(error: NodeJS.ErrnoException | Error): string {
-  const code = "code" in error ? error.code : undefined;
-  if (code === "ENOENT") return "FS_NOT_FOUND";
-  if (code === "EACCES" || code === "EPERM") return "PERMISSION_DENIED";
-  if (code === "ENOTDIR" || code === "EISDIR") return "INVALID_INPUT";
-  return code ? `FS_${code}` : "TOOL_FAILED";
-}
-
-export function isPathDenied(path: string, context: LocalToolContext): boolean {
-  try {
-    assertReadableByDenyRules(path, context);
-    return false;
-  } catch {
-    return true;
-  }
 }

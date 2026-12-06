@@ -496,3 +496,7 @@ function trimPromptCacheDiagnostics(): void {
     promptCacheDiagnostics.delete(oldest);
   }
 }
+
+export function geminiCacheTtlSeconds(options?: PromptCacheOptions): number {
+  return promptCachePolicy({ options }).ttlSeconds;
+}

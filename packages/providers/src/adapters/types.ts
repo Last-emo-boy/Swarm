@@ -1,5 +1,4 @@
 import type { ProviderDefinition } from "@swarm/config";
-import { firstDynamicBlockIndex, promptCacheScope } from "./prompt-cache.js";
 
 export const WEB_SEARCH_MAX_OUTPUT_TOKENS = 4_000;
 

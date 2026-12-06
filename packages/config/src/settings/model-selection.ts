@@ -1,7 +1,6 @@
 import { join } from "node:path";
 import { loadSwarmConfig, loadSwarmSettings } from "./io.js";
 import type { ProviderDefinition, ProviderReadiness, SwarmSettings } from "./types.js";
-import { positiveIntegerOrUndefined } from "../settings.js";
 
 export function resolveModelRef(
   modelRef: string,
@@ -170,15 +169,4 @@ export function assertSupportedModelSelection(settings: SwarmSettings): void {
       throw new Error(`${role} model "${resolved.providerId}/${resolved.model}" is invalid. ${formatUnknownModelReason(resolved.provider, resolved.model)}`);
     }
   }
-}
-
-/** Whether coding-loop turns may reason first: `SWARM_CODING_LOOP_THINKING` (1, true or on) when set, else the runtime setting. */
-export function codingLoopThinking(settings: Pick<SwarmSettings, "runtime">): boolean {
-  const env = process.env.SWARM_CODING_LOOP_THINKING?.trim().toLowerCase();
-  return env ? env === "1" || env === "true" || env === "on" : settings.runtime.codingLoopThinking === true;
-}
-
-/** The shell auto-background threshold: `SWARM_SHELL_AUTO_BACKGROUND_MS` when set, else the runtime setting. */
-export function shellAutoBackgroundMs(settings: Pick<SwarmSettings, "runtime">): number | undefined {
-  return positiveIntegerOrUndefined(process.env.SWARM_SHELL_AUTO_BACKGROUND_MS) ?? settings.runtime.shellAutoBackgroundMs;
 }

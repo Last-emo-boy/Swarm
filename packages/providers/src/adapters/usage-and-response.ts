@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { MODEL_MAX_OUTPUT_TOKENS_DEFAULT, MODEL_MAX_OUTPUT_TOKENS_UPPER_LIMIT, type ProviderDefinition } from "@swarm/config";
 import type { ToolResult, WebSearchAction } from "@swarm/protocol";
 import type { GenerateTextInput, PromptCacheOptions, ProviderUsage, ResolvedModel, WebSearchLink } from "./types.js";
-import { promptCachePolicy } from "./prompt-cache.js";
 
 export function usageFromOpenAIResponse(response: unknown): ProviderUsage {
   const usage = isRecord(response) && isRecord(response.usage) ? response.usage : {};
@@ -68,10 +67,6 @@ export function estimateTokens(value: string): number {
 
 export function geminiExplicitCacheMinTokens(model: string): number {
   return model.toLowerCase().includes("pro") ? 4096 : 1024;
-}
-
-export function geminiCacheTtlSeconds(options?: PromptCacheOptions): number {
-  return promptCachePolicy({ options }).ttlSeconds;
 }
 
 export function geminiModelResource(model: string): string {

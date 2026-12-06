@@ -1,6 +1,6 @@
 import type { PermissionMode, SwarmSettings } from "@swarm/config";
 import type { ToolAction } from "@swarm/protocol";
-import { findMatchingAskRule, findMatchingPermissionRule, normalizePermissionMode, permissionNameForAction, requiresExplicitApprovalForRisk, skipsApproval } from "./permissions/rules.js";
+import { findMatchingAskRule, findMatchingPermissionRule, normalizePermissionMode, type PermissionMatchContext, permissionNameForAction, requiresExplicitApprovalForRisk, skipsApproval } from "./permissions/rules.js";
 import { isShellLikeAction, isWriteLikeAction, personOnlyCommand } from "./permissions/command-risk.js";
 import { approvalSummary } from "./permissions/approval-request.js";
 
@@ -19,9 +19,7 @@ export {
   resolveWritablePath
 } from "@swarm/protocol";
 
-export type PermissionMatchContext = {
-  workspace?: string;
-};
+export type { PermissionMatchContext };
 
 export type ToolPermissionDecision = {
   decision: "allow" | "ask" | "deny";

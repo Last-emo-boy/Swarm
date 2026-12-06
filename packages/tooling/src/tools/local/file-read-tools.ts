@@ -1,28 +1,15 @@
-import { createHash } from "node:crypto";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import { assertReadableByDenyRules, displayPath, resolveReadablePath, resolveWritablePath } from "../permissions.js";
 import type { LocalToolContext, ToolAction, ToolResult } from "@swarm/protocol";
 import { GREP_FALLBACK_MAX_DEPTH, GREP_FALLBACK_MAX_FILES, grepLocalFilesWithRipgrep, type GrepMatch } from "../file-grep.js";
-import { classifyFsError, fileTargetKind, invalidFileTargetResult, isPathDenied, permissionCheck } from "./file-write-tools.js";
+import { classifyFsError, fileTargetKind, invalidFileTargetResult, isPathDenied, permissionCheck, rememberReadSnapshot } from "./file-shared.js";
 import { recoverySuggestionForToolFailure, runDirectCommand } from "./shell-process-tools.js";
 
 type WalkedFile = {
   path: string;
   display: string;
 };
-
-type ReadSnapshot = {
-  mtimeMs: number;
-  hash: string;
-  fullView: boolean;
-  startLine: number;
-  endLine: number;
-  totalLines: number;
-  truncated: boolean;
-};
-
-export const readSnapshots = new Map<string, ReadSnapshot>();
 
 export async function readLocalFile(action: Extract<ToolAction, { type: "file.read" }>, context: LocalToolContext): Promise<ToolResult> {
   const paths = action.paths?.length ? action.paths : action.path ? [action.path] : [];
@@ -337,30 +324,6 @@ export async function resolveLocalPath(action: Extract<ToolAction, { type: "file
     summary: `${data.path}: ${exists ? data.type : "missing"}, readable=${readable.allowed}, writable=${writable.allowed}`,
     data
   };
-}
-
-export function rememberReadSnapshot(
-  path: string,
-  content: string,
-  mtimeMs: number,
-  context: LocalToolContext,
-  view: Pick<ReadSnapshot, "fullView" | "startLine" | "endLine" | "totalLines" | "truncated"> = {
-    fullView: true,
-    startLine: 1,
-    endLine: content.split(/\r?\n/).length,
-    totalLines: content.split(/\r?\n/).length,
-    truncated: false
-  }
-): void {
-  readSnapshots.set(snapshotKey(path, context), { mtimeMs, hash: hashText(content), ...view });
-}
-
-export function hashText(content: string): string {
-  return createHash("sha256").update(content).digest("hex");
-}
-
-export function snapshotKey(path: string, context: LocalToolContext): string {
-  return `${context.sessionId ?? "global"}:${resolve(path)}`;
 }
 
 async function collectFiles(

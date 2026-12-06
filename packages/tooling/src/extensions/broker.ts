@@ -13,9 +13,9 @@ import type { SkillScope } from "./skills.js";
 import { SKILL_ACTIVATE_CAPABILITY_ID } from "./skills.js";
 import type { CapabilityDescriptor } from "@swarm/protocol";
 import type { CapabilityPlane } from "./capability-plane.js";
-import { agentSpecIdForCapability, capabilityEnvelopeEvidence, capabilityEvent, capabilityLeaseEvidence, capabilityRequiresApproval, createCapabilityApprovalRequest, customCommandNameForCapability, formatCapabilityFailureContent, localActionNameForCapability, matchesCapabilityPermission, pluginSlashContributionIdForCapability, prepareBrokerOutput, promptArguments, slashCommandNotInvokable, slashCommandRawArgs, taskContractForCapability } from "./broker/helpers.js";
+import { agentSpecIdForCapability, capabilityEnvelopeEvidence, capabilityEvent, capabilityLeaseEvidence, capabilityRequiresApproval, capabilityStringMetadata, createCapabilityApprovalRequest, customCommandNameForCapability, formatCapabilityFailureContent, localActionNameForCapability, LONG_OUTPUT_PREVIEW_BYTES, LONG_OUTPUT_THRESHOLD_BYTES, matchesCapabilityPermission, participantIdForCapability, pluginSlashContributionIdForCapability, prepareBrokerOutput, promptArguments, rollbackPlanForCapability, slashCommandNotInvokable, slashCommandRawArgs, taskContractForCapability, wildcardMatch, type CapabilityInvokeOptions } from "./broker/helpers.js";
 
-export { capabilityRequiresApproval, createCapabilityApprovalRequest, matchesCapabilityPermission } from "./broker/helpers.js";
+export { capabilityRequiresApproval, createCapabilityApprovalRequest, matchesCapabilityPermission, type CapabilityInvokeOptions } from "./broker/helpers.js";
 
 export type CapabilityBrokerInput = {
   capabilityPlane: CapabilityPlane;
@@ -79,19 +79,6 @@ export type CapabilityBrokerInput = {
     }
   ) => Promise<ToolResult>;
 };
-
-export type CapabilityInvokeOptions = {
-  taskId?: string;
-  title?: string;
-  allowDelegate?: boolean;
-  source?: "coding_loop" | "gateway" | "runtime";
-  writePolicy?: SandboxWritePolicy;
-  fileScope?: string[];
-};
-
-export const LONG_OUTPUT_THRESHOLD_BYTES = 32_000;
-
-export const LONG_OUTPUT_PREVIEW_BYTES = 18_000;
 
 export class CapabilityBroker {
   constructor(private readonly input: CapabilityBrokerInput) {}
@@ -614,37 +601,6 @@ function riskClassForInvocation(capability: CapabilityDescriptor, args: Record<s
   }
 }
 
-export function rollbackPlanForCapability(capability: CapabilityDescriptor): string {
-  if (capability.kind === "local_tool") {
-    return "Use recorded tool output, workspace change audit, and git diff to revert any workspace changes.";
-  }
-  if (capability.kind === "mcp_tool") {
-    return "No automatic rollback is guaranteed for external MCP behavior; inspect provider output and audit records.";
-  }
-  if (capability.id === SKILL_ACTIVATE_CAPABILITY_ID) {
-    return "Start a new session or deactivate/avoid the skill in subsequent turns if the context is no longer desired.";
-  }
-  return "No automatic rollback is guaranteed; inspect audit and follow up with a corrective action.";
-}
-
-export function capabilityStringMetadata(capability: CapabilityDescriptor, key: string): string | undefined {
-  const value = capability.metadata?.[key];
-  return typeof value === "string" && value.trim() ? value.trim() : undefined;
-}
-
-export function participantIdForCapability(capability: CapabilityDescriptor): string {
-  if (capability.providerId.startsWith("mcp:")) {
-    return `capability:mcp:${capability.providerId.slice("mcp:".length)}`;
-  }
-  if (capability.providerId.startsWith("lsp:")) {
-    return `capability:lsp:${capability.providerId.slice("lsp:".length)}`;
-  }
-  if (capability.kind === "skill" && capability.id !== SKILL_ACTIVATE_CAPABILITY_ID) {
-    return `capability:skill:${capability.name}`;
-  }
-  return `capability:${capability.providerId}`;
-}
-
 function mcpServerIdFromProvider(providerId: string): string | undefined {
   return providerId.startsWith("mcp:") ? providerId.slice("mcp:".length) : undefined;
 }
@@ -682,11 +638,4 @@ function stringArrayArg(value: unknown): string[] | undefined {
   }
   const items = value.map((item) => String(item).trim()).filter(Boolean);
   return items.length ? items : undefined;
-}
-
-export function wildcardMatch(value: string, pattern: string): boolean {
-  const source = pattern
-    .replace(/[\\^$+?.()|[\]{}]/g, "\\$&")
-    .replace(/\*/g, ".*");
-  return new RegExp(`^${source}$`).test(value);
 }

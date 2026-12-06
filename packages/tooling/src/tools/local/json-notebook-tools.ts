@@ -1,8 +1,8 @@
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { displayPath, resolveReadablePath, resolveWritablePath } from "../permissions.js";
 import type { LocalToolContext, ToolAction, ToolResult } from "@swarm/protocol";
-import { acquireWriteLock, assertWritePrecondition, classifyFsError, createSimpleDiff, createWorkspaceChange, fileTargetKind, fsFailureResult, invalidFileTargetResult } from "./file-write-tools.js";
-import { rememberReadSnapshot } from "./file-read-tools.js";
+import { acquireWriteLock, assertWritePrecondition, createSimpleDiff, createWorkspaceChange, fsFailureResult } from "./file-write-tools.js";
+import { classifyFsError, fileTargetKind, invalidFileTargetResult, rememberReadSnapshot } from "./file-shared.js";
 
 export async function readJsonFile(action: Extract<ToolAction, { type: "json.read" }>, context: LocalToolContext): Promise<ToolResult> {
   const resolved = resolveReadablePath(action.path, context);
