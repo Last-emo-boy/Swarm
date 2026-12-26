@@ -6,7 +6,7 @@
 一个在终端里写代码的 agent；它也能把团队的需求当作工单接下来，放到你自己的设备上去做。
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Last-emo-boy/Swarm/ci.yml?branch=main&label=CI&labelColor=24292f)](https://github.com/Last-emo-boy/Swarm/actions/workflows/ci.yml)
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-c4682a?labelColor=24292f)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-c4682a?labelColor=24292f)](LICENSE)
 [![Node.js 24 或更新](https://img.shields.io/badge/node-%E2%89%A5%2024-5a5e64?labelColor=24292f)](https://nodejs.org/)
 
 [English](README.md) · 简体中文
@@ -172,6 +172,6 @@ npm run docs:images    # 重新渲染本 README 里的终端截图
 
 ## 许可证
 
-AGPL-3.0，见 [LICENSE](LICENSE)。`src/superagent/` 包含改编自
+MITNC-1.0，见 [LICENSE](LICENSE)。`packages/superagent/src/` 包含改编自
 [dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype) 的代码，遵循 MIT 许可证，见
-[src/superagent/LICENSE.dsh-superagent](src/superagent/LICENSE.dsh-superagent)。
+[packages/superagent/src/LICENSE.dsh-superagent](packages/superagent/src/LICENSE.dsh-superagent)。
